@@ -29,7 +29,7 @@ def do_login():
 
     spans = driver.find_elements(By.CSS_SELECTOR, ".nember_wrap span")
     auth_number = "".join([s.text for s in spans])
-    print(f"\n📱 핸드폰에서 이 번호를 선택하세요 → 【 {auth_number} 】\n")
+    print(f"\n📱 핸드폰에서 이 번호를 선택하세요 → 【{auth_number}】\n")
 
     # 5) 핸드폰 승인 대기 → 로그인 완료 감지
     print("⏳ 핸드폰 승인 대기 중...")
