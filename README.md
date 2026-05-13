@@ -28,7 +28,7 @@ Map-It is built as a **domain-agnostic engine**. Any complex physical environmen
 In hyper-local environments like university campuses, essential information remains trapped in a state of **spatial-textual fragmentation**:
 
 * **Information Disconnection:**  
-  > *"Validated through informal user interviews: Campus members are experiencing significant inconvenience when switching between the announcement platforms and the map app."*
+  > *"Validated through a survey of 41 KAIST students and staff: 97.5% reported they would use a location-aware campus map, and the top pain points were ambiguous building-level location data and the need to switch between announcement platforms and map applications."*
 
   Crucial updates (e.g., club events, academic seminars, facility maintenance) are distributed as raw text on platforms like Instagram or community notice boards. Users must manually parse this text and cross-reference a separate map application to find the physical location.
 
@@ -69,13 +69,16 @@ Input (URL / Raw Text)
   Crawler / Parser          ← BeautifulSoup / Selenium
         │
         ▼
-  LLM Entity Extractor      ← GPT-4o / Claude (Date, Time, Location)
+  LLM Entity Extractor      ← Claude (Date, Time, Location, Room)
         │
         ▼
-  Context-Aware Geocoder    ← Domain reference map (e.g., KAIST building DB)
+  Building Dictionary       ← Name/alias → building code fallback
         │
         ▼
-  Map Layer Renderer        ← Kakao Map / Mapbox API
+  Context-Aware Geocoder    ← Kakao Map API + KAIST building DB
+        │
+        ▼
+  Map Layer Renderer        ← Kakao Map API
         │
         ▼
   Interactive Frontend      ← React / Vue (layer toggles, TTL management)
@@ -108,6 +111,15 @@ Input (URL / Raw Text)
 * **Source Validation:** Prioritize data from official domains (`.ac.kr`, `.gov`) to ensure reliability. Flag or downrank unverified sources.
 * **Dynamic Update (TTL):** Automatically archive markers once the event's Time-to-Live has expired.
 * **Multi-Environment Support:** Switching the target environment (e.g., KAIST → another campus) requires only configuration changes, not code changes.
+* **Room-Level Detail in Markers:** Building-level GPS coordinates are
+  supplemented with room and floor information (e.g., "#1501", "4층 1433호")
+  rendered as structured text in the marker popup.
+* **Multi-day Event Handling:** Events spanning multiple days are captured
+  with explicit date_start and date_end fields; markers remain active
+  throughout the entire event period.
+* **Building Name Resolution:** When building codes are absent from source
+  text, a maintained name-to-code dictionary (e.g., "KI빌딩" → "E4")
+  resolves aliases before geocoding.
 
 ### 5.2 Non-functional Requirements
 
@@ -119,7 +131,9 @@ Input (URL / Raw Text)
 
 | Metric | Target |
 | --- | --- |
-| Entity extraction accuracy (campus-domain text) | ≥ 85% |
+| Building code extraction accuracy | ≥ 90% |
+| Room / floor detail extraction accuracy | ≥ 85% |
+| Multi-day event date range accuracy | ≥ 95% |
 | End-to-end latency (input → marker render) | < 2s |
 | Supported layer categories at MVP launch | ≥ 3 (Events, Construction, Notices) |
 | Environments supported at MVP launch | 1 (KAIST campus) |
@@ -157,7 +171,7 @@ pip install -r requirements.txt
 | OS | Windows 10+ / macOS / Linux (Ubuntu 22.04+) |
 | Python | 3.11+ |
 | Node.js | 18+ (frontend build) |
-| Required API Keys | Kakao Map API, OpenAI API (or Anthropic API) |
+| Required API Keys | Kakao Map API, Anthropic API (Claude) |
 
 ### 7.2 Usage
 
@@ -239,9 +253,9 @@ If you encounter a bug, please open an [Issue](../../issues) with the following 
 
 | Version | Date | Notes |
 | --- | --- | --- |
-| v0.1.0 | May 2025 (planned) | MVP — text input → single marker generation (KAIST) |
-| v0.2.0 | Aug 2025 (planned) | Auto crawler, layer toggle UI |
-| v1.0.0 | Oct 2025 (planned) | Live deployment at KAIST Fall Festival |
+| v0.1.0 | May 2026 (planned) | MVP — portal crawler + LLM parsing + single marker generation (KAIST) |
+| v0.2.0 | Aug 2026 (planned) | Auto crawler (SNS), layer toggle UI |
+| v1.0.0 | Oct 2026 (planned) | Live deployment at KAIST Fall Festival |
 
 ---
 

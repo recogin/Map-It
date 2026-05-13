@@ -1,0 +1,110 @@
+[
+  {
+    "title": "KAIST SoC Colloquium – The Dark and Bright Side of AI in Cybersecurity",
+    "date_start": "2026-05-11",
+    "date_end": "2026-05-11",
+    "time_start": "16:00",
+    "time_end": "18:00",
+    "is_multiday": false,
+    "building_code": "E3-1",
+    "building_name": null,
+    "room": "#1501",
+    "location_raw": "(Offline) E3-1 #1501 (Joint Lecture Room 1)"
+  },
+  {
+    "title": "대전과학혁신정책학회 (The Inaugural Daejeon Conference on Science and Innovation Policy)",
+    "date_start": "2026-05-11",
+    "date_end": "2026-05-15",
+    "time_start": "18:00",
+    "time_end": "13:00",
+    "is_multiday": true,
+    "building_code": "N4",
+    "building_name": null,
+    "room": "#1125, #1220 / 양승택 오디토리움",
+    "location_raw": "N4 #1125, #1220 / 양승택 오디토리움"
+  },
+  {
+    "title": "Korea-Poland International Joint Symposium (KAI-X Chemistry)",
+    "date_start": "2026-05-12",
+    "date_end": "2026-05-13",
+    "time_start": "08:30",
+    "time_end": "20:00",
+    "is_multiday": true,
+    "building_code": "E9",
+    "building_name": null,
+    "room": null,
+    "location_raw": "Yang Seungtaik Auditorium (E9), KAIST"
+  },
+  {
+    "title": "인공지능반도체대학원 콜로퀴움 – 반도체 도메인 중심 Agentic AI: 삼성 AI 센터의 혁신 전략",
+    "date_start": "2026-05-12",
+    "date_end": "2026-05-12",
+    "time_start": "16:00",
+    "time_end": "17:30",
+    "is_multiday": false,
+    "building_code": "E3-2",
+    "building_name": "정보전자공학동",
+    "room": "2201호 (우리별세미나실)",
+    "location_raw": "정보전자공학동(E3-2) 2201호(우리별세미나실)"
+  },
+  {
+    "title": "KAIST 과기외교센터 출범 기념 포럼",
+    "date_start": "2026-05-13",
+    "date_end": "2026-05-13",
+    "time_start": "14:00",
+    "time_end": "16:00",
+    "is_multiday": false,
+    "building_code": "E14",
+    "building_name": null,
+    "room": "대세미나실",
+    "location_raw": "E14, 대세미나실"
+  },
+  {
+    "title": "BTM S&T Biz Colloquium – Unexpected Origins: Maoist Science and Chinese Technological Innovation",
+    "date_start": "2026-05-13",
+    "date_end": "2026-05-13",
+    "time_start": "16:00",
+    "time_end": "18:00",
+    "is_multiday": false,
+    "building_code": "N22",
+    "building_name": null,
+    "room": "Room #103",
+    "location_raw": "Room #103, Venture Hall (N22)"
+  },
+  {
+    "title": "세미나 – Novel Bioinformatic Approaches for Studying Microbiomes",
+    "date_start": "2026-05-13",
+    "date_end": "2026-05-13",
+    "time_start": "16:00",
+    "time_end": "17:00",
+    "is_multiday": false,
+    "building_code": null,
+    "building_name": null,
+    "room": "Matrix Hall",
+    "location_raw": "Matrix Hall, KI Building"
+  },
+  {
+    "title": "STP Colloquium – International Collaboration, Talent Mobility and Judicial Verdict",
+    "date_start": "2026-05-13",
+    "date_end": "2026-05-13",
+    "time_start": "17:30",
+    "time_end": "19:00",
+    "is_multiday": false,
+    "building_code": "N4",
+    "building_name": "인문사회과학부동",
+    "room": "4층 1433호",
+    "location_raw": "인문사회과학부동(N4), 4층 1433호"
+  },
+  {
+    "title": "생명과학과 리서치&멘토링 페스티벌",
+    "date_start": "2026-05-14",
+    "date_end": "2026-05-14",
+    "time_start": "15:00",
+    "time_end": "18:00",
+    "is_multiday": false,
+    "building_code": "E6",
+    "building_name": "자연과학동",
+    "room": "1층 생명과학과 복도공간",
+    "location_raw": "자연과학동(E6) 1층 생명과학과 복도공간"
+  }
+]

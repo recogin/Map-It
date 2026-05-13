@@ -65,12 +65,11 @@ def crawl_seminars(driver):
             driver.execute_script("arguments[0].click();",
                 cell.find_element(By.CSS_SELECTOR, "a.fc-daygrid-more-link"))
             time.sleep(1)
-            count    = len(driver.find_elements(By.CSS_SELECTOR, ".fc-popover a.fc-event"))
-            selector = ".fc-popover a.fc-event"
+            count    = len(driver.find_elements(By.CSS_SELECTOR, ".fc-popover a.fc-event.fc-event-start"))
+            selector = ".fc-popover a.fc-event.fc-event-start"
         else:
-            count    = len(cell.find_elements(By.CSS_SELECTOR, "a.fc-event"))
-            selector = f"td.fc-daygrid-day[data-date='{date}'] a.fc-event"
-
+            count    = len(cell.find_elements(By.CSS_SELECTOR, "a.fc-event.fc-event-start"))
+            selector = f"td.fc-daygrid-day[data-date='{date}'] a.fc-event.fc-event-start"
         if count == 0:
             continue
 
@@ -101,18 +100,32 @@ def crawl_seminars(driver):
             results.append(info)
             print(f"✅ [{date} {time_text}] {title}")
 
-    # 결과 출력
-    print("\n" + "=" * 60)
-    print("📅 이번 주 세미나/행사 목록")
-    print("=" * 60)
+    # 요일 매핑
+    day_names = ["월", "화", "수", "목", "금", "토", "일"]
 
+    # 날짜별 그룹핑
+    from collections import defaultdict
+    grouped = defaultdict(list)
     for r in results:
-        print(f"\n📌 {r.get('title')}")
-        print(f"   날짜 : {r.get('date')}")
-        print(f"   시간 : {r.get('time')}")
-        print(f"   기간 : {r.get('period', 'N/A')}")
-        print(f"   장소 : {r.get('location', 'N/A')}")
-        print(f"   본문 : {r.get('body', '')[:80]}...")
-        print("-" * 40)
+        grouped[r["date"]].append(r)
+
+    # 마크다운 생성
+    lines = ["# 이번 주 세미나/행사\n"]
+    for date in sorted(grouped.keys()):
+        weekday = datetime.strptime(date, "%Y-%m-%d").weekday()
+        lines.append(f"## {date} ({day_names[weekday]})\n")
+        for r in grouped[date]:
+            lines.append(f"### {r.get('title', 'N/A')}")
+            lines.append(f"- **시간**: {r.get('time', 'N/A')}")
+            lines.append(f"- **기간**: {r.get('period', 'N/A')}")
+            lines.append(f"- **장소**: {r.get('location', 'N/A')}")
+            if r.get("body"):
+                lines.append(f"- **내용**:\n{r['body'][:200]}...")
+            lines.append("")
+
+    md_path = "weekly_events.md"
+    with open(md_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print(f"✅ 저장 완료: {md_path}")
 
     return results
