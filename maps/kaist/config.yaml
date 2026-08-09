@@ -1,0 +1,31 @@
+# Map-It — KAIST 캠퍼스 환경 설정
+#
+# NFR-05 (확장성): 다른 캠퍼스/환경을 추가할 때 이 파일과 buildings.json만 새로
+# 만들면 되고, core/ 안의 코어 로직은 건드리지 않는 걸 목표로 함.
+
+environment:
+  name: "KAIST 대전캠퍼스"
+  code: kaist
+
+geo:
+  bbox: "36.358,127.348,36.380,127.375"  # min_lat,min_lon,max_lat,max_lon
+
+crawler:
+  public_api_url: "https://kaist.ac.kr/_module/api/json.php"
+  boards:
+    알림사항:
+      code: "0801"
+      site_dvs_cd: "kr"
+    학사공지:
+      code: "0802"
+      site_dvs_cd: "kr"
+  portal_login_url: "https://portal.kaist.ac.kr"
+  seminar_board_path: "/kaist/portal/board/ntc/23"
+
+geocoding:
+  overpass_url: "https://overpass-api.de/api/interpreter"
+  overpass_mirror: "https://overpass.kumi.systems/api/interpreter"
+  buildings_json: "maps/kaist/buildings.json"
+
+extractor:
+  default_mode: regex   # regex | claude — .env의 EXTRACTOR_MODE로 런타임에 오버라이드 가능

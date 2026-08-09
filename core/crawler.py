@@ -1,0 +1,264 @@
+"""
+core/crawler.py
+Map-It — 공지 크롤러
+
+두 가지 경로를 제공한다:
+
+  1. crawl_public_boards()  — 로그인 불필요. KAIST 공개 API로 알림사항·학사공지 수집.
+                               (PRD에서 "세미나/행사 게시판은 실패, 알림사항/학사공지는 성공"
+                                으로 확인된 그 API)
+  2. login_and_get_driver() + crawl_portal_seminars(driver)
+                             — SSO 로그인 필요. 공개 API가 못 잡는 세미나/행사 캘린더용.
+                               2단계 인증 번호는 실행할 때마다 휴대폰에서 수동 승인 필요
+                               (완전 자동화 불가 — PRD 제약사항에 명시된 부분).
+
+원본: mapit-test/fetch_notices.py, login.py, crawl.py 를 통합·정리.
+"""
+
+import json
+import time
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import datetime
+
+from .regex_utils import (
+    extract_building_code,
+    extract_event_dates,
+    get_this_week,
+    has_location_changed_flag,
+    is_event_this_week,
+    is_map_worthy,
+    strip_html,
+)
+
+# ══════════════════════════════════════════════════════════════
+# 1. 공개 API 크롤러 (로그인 불필요)
+# ══════════════════════════════════════════════════════════════
+
+API_URL = "https://kaist.ac.kr/_module/api/json.php"
+
+BOARDS = {
+    "알림사항": {"code": "0801", "site_dvs_cd": "kr"},
+    "학사공지": {"code": "0802", "site_dvs_cd": "kr"},
+}
+
+
+def fetch_board(code: str, site_dvs_cd: str = "kr",
+                 display: int = 100, start: int = 1) -> list[dict]:
+    params = {"code": code, "site_dvs_cd": site_dvs_cd, "display": display, "start": start}
+    url = API_URL + "?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        raw = resp.read().decode("utf-8")
+    data = json.loads(raw)
+    return data if isinstance(data, list) else []
+
+
+def crawl_public_boards(display: int = 100, this_week_only: bool = True) -> list[dict]:
+    """
+    알림사항·학사공지 게시판을 수집해서:
+      ① 장소/행사 관련성 필터 (is_map_worthy)
+      ② (옵션) 이번 주 날짜 필터
+    를 거친 후보 리스트를 반환한다. 각 item은 extractor 입력으로 바로 쓸 수 있는
+    'contents_plain' 필드를 포함한다.
+    """
+    week_start, week_end = get_this_week()
+    candidates: list[dict] = []
+
+    for board_name, params in BOARDS.items():
+        try:
+            items = fetch_board(params["code"], params["site_dvs_cd"], display=display)
+        except Exception as e:
+            print(f"[crawler] {board_name} 크롤링 실패: {e}")
+            continue
+
+        for item in items:
+            item["board"] = board_name
+            item["contents_plain"] = strip_html(item.get("contents", ""))
+            combined = item.get("subject", "") + " " + item["contents_plain"]
+            item["building_code"] = extract_building_code(combined)
+            item["event_dates"] = [str(d) for d in extract_event_dates(combined)]
+            item["location_changed"] = has_location_changed_flag(combined)
+
+            if not is_map_worthy(combined):
+                continue
+            if this_week_only and not is_event_this_week(item, week_start, week_end):
+                continue
+            candidates.append(item)
+
+    def sort_key(x):
+        dates = x.get("event_dates", [])
+        return dates[0] if dates else x.get("reg_date", "")
+
+    candidates.sort(key=sort_key)
+    return candidates
+
+
+# ══════════════════════════════════════════════════════════════
+# 2. 포털 세미나 캘린더 크롤러 (SSO 로그인 필요)
+# ══════════════════════════════════════════════════════════════
+
+def login_and_get_driver(kaist_id: str):
+    """
+    KAIST 포털 SSO 로그인.
+    2단계 인증 번호가 뜨면 콘솔에 출력되고, 휴대폰에서 수동으로 승인해야 함
+    (자동화 불가 구간 — PRD 8. 제약 조건 참고).
+    """
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support.ui import WebDriverWait
+    from selenium.webdriver.support import expected_conditions as EC
+    from webdriver_manager.chrome import ChromeDriverManager
+
+    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()))
+    wait = WebDriverWait(driver, 20)
+
+    driver.get("https://portal.kaist.ac.kr")
+    wait.until(EC.element_to_be_clickable((By.ID, "btn-sso-login"))).click()
+    wait.until(EC.presence_of_element_located((By.ID, "login_id_mfa"))).send_keys(kaist_id)
+    driver.find_element(By.CLASS_NAME, "btn_login").click()
+
+    print("\n⏳ 인증 번호 대기 중...")
+    wait.until(EC.presence_of_element_located((By.CLASS_NAME, "nember_wrap")))
+    spans = driver.find_elements(By.CSS_SELECTOR, ".nember_wrap span")
+    auth_number = "".join(s.text for s in spans)
+    print(f"\n📱 핸드폰에서 이 번호를 선택하세요 → 【{auth_number}】\n")
+
+    print("⏳ 핸드폰 승인 대기 중...")
+    wait.until(EC.url_changes("https://portal.kaist.ac.kr"))
+    print("✅ 로그인 성공!")
+
+    try:
+        no_register = wait.until(EC.element_to_be_clickable(
+            (By.CSS_SELECTOR, "a.btn_basic.btn_easy.bg_dgray.mt5")))
+        no_register.click()
+    except Exception:
+        pass
+
+    return driver
+
+
+def _get_this_week_date_list() -> list[str]:
+    from datetime import timedelta
+    today = datetime.today()
+    monday = today - timedelta(days=today.weekday())
+    return [(monday + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+
+
+def _scrape_panel(driver, wait) -> dict:
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+
+    info: dict = {}
+    try:
+        wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, ".dv-tbl-detail-info")))
+        for dl in driver.find_elements(By.CSS_SELECTOR, ".dv-tbl-detail-info dl"):
+            try:
+                dt = dl.find_element(By.TAG_NAME, "dt").text.strip()
+                dd = dl.find_element(By.TAG_NAME, "dd").text.strip()
+                if "Period" in dt:
+                    info["period"] = dd
+                elif "Location" in dt:
+                    info["location"] = dd
+            except Exception:
+                continue
+    except Exception:
+        pass
+
+    try:
+        info["body"] = driver.find_element(By.CSS_SELECTOR, "pre.pre-basic").text.strip()
+    except Exception:
+        info["body"] = ""
+
+    return info
+
+
+def crawl_portal_seminars(driver) -> list[dict]:
+    """로그인된 driver로 이번 주 세미나/행사 캘린더를 순회하며 상세 정보를 긁어온다."""
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support.ui import WebDriverWait
+    from selenium.webdriver.support import expected_conditions as EC
+
+    wait = WebDriverWait(driver, 20)
+    time.sleep(2)
+
+    more_btn = wait.until(EC.presence_of_element_located(
+        (By.CSS_SELECTOR, "a.btn-icon-more[href='/kaist/portal/board/ntc/23']")))
+    driver.execute_script("arguments[0].click();", more_btn)
+    time.sleep(2)
+    calendar_url = driver.current_url
+
+    this_week = _get_this_week_date_list()
+    results = []
+
+    for date_str in this_week:
+        driver.get(calendar_url)
+        time.sleep(1.5)
+
+        cell_els = driver.find_elements(By.CSS_SELECTOR, f"td.fc-daygrid-day[data-date='{date_str}']")
+        if not cell_els:
+            continue
+        cell = cell_els[0]
+        has_more = bool(cell.find_elements(By.CSS_SELECTOR, "a.fc-daygrid-more-link"))
+
+        if has_more:
+            driver.execute_script("arguments[0].click();",
+                                   cell.find_element(By.CSS_SELECTOR, "a.fc-daygrid-more-link"))
+            time.sleep(1)
+            count = len(driver.find_elements(By.CSS_SELECTOR, ".fc-popover a.fc-event.fc-event-start"))
+            selector = ".fc-popover a.fc-event.fc-event-start"
+        else:
+            count = len(cell.find_elements(By.CSS_SELECTOR, "a.fc-event.fc-event-start"))
+            selector = f"td.fc-daygrid-day[data-date='{date_str}'] a.fc-event.fc-event-start"
+        if count == 0:
+            continue
+
+        for i in range(count):
+            driver.get(calendar_url)
+            time.sleep(1.5)
+            if has_more:
+                cell = driver.find_element(By.CSS_SELECTOR, f"td.fc-daygrid-day[data-date='{date_str}']")
+                driver.execute_script("arguments[0].click();",
+                                       cell.find_element(By.CSS_SELECTOR, "a.fc-daygrid-more-link"))
+                time.sleep(1)
+
+            ev = driver.find_elements(By.CSS_SELECTOR, selector)[i]
+            title = ev.get_attribute("title") or ev.text.strip()
+            try:
+                time_text = ev.find_element(By.CSS_SELECTOR, ".fc-event-time").text.strip()
+            except Exception:
+                time_text = "N/A"
+
+            driver.execute_script("arguments[0].click();", ev)
+            info = _scrape_panel(driver, wait)
+            info["date"] = date_str
+            info["time"] = time_text
+            info["title"] = title
+            results.append(info)
+
+    return results
+
+
+def save_seminar_markdown(results: list[dict], path: str = "weekly_events.md") -> None:
+    day_names = ["월", "화", "수", "목", "금", "토", "일"]
+    grouped = defaultdict(list)
+    for r in results:
+        grouped[r["date"]].append(r)
+
+    lines = ["# 이번 주 세미나/행사\n"]
+    for date_str in sorted(grouped.keys()):
+        weekday = datetime.strptime(date_str, "%Y-%m-%d").weekday()
+        lines.append(f"## {date_str} ({day_names[weekday]})\n")
+        for r in grouped[date_str]:
+            lines.append(f"### {r.get('title', 'N/A')}")
+            lines.append(f"- **시간**: {r.get('time', 'N/A')}")
+            lines.append(f"- **기간**: {r.get('period', 'N/A')}")
+            lines.append(f"- **장소**: {r.get('location', 'N/A')}")
+            if r.get("body"):
+                lines.append(f"- **내용**:\n{r['body'][:200]}...")
+            lines.append("")
+
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))

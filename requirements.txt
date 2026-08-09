@@ -1,0 +1,21 @@
+# Map-It — Python 의존성
+# 설치: python -m venv venv && venv 활성화 후 pip install -r requirements.txt
+
+# 크롤러
+selenium
+webdriver-manager
+requests
+
+# 데이터 스키마
+pydantic
+
+# LLM 파서 (EXTRACTOR_MODE=claude 일 때만 실제로 사용, 생일 이후)
+anthropic
+
+# 백엔드 API (Day 5부터)
+fastapi
+uvicorn[standard]
+
+# 설정/환경변수
+python-dotenv
+pyyaml
