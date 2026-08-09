@@ -1,0 +1,52 @@
+/* 기존 mapit-v2_3.html / 데모 프로토타입에서 쓰던 색상 팔레트를 그대로 가져옴 */
+.app-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  font-family: 'Noto Sans KR', sans-serif;
+  color: #1a1917;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.app-header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #3b46c4;
+  display: inline-block;
+}
+
+.status-line {
+  font-size: 13px;
+  color: #8a8780;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.demo-btn {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: #3b46c4;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.demo-btn:hover {
+  opacity: 0.9;
+}
