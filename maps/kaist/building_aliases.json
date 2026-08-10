@@ -1,0 +1,124 @@
+{
+  "W6": {
+    "aliases": ["나래관"]
+  },
+  "E9-1": {
+    "manual": true,
+    "category": "building",
+    "name": "KAIST 미술관",
+    "name_en": "KAIST Art Museum",
+    "osm_way_id": 1524994428,
+    "lat": 36.36976963,
+    "lng": 127.36271084,
+    "aliases": ["미술관"]
+  },
+  "POI-WDORM-SUPPORT": {
+    "manual": true,
+    "category": "amenity",
+    "name": "서측 생활관지원실",
+    "name_en": "West Dormitory Support Center",
+    "osm_way_id": 1249366165,
+    "lat": 36.36745825,
+    "lng": 127.35712431666667,
+    "aliases": ["생활관지원실"]
+  },
+  "POI-PHARMACY": {
+    "manual": true,
+    "category": "amenity",
+    "name": "카이스트약국",
+    "name_en": "KAIST Pharmacy",
+    "osm_way_id": 1524538450,
+    "lat": 36.369034166666665,
+    "lng": 127.36944001666666,
+    "aliases": ["약국"]
+  },
+  "POI-CA-BAKERY": {
+    "manual": true,
+    "category": "amenity",
+    "name": "캘리포니아 베이커리&카페",
+    "name_en": "California Bakery & Cafe",
+    "osm_way_id": 1524702805,
+    "lat": 36.3701704,
+    "lng": 127.36370353333332,
+    "aliases": ["캘포"]
+  },
+  "W1-3": {
+    "aliases": ["생화공"]
+  },
+  "W1-2": {
+    "aliases": ["건환"]
+  }
+,  "W1-1": {
+    "aliases": ["신소재"]
+  }
+,  "E6-3": {
+    "aliases": ["생명"]
+  }
+,"E6-2": {
+    "aliases": ["물리"]
+  }
+,"E6-4": {
+    "aliases": ["화학"]
+  }
+,"E6-5": {
+    "aliases": ["궁실", "궁리"]
+  }
+,"E5": {
+    "aliases": ["동측"]
+  }
+,"N25": {
+    "aliases": ["산디"]
+  }
+,"N4": {
+    "aliases": ["인사동"]
+  }
+,"E16": {
+    "aliases": ["바뇌", "서브웨이"]
+  }
+,"E11": {
+    "aliases": ["창학"]
+  }
+,"N7": {
+    "aliases": ["기계과", "기공", "기계동"]
+  }
+,"N10": {
+    "aliases": ["교분"]
+  }
+,"E21": {
+    "aliases": ["파팔라도", "파팔"]
+  }
+,"E6": {
+    "aliases": ["자과동"]
+  }
+,"W1": {
+    "aliases": ["응공동"]
+  }
+,"N13-1": {
+    "aliases": ["신학"]
+  }
+,"E16-1": {
+    "aliases": ["양분순", "서브웨이"]
+  }
+,"N7-2": {
+    "aliases": ["항공", "항공우주"]
+  }
+,"N7-1": {
+    "aliases": ["원양"]
+  }
+,"E2": {
+    "aliases": ["산경동"]
+  }
+,"E3": {
+    "aliases": ["전자", "전산"]
+  }
+,"E4": {
+    "aliases": ["KI 빌딩", "KI"]
+  }
+,"E9": {
+    "aliases": ["문화관"]
+  }
+,"N11": {
+    "aliases": ["카이마루", "카마", "KAIMARU"]
+  }
+
+}

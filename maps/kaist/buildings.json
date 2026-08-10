@@ -1,0 +1,2472 @@
+{
+  "E6-1": {
+    "name": "수리과학과 (E6-1)",
+    "alt_name": null,
+    "name_en": "Dept. of Mathematical Sciences (E6-1)",
+    "osm_way_id": 49931562,
+    "entrances": [
+      {
+        "id": 13896011279,
+        "type": "main",
+        "lat": 36.369361,
+        "lon": 127.3643874
+      },
+      {
+        "id": 13896981405,
+        "type": "yes",
+        "lat": 36.369413,
+        "lon": 127.3648092
+      }
+    ],
+    "centroid": {
+      "lat": 36.36945782,
+      "lon": 127.364413915
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E3-4": {
+    "name": "새늘동 (E3-4)",
+    "alt_name": null,
+    "name_en": "Saeneul Dong (E3-4)",
+    "osm_way_id": 49931563,
+    "entrances": [
+      {
+        "id": 13898340743,
+        "type": "yes",
+        "lat": 36.3692482,
+        "lon": 127.3661145
+      },
+      {
+        "id": 13898340749,
+        "type": "yes",
+        "lat": 36.3691505,
+        "lon": 127.3660858
+      }
+    ],
+    "centroid": {
+      "lat": 36.369278082608695,
+      "lon": 127.36623005652174
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E3-3": {
+    "name": "미래융합소자동 (E3-3)",
+    "alt_name": null,
+    "name_en": "Device Innovation Facility (E3-3)",
+    "osm_way_id": 49931564,
+    "entrances": [
+      {
+        "id": 13896375068,
+        "type": "yes",
+        "lat": 36.3690868,
+        "lon": 127.3667875
+      },
+      {
+        "id": 13898340742,
+        "type": "main",
+        "lat": 36.3687936,
+        "lon": 127.3663247
+      }
+    ],
+    "centroid": {
+      "lat": 36.368983223076924,
+      "lon": 127.36661433846153
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E19": {
+    "name": "나노종합기술원 (E19)",
+    "alt_name": null,
+    "name_en": "National Nano Fab Center (E19)",
+    "osm_way_id": 49931569,
+    "entrances": [
+      {
+        "id": 13895389623,
+        "type": "yes",
+        "lat": 36.3683071,
+        "lon": 127.3671522
+      },
+      {
+        "id": 13895719323,
+        "type": "yes",
+        "lat": 36.3679595,
+        "lon": 127.3665244
+      },
+      {
+        "id": 13895719326,
+        "type": "main",
+        "lat": 36.3679923,
+        "lon": 127.3669841
+      }
+    ],
+    "centroid": {
+      "lat": 36.36818813703704,
+      "lon": 127.36677675925927
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W2": {
+    "name": "학생회관 #1 (W2)",
+    "alt_name": "서측식당",
+    "name_en": "Student Center #1 (W2)",
+    "osm_way_id": 49931903,
+    "entrances": [
+      {
+        "id": 11238216459,
+        "type": "main",
+        "lat": 36.3670575,
+        "lon": 127.3608604
+      },
+      {
+        "id": 11238216460,
+        "type": "yes",
+        "lat": 36.3668563,
+        "lon": 127.3601588
+      },
+      {
+        "id": 11238216461,
+        "type": "yes",
+        "lat": 36.3671513,
+        "lon": 127.3605628
+      },
+      {
+        "id": 11238216462,
+        "type": "yes",
+        "lat": 36.3672612,
+        "lon": 127.3608261
+      },
+      {
+        "id": 11238216463,
+        "type": "yes",
+        "lat": 36.3674637,
+        "lon": 127.3612358
+      }
+    ],
+    "centroid": {
+      "lat": 36.36713675588235,
+      "lon": 127.36082145882352
+    },
+    "aliases": [
+      "서측식당"
+    ],
+    "category": "building"
+  },
+  "W1-3": {
+    "name": "생명화학공학과 (W1-3)",
+    "alt_name": null,
+    "name_en": "Dept. of Chemical & Biomolecular Engineering (W1-3)",
+    "osm_way_id": 49931906,
+    "entrances": [
+      {
+        "id": 13915426865,
+        "type": "yes",
+        "lat": 36.3662276,
+        "lon": 127.3610917
+      }
+    ],
+    "centroid": {
+      "lat": 36.366316355555554,
+      "lon": 127.36146533333333
+    },
+    "aliases": [
+      "생화공"
+    ],
+    "category": "building"
+  },
+  "W1-2": {
+    "name": "건설 및 환경공학과 (W1-2)",
+    "alt_name": null,
+    "name_en": "Dept. of Civil & Environmental Engineering (W1-2)",
+    "osm_way_id": 49931910,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3657565125,
+      "lon": 127.361678825
+    },
+    "aliases": [
+      "건환"
+    ],
+    "category": "building"
+  },
+  "W1-1": {
+    "name": "신소재공학과 (W1-1)",
+    "alt_name": null,
+    "name_en": "Dept. of Matarials Science & Engineering (W1-1)",
+    "osm_way_id": 49931912,
+    "entrances": [
+      {
+        "id": 13909502822,
+        "type": "yes",
+        "lat": 36.3654845,
+        "lon": 127.3613913
+      },
+      {
+        "id": 13915416487,
+        "type": "yes",
+        "lat": 36.365055,
+        "lon": 127.3611759
+      }
+    ],
+    "centroid": {
+      "lat": 36.36533723461538,
+      "lon": 127.36115578846155
+    },
+    "aliases": [
+      "신소재"
+    ],
+    "category": "building"
+  },
+  "E14": {
+    "name": "본관 (E14)",
+    "alt_name": null,
+    "name_en": "Main Administration Bldg. (E14)",
+    "osm_way_id": 49931915,
+    "entrances": [
+      {
+        "id": 11740688241,
+        "type": "yes",
+        "lat": 36.3706204,
+        "lon": 127.3612126
+      },
+      {
+        "id": 11740688253,
+        "type": "main",
+        "lat": 36.370477,
+        "lon": 127.3613451
+      }
+    ],
+    "centroid": {
+      "lat": 36.3705702,
+      "lon": 127.36130035454545
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N6": {
+    "name": "교수회관 (N6)",
+    "alt_name": null,
+    "name_en": "Faculty Club (N6)",
+    "osm_way_id": 78058690,
+    "entrances": [
+      {
+        "id": 4941377018,
+        "type": "yes",
+        "lat": 36.3745557,
+        "lon": 127.3647989
+      }
+    ],
+    "centroid": {
+      "lat": 36.37464301666667,
+      "lon": 127.36476841666666
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N26": {
+    "name": "고성능집적시스템연구센터 (N26)",
+    "alt_name": null,
+    "name_en": "Center for High-performance Integrated Systems (N26)",
+    "osm_way_id": 78058702,
+    "entrances": [
+      {
+        "id": 13938073990,
+        "type": "main",
+        "lat": 36.3753393,
+        "lon": 127.3615963
+      }
+    ],
+    "centroid": {
+      "lat": 36.375429659999995,
+      "lon": 127.36154889
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N27": {
+    "name": "유레카관 (N27)",
+    "alt_name": null,
+    "name_en": "Eureka Hall (N27)",
+    "osm_way_id": 78058703,
+    "entrances": [
+      {
+        "id": 13938468838,
+        "type": "yes",
+        "lat": 36.3755911,
+        "lon": 127.3606746
+      },
+      {
+        "id": 13938468840,
+        "type": "main",
+        "lat": 36.3754396,
+        "lon": 127.3606313
+      }
+    ],
+    "centroid": {
+      "lat": 36.37551895714286,
+      "lon": 127.36062626428573
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N22": {
+    "name": "동문창업관 (N22)",
+    "alt_name": null,
+    "name_en": "Alumni Venture Hall (N22)",
+    "osm_way_id": 78058708,
+    "entrances": [
+      {
+        "id": 4941377015,
+        "type": "yes",
+        "lat": 36.3747085,
+        "lon": 127.364399
+      },
+      {
+        "id": 13938554799,
+        "type": "main",
+        "lat": 36.3748951,
+        "lon": 127.3642876
+      }
+    ],
+    "centroid": {
+      "lat": 36.37484224090909,
+      "lon": 127.36430952272727
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N23": {
+    "name": "fMRI 센터 (N23)",
+    "alt_name": null,
+    "name_en": "fMRI Center (N23)",
+    "osm_way_id": 78058709,
+    "entrances": [
+      {
+        "id": 13938402724,
+        "type": "main",
+        "lat": 36.3753302,
+        "lon": 127.3639787
+      }
+    ],
+    "centroid": {
+      "lat": 36.375442071428566,
+      "lon": 127.36402772857143
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N24": {
+    "name": "LG세미콘홀 (N24)",
+    "alt_name": null,
+    "name_en": "LG Semicon Hall (N24)",
+    "osm_way_id": 78058710,
+    "entrances": [
+      {
+        "id": 13938386700,
+        "type": "main",
+        "lat": 36.3752915,
+        "lon": 127.3633507
+      },
+      {
+        "id": 13938402707,
+        "type": "yes",
+        "lat": 36.3754736,
+        "lon": 127.3634091
+      }
+    ],
+    "centroid": {
+      "lat": 36.37542087692307,
+      "lon": 127.36349955
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N28": {
+    "name": "에너지환경연구센터 (N28)",
+    "alt_name": null,
+    "name_en": "Energy & Environment Research Center (N28)",
+    "osm_way_id": 78058711,
+    "entrances": [
+      {
+        "id": 13938111738,
+        "type": "yes",
+        "lat": 36.3754514,
+        "lon": 127.3623269
+      },
+      {
+        "id": 13938111749,
+        "type": "main",
+        "lat": 36.37534,
+        "lon": 127.3625948
+      }
+    ],
+    "centroid": {
+      "lat": 36.37543308666667,
+      "lon": 127.36252259333334
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W10": {
+    "name": "풍동실험실 (W10)",
+    "alt_name": null,
+    "name_en": "Wind Tunnel Laboratory (W10)",
+    "osm_way_id": 78058715,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37144283,
+      "lon": 127.35687234
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W9": {
+    "name": "노천극장 (W9)",
+    "alt_name": null,
+    "name_en": "Outdoor Theater (W9)",
+    "osm_way_id": 78058716,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37083711428571,
+      "lon": 127.3579755
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E18": {
+    "name": "대전질환모델동물센터 (E18)",
+    "alt_name": null,
+    "name_en": "Daejeon Disease-model Animal Center (E18)",
+    "osm_way_id": 78058717,
+    "entrances": [
+      {
+        "id": 13898472793,
+        "type": "main",
+        "lat": 36.3684968,
+        "lon": 127.3679654
+      },
+      {
+        "id": 13898472795,
+        "type": "yes",
+        "lat": 36.3683017,
+        "lon": 127.368
+      },
+      {
+        "id": 13898494966,
+        "type": "yes",
+        "lat": 36.3684136,
+        "lon": 127.3684628
+      }
+    ],
+    "centroid": {
+      "lat": 36.368410628,
+      "lon": 127.36811485599999
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W5-1": {
+    "name": "기혼자 기숙사 (W5-1)",
+    "alt_name": null,
+    "name_en": "Married Students Housing (W5-1)",
+    "osm_way_id": 78058718,
+    "entrances": [
+      {
+        "id": 13910599882,
+        "type": "yes",
+        "lat": 36.3691627,
+        "lon": 127.3565192
+      },
+      {
+        "id": 13910599884,
+        "type": "yes",
+        "lat": 36.3691631,
+        "lon": 127.3566439
+      },
+      {
+        "id": 13910599886,
+        "type": "yes",
+        "lat": 36.3691476,
+        "lon": 127.3567881
+      },
+      {
+        "id": 13910667412,
+        "type": "yes",
+        "lat": 36.3690896,
+        "lon": 127.3566494
+      }
+    ],
+    "centroid": {
+      "lat": 36.36912836923077,
+      "lon": 127.35663846153845
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W5-2": {
+    "name": "기혼자 기숙사 (W5-2)",
+    "alt_name": null,
+    "name_en": "Married Students Housing (W5-2)",
+    "osm_way_id": 78058720,
+    "entrances": [
+      {
+        "id": 13910599876,
+        "type": "yes",
+        "lat": 36.369239,
+        "lon": 127.3558366
+      },
+      {
+        "id": 13910599878,
+        "type": "yes",
+        "lat": 36.3692391,
+        "lon": 127.355974
+      },
+      {
+        "id": 13910599880,
+        "type": "yes",
+        "lat": 36.369227,
+        "lon": 127.3561088
+      },
+      {
+        "id": 13910667410,
+        "type": "yes",
+        "lat": 36.3691651,
+        "lon": 127.3559704
+      }
+    ],
+    "centroid": {
+      "lat": 36.36919945,
+      "lon": 127.35597608571427
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W5-3": {
+    "name": "인터내셔널빌리지 C (W5-3)",
+    "alt_name": null,
+    "name_en": "International Village C (W5-3)",
+    "osm_way_id": 78058721,
+    "entrances": [
+      {
+        "id": 13910599887,
+        "type": "yes",
+        "lat": 36.3694858,
+        "lon": 127.3564108
+      },
+      {
+        "id": 13910648708,
+        "type": "yes",
+        "lat": 36.3695604,
+        "lon": 127.3562971
+      },
+      {
+        "id": 13910648710,
+        "type": "yes",
+        "lat": 36.36956,
+        "lon": 127.3564154
+      },
+      {
+        "id": 13910648713,
+        "type": "yes",
+        "lat": 36.3695432,
+        "lon": 127.356544
+      }
+    ],
+    "centroid": {
+      "lat": 36.36952314285714,
+      "lon": 127.35639815
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W5-4": {
+    "name": "인터내셔널빌리지 A (W5-4)",
+    "alt_name": null,
+    "name_en": "International Village A (W5-4)",
+    "osm_way_id": 78058722,
+    "entrances": [
+      {
+        "id": 13910665056,
+        "type": "yes",
+        "lat": 36.3697807,
+        "lon": 127.3554805
+      },
+      {
+        "id": 13910665058,
+        "type": "yes",
+        "lat": 36.3697794,
+        "lon": 127.3556365
+      },
+      {
+        "id": 13910665060,
+        "type": "yes",
+        "lat": 36.3697623,
+        "lon": 127.3557808
+      },
+      {
+        "id": 13910665062,
+        "type": "yes",
+        "lat": 36.3696939,
+        "lon": 127.3556316
+      }
+    ],
+    "centroid": {
+      "lat": 36.36973381538461,
+      "lon": 127.35562180769232
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W5-5": {
+    "name": "인터내셔널빌리지 B (W5-5)",
+    "alt_name": null,
+    "name_en": "International Village B (W5-5)",
+    "osm_way_id": 78058723,
+    "entrances": [
+      {
+        "id": 13910665068,
+        "type": "yes",
+        "lat": 36.3699768,
+        "lon": 127.3560209
+      },
+      {
+        "id": 13910665080,
+        "type": "yes",
+        "lat": 36.3700413,
+        "lon": 127.3560206
+      },
+      {
+        "id": 13910665082,
+        "type": "yes",
+        "lat": 36.3700425,
+        "lon": 127.3558718
+      },
+      {
+        "id": 13910665084,
+        "type": "yes",
+        "lat": 36.3700304,
+        "lon": 127.3561559
+      }
+    ],
+    "centroid": {
+      "lat": 36.37000734615385,
+      "lon": 127.35600150769231
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W3": {
+    "name": "갈릴레이관 (W3)",
+    "alt_name": null,
+    "name_en": "Galilei Hall (W3)",
+    "osm_way_id": 78058725,
+    "entrances": [
+      {
+        "id": 11665522304,
+        "type": "yes",
+        "lat": 36.3678973,
+        "lon": 127.3578016
+      },
+      {
+        "id": 13913875087,
+        "type": "yes",
+        "lat": 36.3670506,
+        "lon": 127.3584565
+      },
+      {
+        "id": 13913875088,
+        "type": "yes",
+        "lat": 36.3670552,
+        "lon": 127.3584942
+      },
+      {
+        "id": 13913875090,
+        "type": "yes",
+        "lat": 36.367079,
+        "lon": 127.358513
+      }
+    ],
+    "centroid": {
+      "lat": 36.367435376785714,
+      "lon": 127.35815898928571
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W4-3": {
+    "name": "다솜관 (W4-3)",
+    "alt_name": null,
+    "name_en": "Dasom Hall (W4-3)",
+    "osm_way_id": 78058727,
+    "entrances": [
+      {
+        "id": 4643980011,
+        "type": "main",
+        "lat": 36.3682049,
+        "lon": 127.356868
+      },
+      {
+        "id": 13910562388,
+        "type": "yes",
+        "lat": 36.368311,
+        "lon": 127.3570367
+      }
+    ],
+    "centroid": {
+      "lat": 36.36818590909091,
+      "lon": 127.35711177727272
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W4-4": {
+    "name": "희망관 (W4-4)",
+    "alt_name": null,
+    "name_en": "Heemang Hall (W4-4)",
+    "osm_way_id": 78058728,
+    "entrances": [
+      {
+        "id": 4643980012,
+        "type": "yes",
+        "lat": 36.3685571,
+        "lon": 127.3566828
+      }
+    ],
+    "centroid": {
+      "lat": 36.368476648275866,
+      "lon": 127.35667745172414
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E6-3": {
+    "name": "생명과학과 (E6-3)",
+    "alt_name": null,
+    "name_en": "Dept. of Biological Sciences (E6-3)",
+    "osm_way_id": 78058729,
+    "entrances": [
+      {
+        "id": 13896981411,
+        "type": "yes",
+        "lat": 36.3699157,
+        "lon": 127.3654244
+      }
+    ],
+    "centroid": {
+      "lat": 36.369958411111114,
+      "lon": 127.36506396666667
+    },
+    "aliases": [
+      "생명"
+    ],
+    "category": "building"
+  },
+  "E6-2": {
+    "name": "물리학과 (E6-2)",
+    "alt_name": null,
+    "name_en": "Dept. of Physics (E6-2)",
+    "osm_way_id": 78058730,
+    "entrances": [
+      {
+        "id": 13896322794,
+        "type": "yes",
+        "lat": 36.3699328,
+        "lon": 127.3637542
+      }
+    ],
+    "centroid": {
+      "lat": 36.3698559,
+      "lon": 127.36398625833334
+    },
+    "aliases": [
+      "물리"
+    ],
+    "category": "building"
+  },
+  "E6-4": {
+    "name": "화학과 (E6-4)",
+    "alt_name": null,
+    "name_en": "Dept. of Chemistry",
+    "osm_way_id": 78058731,
+    "entrances": [
+      {
+        "id": 13898631925,
+        "type": "yes",
+        "lat": 36.3702951,
+        "lon": 127.3647329
+      },
+      {
+        "id": 13899711805,
+        "type": "yes",
+        "lat": 36.3704951,
+        "lon": 127.3645601
+      },
+      {
+        "id": 13899711892,
+        "type": "yes",
+        "lat": 36.3705077,
+        "lon": 127.3638849
+      }
+    ],
+    "centroid": {
+      "lat": 36.37043782173913,
+      "lon": 127.36438885652174
+    },
+    "aliases": [
+      "화학"
+    ],
+    "category": "building"
+  },
+  "E6-5": {
+    "name": "궁리실험관 (E6-5)",
+    "alt_name": null,
+    "name_en": "GoongNi Laboratory Bldg. (E6-5)",
+    "osm_way_id": 78058732,
+    "entrances": [
+      {
+        "id": 13896981413,
+        "type": "yes",
+        "lat": 36.3703587,
+        "lon": 127.3634376
+      },
+      {
+        "id": 13899706174,
+        "type": "yes",
+        "lat": 36.3704879,
+        "lon": 127.3637019
+      }
+    ],
+    "centroid": {
+      "lat": 36.370312884,
+      "lon": 127.363635272
+    },
+    "aliases": [
+      "궁실",
+      "궁리"
+    ],
+    "category": "building"
+  },
+  "W8": {
+    "name": "교육지원동 (W8)",
+    "alt_name": null,
+    "name_en": "Educational Support Bldg. (W8)",
+    "osm_way_id": 78058733,
+    "entrances": [
+      {
+        "id": 13917452446,
+        "type": "main",
+        "lat": 36.3700861,
+        "lon": 127.3599531
+      }
+    ],
+    "centroid": {
+      "lat": 36.36991678857143,
+      "lon": 127.3597295857143
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E13": {
+    "name": "인공위성연구센터 (E13)",
+    "alt_name": null,
+    "name_en": "Satellite Technology Research Center (E13)",
+    "osm_way_id": 78058734,
+    "entrances": [
+      {
+        "id": 13941769891,
+        "type": "main",
+        "lat": 36.37264,
+        "lon": 127.3662112
+      }
+    ],
+    "centroid": {
+      "lat": 36.372622766666666,
+      "lon": 127.36629450476191
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E12": {
+    "name": "중앙기계실 (E12)",
+    "alt_name": null,
+    "name_en": "Energy Plant (E12)",
+    "osm_way_id": 78058735,
+    "entrances": [
+      {
+        "id": 13900836956,
+        "type": "main",
+        "lat": 36.3712342,
+        "lon": 127.3648194
+      }
+    ],
+    "centroid": {
+      "lat": 36.37127192777778,
+      "lon": 127.36445926111111
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E10": {
+    "name": "중앙창고 (E10)",
+    "alt_name": null,
+    "name_en": "Storehouse (E10)",
+    "osm_way_id": 78058736,
+    "entrances": [
+      {
+        "id": 13900884207,
+        "type": "main",
+        "lat": 36.371208,
+        "lon": 127.3654226
+      }
+    ],
+    "centroid": {
+      "lat": 36.3712827,
+      "lon": 127.3653368
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E5": {
+    "name": "교직원회관 (E5)",
+    "alt_name": "동측식당",
+    "name_en": "Faculty Hall (E5)",
+    "osm_way_id": 78058737,
+    "entrances": [
+      {
+        "id": 13897090058,
+        "type": "yes",
+        "lat": 36.368967,
+        "lon": 127.3639614
+      },
+      {
+        "id": 13897090060,
+        "type": "yes",
+        "lat": 36.3691547,
+        "lon": 127.3634836
+      },
+      {
+        "id": 13897090062,
+        "type": "yes",
+        "lat": 36.3692228,
+        "lon": 127.3633569
+      }
+    ],
+    "centroid": {
+      "lat": 36.36919747692308,
+      "lon": 127.36361376153846
+    },
+    "aliases": [
+      "동측식당",
+      "동측"
+    ],
+    "category": "building"
+  },
+  "E7": {
+    "name": "의과학연구센터 (E7)",
+    "alt_name": null,
+    "name_en": "Biomedical Research Center (E7)",
+    "osm_way_id": 78058738,
+    "entrances": [
+      {
+        "id": 13898631932,
+        "type": "yes",
+        "lat": 36.3703102,
+        "lon": 127.3653992
+      },
+      {
+        "id": 13899711860,
+        "type": "yes",
+        "lat": 36.3702903,
+        "lon": 127.3655152
+      }
+    ],
+    "centroid": {
+      "lat": 36.37028825,
+      "lon": 127.365449325
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N5": {
+    "name": "기초실험연구동 (N5)",
+    "alt_name": null,
+    "name_en": "Basic Experiment Research Bldg. (N5)",
+    "osm_way_id": 78058739,
+    "entrances": [
+      {
+        "id": 4937770580,
+        "type": "yes",
+        "lat": 36.3742574,
+        "lon": 127.3630609
+      },
+      {
+        "id": 4939434855,
+        "type": "yes",
+        "lat": 36.3737774,
+        "lon": 127.3630226
+      },
+      {
+        "id": 4941377009,
+        "type": "yes",
+        "lat": 36.3744052,
+        "lon": 127.363905
+      },
+      {
+        "id": 4943314662,
+        "type": "yes",
+        "lat": 36.3736522,
+        "lon": 127.3630616
+      }
+    ],
+    "centroid": {
+      "lat": 36.374050370967744,
+      "lon": 127.3635337032258
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N25": {
+    "name": "산업디자인학과동 (N25)",
+    "alt_name": "산디동",
+    "name_en": "Dept. of Industrial Design Bldg. (N25)",
+    "osm_way_id": 78058742,
+    "entrances": [
+      {
+        "id": 4937770579,
+        "type": "yes",
+        "lat": 36.3740083,
+        "lon": 127.3629377
+      },
+      {
+        "id": 4937770723,
+        "type": "yes",
+        "lat": 36.3736452,
+        "lon": 127.36211
+      },
+      {
+        "id": 4939434862,
+        "type": "yes",
+        "lat": 36.3740569,
+        "lon": 127.3621811
+      },
+      {
+        "id": 4941408907,
+        "type": "yes",
+        "lat": 36.373845,
+        "lon": 127.3621408
+      }
+    ],
+    "centroid": {
+      "lat": 36.37387154444444,
+      "lon": 127.36221766666667
+    },
+    "aliases": [
+      "산디동",
+      "산디"
+    ],
+    "category": "building"
+  },
+  "N9": {
+    "name": "실습동 (N9)",
+    "alt_name": null,
+    "name_en": "Practice Bldg. (N9)",
+    "osm_way_id": 78058743,
+    "entrances": [
+      {
+        "id": 4725192831,
+        "type": "yes",
+        "lat": 36.3741243,
+        "lon": 127.3612403
+      },
+      {
+        "id": 4939434864,
+        "type": "yes",
+        "lat": 36.3741145,
+        "lon": 127.362048
+      }
+    ],
+    "centroid": {
+      "lat": 36.3742053875,
+      "lon": 127.3615962625
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N4": {
+    "name": "인문사회과학부동 (N4)",
+    "alt_name": null,
+    "name_en": "School of Humanities & Social Science Bldg. (N4)",
+    "osm_way_id": 78058745,
+    "entrances": [
+      {
+        "id": 2331416373,
+        "type": "yes",
+        "lat": 36.3732631,
+        "lon": 127.3631992
+      },
+      {
+        "id": 2331416795,
+        "type": "yes",
+        "lat": 36.3730848,
+        "lon": 127.3622876
+      },
+      {
+        "id": 4936668846,
+        "type": "yes",
+        "lat": 36.37323,
+        "lon": 127.3621752
+      },
+      {
+        "id": 4943314659,
+        "type": "yes",
+        "lat": 36.3733775,
+        "lon": 127.3630355
+      },
+      {
+        "id": 4943314660,
+        "type": "yes",
+        "lat": 36.373575,
+        "lon": 127.3630625
+      }
+    ],
+    "centroid": {
+      "lat": 36.373241285714286,
+      "lon": 127.36259951428572
+    },
+    "aliases": [
+      "인사동"
+    ],
+    "category": "building"
+  },
+  "N2": {
+    "name": "행정분관 (N2)",
+    "alt_name": null,
+    "name_en": "Branch Administration Bldg. (N2)",
+    "osm_way_id": 78058746,
+    "entrances": [
+      {
+        "id": 2331415112,
+        "type": "yes",
+        "lat": 36.372874,
+        "lon": 127.3636562
+      },
+      {
+        "id": 4937770578,
+        "type": "yes",
+        "lat": 36.3731,
+        "lon": 127.363445
+      }
+    ],
+    "centroid": {
+      "lat": 36.37298012727273,
+      "lon": 127.36367840000001
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E15": {
+    "name": "대강당 (E15)",
+    "alt_name": null,
+    "name_en": "Auditorium (E15)",
+    "osm_way_id": 78058751,
+    "entrances": [
+      {
+        "id": 4937770576,
+        "type": "main",
+        "lat": 36.3720482,
+        "lon": 127.363228
+      },
+      {
+        "id": 13899398511,
+        "type": "secondary",
+        "lat": 36.3723245,
+        "lon": 127.3631116
+      },
+      {
+        "id": 13899398513,
+        "type": "secondary",
+        "lat": 36.3722421,
+        "lon": 127.3631321
+      },
+      {
+        "id": 13899402338,
+        "type": "secondary",
+        "lat": 36.3720329,
+        "lon": 127.3626783
+      },
+      {
+        "id": 13899402341,
+        "type": "main",
+        "lat": 36.3719338,
+        "lon": 127.3630852
+      },
+      {
+        "id": 13899431640,
+        "type": "secondary",
+        "lat": 36.3717952,
+        "lon": 127.3634683
+      }
+    ],
+    "centroid": {
+      "lat": 36.37206318928572,
+      "lon": 127.363044725
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E16": {
+    "name": "정문술빌딩 (E16)",
+    "alt_name": null,
+    "name_en": "ChungMoonSoul Bldg. (E16)",
+    "osm_way_id": 78058752,
+    "entrances": [
+      {
+        "id": 13899398539,
+        "type": "yes",
+        "lat": 36.3717915,
+        "lon": 127.3621233
+      },
+      {
+        "id": 13899398540,
+        "type": "yes",
+        "lat": 36.3715009,
+        "lon": 127.3621499
+      },
+      {
+        "id": 13899444964,
+        "type": "main",
+        "lat": 36.3714766,
+        "lon": 127.3617844
+      }
+    ],
+    "centroid": {
+      "lat": 36.37159706,
+      "lon": 127.361942024
+    },
+    "aliases": [
+      "바뇌",
+      "서브웨이"
+    ],
+    "category": "building"
+  },
+  "E11": {
+    "name": "창의학습관 (E11)",
+    "alt_name": "창의관",
+    "name_en": "Creative Learning Bldg. (E11)",
+    "osm_way_id": 78058753,
+    "entrances": [
+      {
+        "id": 2293588892,
+        "type": "yes",
+        "lat": 36.3704779,
+        "lon": 127.3623376
+      },
+      {
+        "id": 11667722893,
+        "type": "yes",
+        "lat": 36.3704802,
+        "lon": 127.3629834
+      }
+    ],
+    "centroid": {
+      "lat": 36.37041492142857,
+      "lon": 127.36254257142856
+    },
+    "aliases": [
+      "창의관",
+      "창학"
+    ],
+    "category": "building"
+  },
+  "N3": {
+    "name": "류근철 스포츠 컴플렉스 (N3)",
+    "alt_name": "스컴",
+    "name_en": "Sports Complex (N3)",
+    "osm_way_id": 78058758,
+    "entrances": [
+      {
+        "id": 4725192827,
+        "type": "main",
+        "lat": 36.3724388,
+        "lon": 127.3619681
+      },
+      {
+        "id": 13902097890,
+        "type": "yes",
+        "lat": 36.3719825,
+        "lon": 127.361351
+      },
+      {
+        "id": 13902097893,
+        "type": "yes",
+        "lat": 36.3727163,
+        "lon": 127.3612061
+      }
+    ],
+    "centroid": {
+      "lat": 36.3725777,
+      "lon": 127.36158934
+    },
+    "aliases": [
+      "스컴"
+    ],
+    "category": "building"
+  },
+  "N7": {
+    "name": "기계공학동 (N7)",
+    "alt_name": "기계동",
+    "name_en": "Mechanical Engineering Bldg. (N7)",
+    "osm_way_id": 78058759,
+    "entrances": [
+      {
+        "id": 13944925698,
+        "type": "yes",
+        "lat": 36.3724372,
+        "lon": 127.3582541
+      },
+      {
+        "id": 13944970865,
+        "type": "main",
+        "lat": 36.3723853,
+        "lon": 127.3588179
+      },
+      {
+        "id": 13945018121,
+        "type": "yes",
+        "lat": 36.3728487,
+        "lon": 127.3587394
+      }
+    ],
+    "centroid": {
+      "lat": 36.372527633333334,
+      "lon": 127.35861241818182
+    },
+    "aliases": [
+      "기계동",
+      "기계과",
+      "기공"
+    ],
+    "category": "building"
+  },
+  "E8": {
+    "name": "세종관 (E8)",
+    "alt_name": null,
+    "name_en": "Sejong Hall (E8)",
+    "osm_way_id": 78058763,
+    "entrances": [
+      {
+        "id": 13950068116,
+        "type": "yes",
+        "lat": 36.3710052,
+        "lon": 127.3665273
+      }
+    ],
+    "centroid": {
+      "lat": 36.371168024,
+      "lon": 127.366685024
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N13": {
+    "name": "태울관 (N13)",
+    "alt_name": null,
+    "name_en": "Tae Wul Gwan (N13)",
+    "osm_way_id": 78058768,
+    "entrances": [
+      {
+        "id": 13922645622,
+        "type": "yes",
+        "lat": 36.3730669,
+        "lon": 127.3597767
+      },
+      {
+        "id": 13922645625,
+        "type": "yes",
+        "lat": 36.3733934,
+        "lon": 127.3598816
+      },
+      {
+        "id": 13922905195,
+        "type": "yes",
+        "lat": 36.3734579,
+        "lon": 127.3601337
+      }
+    ],
+    "centroid": {
+      "lat": 36.37316352692308,
+      "lon": 127.36001277307693
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N16": {
+    "name": "소망관 (N16)",
+    "alt_name": "나동",
+    "name_en": "Somang Hall (N16)",
+    "osm_way_id": 78058770,
+    "entrances": [
+      {
+        "id": 9560053775,
+        "type": "main",
+        "lat": 36.373721,
+        "lon": 127.357474
+      }
+    ],
+    "centroid": {
+      "lat": 36.373813913333336,
+      "lon": 127.35750075333334
+    },
+    "aliases": [
+      "나동"
+    ],
+    "category": "building"
+  },
+  "N10": {
+    "name": "교양분관 (N10)",
+    "alt_name": "교양분관",
+    "name_en": "Undergraduate Branch Library (N10)",
+    "osm_way_id": 78058774,
+    "entrances": [
+      {
+        "id": 13939097392,
+        "type": "main",
+        "lat": 36.3739729,
+        "lon": 127.360394
+      },
+      {
+        "id": 13939105304,
+        "type": "yes",
+        "lat": 36.374392,
+        "lon": 127.3603288
+      },
+      {
+        "id": 13939105317,
+        "type": "yes",
+        "lat": 36.3743917,
+        "lon": 127.3604837
+      }
+    ],
+    "centroid": {
+      "lat": 36.3742348375,
+      "lon": 127.36036115
+    },
+    "aliases": [
+      "교양분관",
+      "교분"
+    ],
+    "category": "building"
+  },
+  "N21": {
+    "name": "지혜관 (N21)",
+    "alt_name": "바동",
+    "name_en": "Jihye Hall (N21)",
+    "osm_way_id": 78058780,
+    "entrances": [
+      {
+        "id": 13922875141,
+        "type": "main",
+        "lat": 36.3757561,
+        "lon": 127.3585744
+      }
+    ],
+    "centroid": {
+      "lat": 36.37588132142857,
+      "lon": 127.35856410714287
+    },
+    "aliases": [
+      "바동"
+    ],
+    "category": "building"
+  },
+  "N20": {
+    "name": "신뢰관 (N20)",
+    "alt_name": "마동",
+    "name_en": "Silloe Hall (N20)",
+    "osm_way_id": 78058785,
+    "entrances": [
+      {
+        "id": 13922875140,
+        "type": "main",
+        "lat": 36.3752623,
+        "lon": 127.359079
+      }
+    ],
+    "centroid": {
+      "lat": 36.37523189444445,
+      "lon": 127.35893486666666
+    },
+    "aliases": [
+      "마동"
+    ],
+    "category": "building"
+  },
+  "N17": {
+    "name": "성실관 (N17)",
+    "alt_name": "다동",
+    "name_en": "Seongsil Hall (N17)",
+    "osm_way_id": 78058787,
+    "entrances": [
+      {
+        "id": 13922875139,
+        "type": "main",
+        "lat": 36.3742046,
+        "lon": 127.3588692
+      }
+    ],
+    "centroid": {
+      "lat": 36.37434416666667,
+      "lon": 127.35886788333333
+    },
+    "aliases": [
+      "다동"
+    ],
+    "category": "building"
+  },
+  "N18": {
+    "name": "진리관 (N18)",
+    "alt_name": "라동",
+    "name_en": "Jilli Hall (N18)",
+    "osm_way_id": 78058791,
+    "entrances": [
+      {
+        "id": 917104049,
+        "type": "main",
+        "lat": 36.374602,
+        "lon": 127.359179
+      }
+    ],
+    "centroid": {
+      "lat": 36.37473212380952,
+      "lon": 127.35916015714285
+    },
+    "aliases": [
+      "라동"
+    ],
+    "category": "building"
+  },
+  "N14": {
+    "name": "사랑관 (N14)",
+    "alt_name": "가동",
+    "name_en": "Sarang Hall (N14)",
+    "osm_way_id": 78058793,
+    "entrances": [
+      {
+        "id": 9560053774,
+        "type": "main",
+        "lat": 36.373684,
+        "lon": 127.3583782
+      }
+    ],
+    "centroid": {
+      "lat": 36.373783870588234,
+      "lon": 127.35831968235294
+    },
+    "aliases": [
+      "가동"
+    ],
+    "category": "building"
+  },
+  "E21": {
+    "name": "KAIST 클리닉 (E21)",
+    "alt_name": "파팔라도 센터",
+    "name_en": "KAIST Clinic (E21)",
+    "osm_way_id": 195638213,
+    "entrances": [
+      {
+        "id": 13898520864,
+        "type": "main",
+        "lat": 36.3693863,
+        "lon": 127.3696889
+      },
+      {
+        "id": 13898520866,
+        "type": "secondary",
+        "lat": 36.3691584,
+        "lon": 127.3695007
+      },
+      {
+        "id": 13898520868,
+        "type": "secondary",
+        "lat": 36.3696782,
+        "lon": 127.3695631
+      }
+    ],
+    "centroid": {
+      "lat": 36.36943015333334,
+      "lon": 127.3696503
+    },
+    "aliases": [
+      "파팔라도 센터",
+      "파팔라도",
+      "파팔"
+    ],
+    "category": "building"
+  },
+  "E20": {
+    "name": "계룡관 (E20)",
+    "alt_name": null,
+    "name_en": "Kyeryong Hall (E20)",
+    "osm_way_id": 219437011,
+    "entrances": [
+      {
+        "id": 13941799535,
+        "type": "main",
+        "lat": 36.372544,
+        "lon": 127.3669072
+      }
+    ],
+    "centroid": {
+      "lat": 36.3725874125,
+      "lon": 127.366996175
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W16": {
+    "name": "지오센트리퓨지 실험동 (W16)",
+    "alt_name": null,
+    "name_en": "Geotechnical Centrifuge Testing Center (W16)",
+    "osm_way_id": 219734142,
+    "entrances": [
+      {
+        "id": 13902720066,
+        "type": "yes",
+        "lat": 36.3655412,
+        "lon": 127.3626109
+      }
+    ],
+    "centroid": {
+      "lat": 36.3655493,
+      "lon": 127.3624214625
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W2-1": {
+    "name": "인터내셔널센터 (W2-1)",
+    "alt_name": null,
+    "name_en": "International Center (W2-1)",
+    "osm_way_id": 219734361,
+    "entrances": [
+      {
+        "id": 11238216464,
+        "type": "yes",
+        "lat": 36.3675797,
+        "lon": 127.3611334
+      },
+      {
+        "id": 11238216465,
+        "type": "yes",
+        "lat": 36.3674981,
+        "lon": 127.3605075
+      }
+    ],
+    "centroid": {
+      "lat": 36.36753835454545,
+      "lon": 127.3603839090909
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W6": {
+    "name": "미르관 (W6)",
+    "alt_name": null,
+    "name_en": "Mir Hall (W6)",
+    "osm_way_id": 219734863,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37053742,
+      "lon": 127.35599264
+    },
+    "aliases": [
+      "나래관"
+    ],
+    "category": "building"
+  },
+  "E6": {
+    "name": "자연과학동 (E6)",
+    "alt_name": null,
+    "name_en": "Natural Science Bldg. (E6)",
+    "osm_way_id": 223624108,
+    "entrances": [
+      {
+        "id": 13897110624,
+        "type": "yes",
+        "lat": 36.36984,
+        "lon": 127.3646181
+      }
+    ],
+    "centroid": {
+      "lat": 36.36988846451613,
+      "lon": 127.36457120000001
+    },
+    "aliases": [
+      "자과동"
+    ],
+    "category": "building"
+  },
+  "W12": {
+    "name": "서측기계실 (W12)",
+    "alt_name": null,
+    "name_en": "West Energe Plant (W12)",
+    "osm_way_id": 223629135,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36872856363636,
+      "lon": 127.35716028181818
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W7": {
+    "name": "나눔관 (W7)",
+    "alt_name": null,
+    "name_en": "Nanum Hall (W7)",
+    "osm_way_id": 223630006,
+    "entrances": [
+      {
+        "id": 13910491527,
+        "type": "yes",
+        "lat": 36.3708675,
+        "lon": 127.3558122
+      },
+      {
+        "id": 13910491529,
+        "type": "main",
+        "lat": 36.3713903,
+        "lon": 127.3558379
+      }
+    ],
+    "centroid": {
+      "lat": 36.371121183999996,
+      "lon": 127.355809244
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W1": {
+    "name": "응용공학동 (W1)",
+    "alt_name": null,
+    "name_en": "Applied Engineering Bldg. (W1)",
+    "osm_way_id": 223631482,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.365753958333336,
+      "lon": 127.361285475
+    },
+    "aliases": [
+      "응공동"
+    ],
+    "category": "building"
+  },
+  "N1": {
+    "name": "김병호·김삼열 IT융합 빌딩 (N1)",
+    "alt_name": "N1",
+    "name_en": "Kim Beang-Ho & Kim Sam-Youl ITC Building (N1)",
+    "osm_way_id": 223633355,
+    "entrances": [
+      {
+        "id": 4943267290,
+        "type": "yes",
+        "lat": 36.3740491,
+        "lon": 127.3653554
+      },
+      {
+        "id": 4943267291,
+        "type": "yes",
+        "lat": 36.3742736,
+        "lon": 127.3651737
+      }
+    ],
+    "centroid": {
+      "lat": 36.37421115833333,
+      "lon": 127.36542912499999
+    },
+    "aliases": [
+      "N1"
+    ],
+    "category": "building"
+  },
+  "N7-3": {
+    "name": "기계공학과 (N7-3)",
+    "alt_name": null,
+    "name_en": "Dept. of Mechanical Engineering (N7-3)",
+    "osm_way_id": 223633833,
+    "entrances": [
+      {
+        "id": 13945018137,
+        "type": "yes",
+        "lat": 36.3728061,
+        "lon": 127.3593761
+      }
+    ],
+    "centroid": {
+      "lat": 36.372819489473684,
+      "lon": 127.35903610526314
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N7-4": {
+    "name": "기계공학과 (N7-4)",
+    "alt_name": null,
+    "name_en": "Dept. of Mechanical Engineering (N7-4)",
+    "osm_way_id": 223633844,
+    "entrances": [
+      {
+        "id": 13944966963,
+        "type": "yes",
+        "lat": 36.3728192,
+        "lon": 127.3583442
+      },
+      {
+        "id": 13944966969,
+        "type": "yes",
+        "lat": 36.3727463,
+        "lon": 127.3575559
+      }
+    ],
+    "centroid": {
+      "lat": 36.37279496470588,
+      "lon": 127.35796120588235
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N7-5": {
+    "name": "자동차기술대학원 실험동 (N7-5)",
+    "alt_name": null,
+    "name_en": "Automobile Technology Laboratory (N7-5)",
+    "osm_way_id": 223633896,
+    "entrances": [
+      {
+        "id": 13921955615,
+        "type": "yes",
+        "lat": 36.3733128,
+        "lon": 127.3575619
+      },
+      {
+        "id": 13944966932,
+        "type": "main",
+        "lat": 36.3730953,
+        "lon": 127.3575027
+      }
+    ],
+    "centroid": {
+      "lat": 36.37322026428571,
+      "lon": 127.3576547142857
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N15": {
+    "name": "교직원 숙소 (N15)",
+    "alt_name": null,
+    "name_en": "Staff Accommodation (N15)",
+    "osm_way_id": 223634226,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37487822857143,
+      "lon": 127.35982285714286
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W11": {
+    "name": "외국인교수아파트 (W11)",
+    "alt_name": "W11",
+    "name_en": "International Faculty Apartment (W11)",
+    "osm_way_id": 246213916,
+    "entrances": [
+      {
+        "id": 13920396579,
+        "type": "yes",
+        "lat": 36.3719032,
+        "lon": 127.3557952
+      },
+      {
+        "id": 13920396581,
+        "type": "yes",
+        "lat": 36.3718443,
+        "lon": 127.3558531
+      },
+      {
+        "id": 13920396583,
+        "type": "yes",
+        "lat": 36.3719798,
+        "lon": 127.3561292
+      },
+      {
+        "id": 13920396584,
+        "type": "yes",
+        "lat": 36.3720459,
+        "lon": 127.356077
+      }
+    ],
+    "centroid": {
+      "lat": 36.37192220666667,
+      "lon": 127.3561115
+    },
+    "aliases": [
+      "W11"
+    ],
+    "category": "building"
+  },
+  "N13-1": {
+    "name": "장영신 학생회관 (N13-1)",
+    "alt_name": "신학관",
+    "name_en": "Chang Young Shin Student Center (N13-1)",
+    "osm_way_id": 456884323,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37312071428571,
+      "lon": 127.36059771428572
+    },
+    "aliases": [
+      "신학관",
+      "신학"
+    ],
+    "category": "building"
+  },
+  "N0": {
+    "name": "동문 경비실 (N0)",
+    "alt_name": null,
+    "name_en": "East Gate Guard Post (N0)",
+    "osm_way_id": 456884560,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37361776,
+      "lon": 127.36659522
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E16-1": {
+    "name": "양분순빌딩 (E16-1)",
+    "alt_name": null,
+    "name_en": "YANG Bun Soon Building (E16-1)",
+    "osm_way_id": 468727832,
+    "entrances": [
+      {
+        "id": 13899444966,
+        "type": "yes",
+        "lat": 36.3712593,
+        "lon": 127.3619977
+      }
+    ],
+    "centroid": {
+      "lat": 36.3711967,
+      "lon": 127.36223055714287
+    },
+    "aliases": [
+      "양분순",
+      "서브웨이"
+    ],
+    "category": "building"
+  },
+  "W4-2": {
+    "name": "나들관 (W4-2)",
+    "alt_name": null,
+    "name_en": "Nadl Hall (W4-2)",
+    "osm_way_id": 469064366,
+    "entrances": [
+      {
+        "id": 11612352871,
+        "type": "main",
+        "lat": 36.3670008,
+        "lon": 127.3572553
+      },
+      {
+        "id": 11612352872,
+        "type": "yes",
+        "lat": 36.3670426,
+        "lon": 127.3574411
+      }
+    ],
+    "centroid": {
+      "lat": 36.36717693913044,
+      "lon": 127.35726388260869
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W4-1": {
+    "name": "여울관 (W4-1)",
+    "alt_name": null,
+    "name_en": "Yeoul Hall (W4-1)",
+    "osm_way_id": 469064367,
+    "entrances": [
+      {
+        "id": 11612352872,
+        "type": "yes",
+        "lat": 36.3670426,
+        "lon": 127.3574411
+      },
+      {
+        "id": 11612352873,
+        "type": "yes",
+        "lat": 36.3670006,
+        "lon": 127.3575461
+      },
+      {
+        "id": 11612352876,
+        "type": "main",
+        "lat": 36.3665816,
+        "lon": 127.3577931
+      },
+      {
+        "id": 13913868285,
+        "type": "yes",
+        "lat": 36.3669729,
+        "lon": 127.3573763
+      }
+    ],
+    "centroid": {
+      "lat": 36.366838395,
+      "lon": 127.35771408000001
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E6-6": {
+    "name": "기초과학동 (E6-6)",
+    "alt_name": null,
+    "name_en": "Basic Science Bldg. (E6-6)",
+    "osm_way_id": 476920766,
+    "entrances": [
+      {
+        "id": 13899711817,
+        "type": "yes",
+        "lat": 36.370661,
+        "lon": 127.3649722
+      },
+      {
+        "id": 13899953066,
+        "type": "yes",
+        "lat": 36.3708466,
+        "lon": 127.3646553
+      },
+      {
+        "id": 13899953073,
+        "type": "yes",
+        "lat": 36.3709667,
+        "lon": 127.3648672
+      }
+    ],
+    "centroid": {
+      "lat": 36.37078907272727,
+      "lon": 127.3649463909091
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "W8-1": {
+    "name": "중앙분석센터 (W8-1)",
+    "alt_name": null,
+    "name_en": "Analysis Center for Research Advancement (W8-1)",
+    "osm_way_id": 492603047,
+    "entrances": [
+      {
+        "id": 13917452490,
+        "type": "main",
+        "lat": 36.3705325,
+        "lon": 127.3596059
+      }
+    ],
+    "centroid": {
+      "lat": 36.370640766666675,
+      "lon": 127.35936534000001
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N7-2": {
+    "name": "항공우주공학과 (N7-2)",
+    "alt_name": null,
+    "name_en": "Dept. of Aerospace Engineering (N7-2)",
+    "osm_way_id": 504247907,
+    "entrances": [
+      {
+        "id": 13747554269,
+        "type": "yes",
+        "lat": 36.3721532,
+        "lon": 127.3580502
+      },
+      {
+        "id": 13944925692,
+        "type": "yes",
+        "lat": 36.372051,
+        "lon": 127.3585132
+      }
+    ],
+    "centroid": {
+      "lat": 36.372105630769234,
+      "lon": 127.35830815384617
+    },
+    "aliases": [
+      "항공",
+      "항공우주"
+    ],
+    "category": "building"
+  },
+  "N7-1": {
+    "name": "원자력 및 양자공학과 (N7-1)",
+    "alt_name": null,
+    "name_en": "Dept. of Nuclear & Quantum Engineering (N7-1)",
+    "osm_way_id": 504247908,
+    "entrances": [
+      {
+        "id": 13747554277,
+        "type": "yes",
+        "lat": 36.3718468,
+        "lon": 127.3586476
+      },
+      {
+        "id": 13944970881,
+        "type": "yes",
+        "lat": 36.3719231,
+        "lon": 127.3593696
+      },
+      {
+        "id": 13944970885,
+        "type": "yes",
+        "lat": 36.3720091,
+        "lon": 127.359267
+      }
+    ],
+    "centroid": {
+      "lat": 36.37194399,
+      "lon": 127.358965495
+    },
+    "aliases": [
+      "원양"
+    ],
+    "category": "building"
+  },
+  "E2": {
+    "name": "산업경영학동(E2)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": 543300590,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36733446875,
+      "lon": 127.3643305625
+    },
+    "aliases": [
+      "산경동"
+    ],
+    "category": "building"
+  },
+  "E2-1": {
+    "name": "지식서비스공학과(E2-1)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": 543300592,
+    "entrances": [
+      {
+        "id": 13895446515,
+        "type": "yes",
+        "lat": 36.3674371,
+        "lon": 127.3650116
+      },
+      {
+        "id": 13895446516,
+        "type": "main",
+        "lat": 36.3670643,
+        "lon": 127.3645407
+      }
+    ],
+    "centroid": {
+      "lat": 36.36721641363636,
+      "lon": 127.36462196818182
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E3": {
+    "name": "정보전자공학동(E3)",
+    "alt_name": null,
+    "name_en": "Information ELECTRINICS B/D (E3)",
+    "osm_way_id": 543304599,
+    "entrances": [
+      {
+        "id": 5252141346,
+        "type": "yes",
+        "lat": 36.3685662,
+        "lon": 127.3644795
+      }
+    ],
+    "centroid": {
+      "lat": 36.36834709523809,
+      "lon": 127.36476873333334
+    },
+    "aliases": [
+      "전자",
+      "전산"
+    ],
+    "category": "building"
+  },
+  "E4": {
+    "name": "홍&박 KI빌딩 (E4)",
+    "alt_name": null,
+    "name_en": "Hong & Park KI Building (E4)",
+    "osm_way_id": 687286872,
+    "entrances": [
+      {
+        "id": 13895900517,
+        "type": "yes",
+        "lat": 36.3683186,
+        "lon": 127.363418
+      },
+      {
+        "id": 13895900520,
+        "type": "yes",
+        "lat": 36.3683229,
+        "lon": 127.3642242
+      },
+      {
+        "id": 13895900555,
+        "type": "yes",
+        "lat": 36.3679266,
+        "lon": 127.364113
+      }
+    ],
+    "centroid": {
+      "lat": 36.3682202,
+      "lon": 127.36370581666667
+    },
+    "aliases": [
+      "KI 빌딩",
+      "KI"
+    ],
+    "category": "building"
+  },
+  "E9": {
+    "name": "학술문화관 (E9)",
+    "alt_name": null,
+    "name_en": "Academic Cultural Complex (E9)",
+    "osm_way_id": 1215432908,
+    "entrances": [
+      {
+        "id": 13899952854,
+        "type": "yes",
+        "lat": 36.3695381,
+        "lon": 127.3622906
+      }
+    ],
+    "centroid": {
+      "lat": 36.36941692857143,
+      "lon": 127.36272404285715
+    },
+    "aliases": [
+      "문화관"
+    ],
+    "category": "building"
+  },
+  "E1": {
+    "name": "KAIST 정문 경비실 (E1)",
+    "alt_name": null,
+    "name_en": "KAIST Main Gate Guard Post (E1)",
+    "osm_way_id": 1524542406,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.366070560000004,
+      "lon": 127.36380435999999
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E3-5": {
+    "name": "크래프톤SoC빌딩 (E3-5)",
+    "alt_name": null,
+    "name_en": "Krafton SoC Building (E3-5)",
+    "osm_way_id": 1524577593,
+    "entrances": [
+      {
+        "id": 13895889548,
+        "type": "yes",
+        "lat": 36.3676724,
+        "lon": 127.3650239
+      },
+      {
+        "id": 13895889551,
+        "type": "yes",
+        "lat": 36.3677809,
+        "lon": 127.3652006
+      }
+    ],
+    "centroid": {
+      "lat": 36.36779371333333,
+      "lon": 127.36514786666666
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "E22": {
+    "name": "기초과학연구원 KAIST 캠퍼스 (E22)",
+    "alt_name": null,
+    "name_en": "IBS KAIST Campus (E22)",
+    "osm_way_id": 1524854835,
+    "entrances": [
+      {
+        "id": 13898606562,
+        "type": "yes",
+        "lat": 36.3698587,
+        "lon": 127.3668322
+      }
+    ],
+    "centroid": {
+      "lat": 36.36965112,
+      "lon": 127.36706200333333
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N12-1": {
+    "name": "생활지원관 북축 (N12-1)",
+    "alt_name": null,
+    "name_en": "North Dormitory Support Center (N12-1)",
+    "osm_way_id": 1527826080,
+    "entrances": [
+      {
+        "id": 13943045799,
+        "type": "main",
+        "lat": 36.3742309,
+        "lon": 127.3595841
+      }
+    ],
+    "centroid": {
+      "lat": 36.37420684285714,
+      "lon": 127.35960924285715
+    },
+    "aliases": [],
+    "category": "building"
+  },
+  "N12": {
+    "name": "학생회관 #2 (N12)",
+    "alt_name": "학생회관",
+    "name_en": "Student Center #2 (N12)",
+    "osm_way_id": 1529726719,
+    "entrances": [
+      {
+        "id": 13943045773,
+        "type": "yes",
+        "lat": 36.3741709,
+        "lon": 127.3599448
+      },
+      {
+        "id": 13943066402,
+        "type": "main",
+        "lat": 36.3742876,
+        "lon": 127.3597337
+      }
+    ],
+    "centroid": {
+      "lat": 36.374255219999995,
+      "lon": 127.35979267
+    },
+    "aliases": [
+      "학생회관"
+    ],
+    "category": "building"
+  },
+  "N11": {
+    "name": "학생식당 (N11)",
+    "alt_name": null,
+    "name_en": "Student Cafeteria (N11)",
+    "osm_way_id": 1529726727,
+    "entrances": [
+      {
+        "id": 2294285565,
+        "type": "yes",
+        "lat": 36.3739509,
+        "lon": 127.3598402
+      },
+      {
+        "id": 4643946486,
+        "type": "yes",
+        "lat": 36.3736068,
+        "lon": 127.3592217
+      }
+    ],
+    "centroid": {
+      "lat": 36.37392873703703,
+      "lon": 127.35950618148148
+    },
+    "aliases": [
+      "카이마루",
+      "카마",
+      "KAIMARU"
+    ],
+    "category": "building"
+  },
+  "E9-1": {
+    "name": "KAIST 미술관",
+    "alt_name": null,
+    "name_en": "KAIST Art Museum",
+    "osm_way_id": 1524994428,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36976963,
+      "lon": 127.36271084
+    },
+    "aliases": [
+      "미술관"
+    ],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-WDORM-SUPPORT": {
+    "name": "서측 생활관지원실",
+    "alt_name": null,
+    "name_en": "West Dormitory Support Center",
+    "osm_way_id": 1249366165,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36745825,
+      "lon": 127.35712431666667
+    },
+    "aliases": [
+      "생활관지원실"
+    ],
+    "category": "amenity",
+    "source": "manual_override"
+  },
+  "POI-PHARMACY": {
+    "name": "카이스트약국",
+    "alt_name": null,
+    "name_en": "KAIST Pharmacy",
+    "osm_way_id": 1524538450,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.369034166666665,
+      "lon": 127.36944001666666
+    },
+    "aliases": [
+      "약국"
+    ],
+    "category": "amenity",
+    "source": "manual_override"
+  },
+  "POI-CA-BAKERY": {
+    "name": "캘리포니아 베이커리&카페",
+    "alt_name": null,
+    "name_en": "California Bakery & Cafe",
+    "osm_way_id": 1524702805,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3701704,
+      "lon": 127.36370353333332
+    },
+    "aliases": [
+      "캘포"
+    ],
+    "category": "amenity",
+    "source": "manual_override"
+  }
+}

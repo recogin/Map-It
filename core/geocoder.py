@@ -14,6 +14,7 @@ Day 2에서 buildings.json을 80~150개 규모로 일괄 채워 넣을 예정 �
 """
 
 import json
+import re
 import time
 from pathlib import Path
 
@@ -26,6 +27,33 @@ KAIST_BBOX = "36.358,127.348,36.380,127.375"  # min_lat,min_lon,max_lat,max_lon
 HEADERS = {"User-Agent": "Map-It/0.1 (KAIST campus mapping project)"}
 
 BUILDINGS_JSON = Path(__file__).parent.parent / "maps" / "kaist" / "buildings.json"
+
+# 손으로 관리하는 보완 파일 — fetch_all_buildings()가 buildings.json을 통째로
+# 새로 만들 때마다 이 파일 내용을 "병합"해서 반영한다. buildings.json을 직접
+# 고치면 다음 실행 때 사라지지만, 이 파일에 적어두면 안 사라짐.
+# 용도 세 가지:
+#   1. 이미 있는 건물에 학생 은어(별칭) 추가: {"E11": {"aliases": ["창의관"]}}
+#   2. OSM에 아직 없는 새 건물을 좌표 직접 입력으로 추가:
+#      {"E23": {"manual": true, "name": "...", "lat": 36.xx, "lng": 127.xx}}
+#   3. skipped_buildings.json에서 발견한, 정식 코드는 없지만 학생들이 실제로
+#      쓰는 편의시설(카페/약국/생활관지원실 등) 추가 — 코드 자리에 "POI-이름"
+#      형식의 임시 코드를 쓰고 category를 "amenity"로 표시:
+#      {"POI-PHARMACY": {"manual": true, "category": "amenity",
+#                          "name": "카이스트약국", "lat": 36.xx, "lng": 127.xx}}
+#      (category를 안 쓰면 기본값 "building"으로 들어감)
+BUILDING_ALIASES_JSON = Path(__file__).parent.parent / "maps" / "kaist" / "building_aliases.json"
+
+# 코드가 없거나(KAIST 건물인지 확신할 수 없어서) 저장에서 제외된 건물들을
+# 수동 검토용으로 따로 모아두는 파일. buildings.json에는 아예 안 들어가고,
+# 이 파일만 봐서 "이거 진짜 KAIST 건물인데 코드가 없어서 빠졌네" 싶은 게 있으면
+# building_aliases.json에 manual:true로 직접 추가하면 됨.
+BUILDINGS_SKIPPED_JSON = Path(__file__).parent.parent / "maps" / "kaist" / "skipped_buildings.json"
+
+# OSM alt_name 태그에 실제 별칭이 아니라 "신축"/"신신축" 같은 공사 시기 표시가
+# 들어있는 경우가 있어서, 이런 값은 별칭으로 자동 채택하지 않는다.
+# aliases 목록뿐 아니라 alt_name 필드 자체도 이 값이면 None으로 비운다
+# (필드에 그대로 남아있으면 결국 JSON에서 "신축"이 계속 보이게 되기 때문).
+_BAD_ALT_NAMES = {"신축", "신신축", "구신축", "구관", "신관"}
 
 
 # ── 로컬 Building Dictionary 조회 ──────────────────────────────
@@ -137,10 +165,117 @@ def fetch_and_save(building_name: str) -> dict:
     return save_to_json(info, entrances)
 
 
-# ── Day 2: 건물 일괄 조회 (bbox 안 전체) ────────────────────────
-def fetch_all_buildings(bbox: str = KAIST_BBOX, verbose: bool = True) -> dict:
+# KAIST 대전캠퍼스 실제 건물 분포(1차 실행 결과로 확인된 좌표 범위)에 맞춘 타이트한 bbox.
+# 기존 KAIST_BBOX(캠퍼스 조회용, find_building/get_entrances에서 씀)보다 좁게 잡아서
+# 홈플러스·아파트단지·교회·구청·기상청·국립중앙과학관 같은 캠퍼스 밖 건물이
+# 애초에 덜 잡히게 함. (그래도 100% 걸러지진 않아서 아래 필터링도 같이 씀)
+KAIST_CAMPUS_BBOX = "36.362,127.353,36.379,127.372"
+
+# 이름에 이 단어가 들어있으면 코드 유무와 상관없이 무조건 캠퍼스 밖 건물로 취급.
+# "충남대"는 실제로 (N4), (N2), (E9), (E10-1) 처럼 KAIST 코드와 똑같은 패턴을
+# 이름에 달고 있는 경우가 있어서, ref/코드 추출보다 먼저 걸러야 함 — 안 그러면
+# 진짜 KAIST 건물 좌표를 충남대 건물 좌표로 덮어써버리는 사고가 남
+# (실제로 확인된 케이스). 이 목록의 단어들은 KAIST 정식 건물 이름에는 절대
+# 섞여 나올 일이 없다고 판단되는 것들만 넣는다.
+_NON_KAIST_KEYWORDS_STRICT = [
+    "충남대", "KISTI", "한국과학기술정보연구원", "기상청", "구청", "구의회",
+    "행정복지센터", "지구대", "안전센터", "우체국", "교회", "성당",
+    "고등학교", "초등학교", "중학교", "보건환경연구원", "환경청",
+    "생명공학연구원", "홈플러스", "트레이더스", "마트", "은행",
+]
+
+# "아파트"/"원룸"/"빌라"는 캠퍼스 밖 일반 주거 건물에 흔하지만, KAIST가 공식
+# 운영하는 시설 이름에도 똑같이 들어감 — 예: "외국인교수아파트 (W11)"이 실제로
+# 스킵되던 케이스가 있었음. 이 단어들이 걸렸다고 바로 제외하면 이런 진짜 KAIST
+# 건물까지 놓치게 되므로, ref/코드 추출을 먼저 시도해보고 코드가 실제로 발견되면
+# (= KAIST가 정식으로 번호를 매긴 자기 건물일 가능성이 높으므로) 제외하지 않는다.
+# 코드가 끝까지 안 나오면 그때 캠퍼스 밖 건물로 간주해서 거른다.
+_NON_KAIST_KEYWORDS_AMBIGUOUS = ["아파트", "원룸", "빌라"]
+
+# OSM "ref" 태그가 비어있어도, 건물 이름 자체에 "(E7)", "(N6)" 처럼 코드가 괄호로
+# 붙어있는 경우가 많음 (예: "산업경영학동(E2)", "홍&박 KI빌딩 (E4)"). 이걸 이름에서
+# 뽑아낸다. 괄호가 여러 개면 마지막 것을 코드로 취급(관찰된 명명 규칙상 코드가
+# 맨 뒤에 옴).
+_CODE_IN_NAME_RE = re.compile(r"\(([ENSW]\d{1,2}(?:-\d+)?)\)")
+
+
+def _resolve_building_code(tags: dict) -> tuple[str | None, str]:
     """
-    KAIST bbox 안의 이름 있는 건물을 한 번에 조회해서 buildings.json 전체를 새로 만든다.
+    (건물코드 또는 None, 코드를 알아낸 방법) 반환.
+    방법: "ref" | "name" | None(코드 없음 — buildings.json에 저장 안 함)
+    """
+    name = tags.get("name") or ""
+    name_en = tags.get("name:en") or ""
+
+    if any(kw in name or kw in name_en for kw in _NON_KAIST_KEYWORDS_STRICT):
+        return None, "excluded"
+
+    if tags.get("ref"):
+        return tags["ref"], "ref"
+
+    matches = _CODE_IN_NAME_RE.findall(name) or _CODE_IN_NAME_RE.findall(name_en)
+    if matches:
+        return matches[-1], "name"
+
+    # ref도 없고 이름 속 코드 패턴도 없는데, "아파트"/"원룸"/"빌라" 같은 애매한
+    # 키워드까지 걸리면 그제서야 캠퍼스 밖 건물로 판단한다 (코드가 있었다면
+    # 위에서 이미 "ref"/"name"으로 return 됐을 것이므로 여기까지 안 옴).
+    if any(kw in name or kw in name_en for kw in _NON_KAIST_KEYWORDS_AMBIGUOUS):
+        return None, "excluded"
+
+    return None, "no_code"
+
+
+def _load_aliases_overrides() -> dict:
+    if BUILDING_ALIASES_JSON.exists() and BUILDING_ALIASES_JSON.stat().st_size > 0:
+        with open(BUILDING_ALIASES_JSON, encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def _apply_aliases_overrides(db: dict, verbose: bool = True) -> None:
+    """
+    building_aliases.json 내용을 db에 병합한다 (in-place).
+      - 코드가 이미 db에 있으면: aliases를 합치고, name이 지정돼 있으면 표시 이름도 바꿈.
+      - 코드가 db에 없고 "manual": true 이면: 새 건물로 추가 (OSM에 없는 신축 건물용).
+      - 코드가 db에 없고 manual도 아니면: 오타일 가능성이 높으므로 경고만 하고 무시.
+    """
+    overrides = _load_aliases_overrides()
+    for code, override in overrides.items():
+        if code in db:
+            entry = db[code]
+            aliases = list(entry.get("aliases") or [])
+            for alias in override.get("aliases", []):
+                if alias not in aliases:
+                    aliases.append(alias)
+            entry["aliases"] = aliases
+            if override.get("name"):
+                entry["name"] = override["name"]
+        elif override.get("manual"):
+            db[code] = {
+                "name": override.get("name", code),
+                "alt_name": None,
+                "name_en": override.get("name_en"),
+                "osm_way_id": override.get("osm_way_id"),
+                "entrances": [],
+                "centroid": {"lat": override["lat"], "lon": override["lng"]},
+                "aliases": override.get("aliases", []),
+                # "building"(정식 건물) | "amenity"(코드는 없지만 학생들이 실제로
+                # 쓰는 카페/약국 등 편의시설) — skipped_buildings.json에서 찾은
+                # 편의시설을 추가할 때 "category": "amenity"로 표시해두면 나중에
+                # 지도 표시나 검색에서 정식 건물과 구분해서 다룰 수 있다.
+                "category": override.get("category", "building"),
+                "source": "manual_override",
+            }
+        elif verbose:
+            print(f'[geocoder]   ⚠ building_aliases.json의 "{code}" 항목이 OSM 조회 결과에 없고 '
+                  f'manual 표시도 없어서 무시함 (코드 오타인지 확인해볼 것)')
+
+
+# ── Day 2: 건물 일괄 조회 (bbox 안 전체) ────────────────────────
+def fetch_all_buildings(bbox: str = KAIST_CAMPUS_BBOX, verbose: bool = True) -> dict:
+    """
+    KAIST 캠퍼스 bbox 안의 이름 있는 건물을 한 번에 조회해서 buildings.json 전체를 새로 만든다.
 
     fetch_and_save()를 건물마다 반복하면 건물 1개당 Overpass 요청이 2번씩 나가서
     (find_building + get_entrances) 건물 수가 많아질수록 느려지고 요청 제한에도
@@ -154,10 +289,10 @@ def fetch_all_buildings(bbox: str = KAIST_BBOX, verbose: bool = True) -> dict:
     "이 entrance가 어느 건물 것인지"를 알아낸다. 매칭되는 entrance가 없는 건물은
     way geometry 전체 좌표의 평균을 centroid로 써서 fallback 좌표를 만든다.
 
-    ⚠ OSM의 "ref" 태그가 KAIST 공식 건물코드(E3-2 같은)와 항상 일치하진 않음.
-    ref가 없는 건물은 building_code 자리에 "WAY<osm_way_id>"가 임시로 들어가는데,
-    이런 건물들은 수동으로 실제 코드를 붙여줘야 함(Building Dictionary 별칭 보완).
-    이 함수를 실행한 후 출력되는 요약에서 "코드 미확인" 개수를 확인할 것.
+    건물코드는 ref 태그 → 이름 속 "(E7)" 같은 패턴 순서로 시도하고, 둘 다 없거나
+    KAIST가 아닌 것으로 보이면(_NON_KAIST_KEYWORDS) buildings.json에 아예 저장하지
+    않는다 — WAY<id>로 임시 저장해서 수동 검토 목록을 만드는 대신, 코드가 없는
+    건물은 처음부터 걸러서 캠퍼스 밖 건물이 섞이는 걸 막는 방식으로 바꿨다.
     """
     ways_query = f"""
     [out:json][timeout:60][bbox:{bbox}];
@@ -178,8 +313,11 @@ def fetch_all_buildings(bbox: str = KAIST_BBOX, verbose: bool = True) -> dict:
     EPS = 1e-6  # 위경도 소수점 6자리 ≈ 10cm 오차까지 같은 점으로 취급
 
     db: dict = {}
+    collisions: list[str] = []
+    skipped: list[dict] = []
     n_with_entrance = 0
-    n_without_ref = 0
+    n_from_ref = 0
+    n_from_name = 0
 
     for way in ways:
         tags = way.get("tags", {})
@@ -188,10 +326,32 @@ def fetch_all_buildings(bbox: str = KAIST_BBOX, verbose: bool = True) -> dict:
             continue
 
         geometry = way.get("geometry") or []
-        has_ref = bool(tags.get("ref"))
-        code = tags.get("ref") or tags.get("old_name") or f"WAY{way['id']}"
-        if not has_ref:
-            n_without_ref += 1
+        centroid = None
+        if geometry:
+            centroid = {
+                "lat": sum(p["lat"] for p in geometry) / len(geometry),
+                "lon": sum(p["lon"] for p in geometry) / len(geometry),
+            }
+
+        code, method = _resolve_building_code(tags)
+        if code is None:
+            # method는 "excluded"(_NON_KAIST_KEYWORDS에 걸림) 또는
+            # "no_code"(ref도 없고 이름 속 코드 패턴도 없음) 둘 중 하나.
+            # 둘 다 buildings.json에는 안 들어가지만, 수동 검토용으로
+            # skipped_buildings.json에는 남겨서 나중에 확인할 수 있게 함.
+            skipped.append({
+                "name": name,
+                "name_en": tags.get("name:en"),
+                "reason": method,
+                "osm_way_id": way["id"],
+                "osm_url": f"https://www.openstreetmap.org/way/{way['id']}",
+                "centroid": centroid,
+            })
+            continue
+        if method == "ref":
+            n_from_ref += 1
+        elif method == "name":
+            n_from_name += 1
 
         matched_entrances = []
         for node in entrance_nodes:
@@ -207,36 +367,46 @@ def fetch_all_buildings(bbox: str = KAIST_BBOX, verbose: bool = True) -> dict:
         if matched_entrances:
             n_with_entrance += 1
 
-        centroid = None
-        if geometry:
-            centroid = {
-                "lat": sum(p["lat"] for p in geometry) / len(geometry),
-                "lon": sum(p["lon"] for p in geometry) / len(geometry),
-            }
+        if code in db and db[code]["name"] != name:
+            collisions.append(f'{code}: 기존 "{db[code]["name"]}" vs 새로 발견 "{name}" — 나중 것 무시, 기존 값 유지 '
+                               f'(같은 건물을 두 이름으로 나눠 등록한 경우일 수 있음 — building_aliases.json에 별칭으로 추가할 것)')
+            continue  # 먼저 찾은 걸 우선하고, 충돌은 나중에 수동으로 확인
 
-        # 이름이 같은 건물이 여러 way로 쪼개져 있으면(잘 없지만) 나중 것으로 덮어씀 —
-        # 필요하면 나중에 수동으로 병합
+        alt_name = tags.get("alt_name")
+        if alt_name in _BAD_ALT_NAMES:
+            alt_name = None  # "신축" 같은 공사시기 표시는 필드 자체를 비움
+        aliases = [alt_name] if alt_name else []
+
         db[code] = {
             "name": name,
-            "alt_name": tags.get("alt_name"),
+            "alt_name": alt_name,
             "name_en": tags.get("name:en"),
             "osm_way_id": way["id"],
             "entrances": matched_entrances,
             "centroid": centroid,
+            "aliases": aliases,  # building_aliases.json으로 더 추가/보완 가능
+            "category": "building",  # OSM에서 building=* 태그로 잡힌 것들이라 항상 "building"
         }
+
+    _apply_aliases_overrides(db, verbose=verbose)
 
     BUILDINGS_JSON.parent.mkdir(parents=True, exist_ok=True)
     with open(BUILDINGS_JSON, "w", encoding="utf-8") as f:
         json.dump(db, f, ensure_ascii=False, indent=2)
 
+    BUILDINGS_SKIPPED_JSON.parent.mkdir(parents=True, exist_ok=True)
+    with open(BUILDINGS_SKIPPED_JSON, "w", encoding="utf-8") as f:
+        json.dump(skipped, f, ensure_ascii=False, indent=2)
+
     if verbose:
         print(f"[geocoder] 건물 {len(db)}개 저장 완료 → {BUILDINGS_JSON}")
+        print(f"[geocoder]   ref 태그로 코드 확인: {n_from_ref}개 / 이름에서 코드 추출: {n_from_name}개")
         print(f"[geocoder]   entrance 매칭됨: {n_with_entrance}개 (나머지는 centroid로 대체)")
-        print(f"[geocoder]   OSM ref 태그 없음(코드 미확인, WAY<id>로 임시 저장): {n_without_ref}개")
-        if n_without_ref:
-            unresolved = [f"{c} ({v['name']})" for c, v in db.items() if c.startswith("WAY")]
-            print("[geocoder]   ↳ 수동으로 건물코드 붙여줘야 하는 목록:")
-            for line in unresolved:
+        print(f"[geocoder]   코드 없음/KAIST 아님으로 판단해 저장 안 함: {len(skipped)}개 "
+              f"→ {BUILDINGS_SKIPPED_JSON} 에서 확인 가능")
+        if collisions:
+            print(f"[geocoder]   ⚠ 코드 충돌 {len(collisions)}건 (수동 확인 필요):")
+            for line in collisions:
                 print(f"       - {line}")
 
     return db
