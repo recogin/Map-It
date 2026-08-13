@@ -7,6 +7,11 @@ room/호실(다양한 표기 패턴), location_raw("장소:" 라벨 값), buildi
 buildings.json과 대조해 정식 코드+건물명으로 정규화(resolve_building)까지.
 parsed_weekly_events.json 골든 데이터 9건 + 실제 공지로 검증함.
 
+Day 4에서 채운 것: building_code를 geocode_building_code()에 넘겨서 lat/lng/
+geocode_source까지 한 번에 채움 (entrance 우선, centroid fallback — Day 2에서
+이미 구현된 우선순위 그대로 재사용). source_url 파라미터로 크롤러가 원본 공지
+링크를 넘기면 Event.source_url에 실어서 ttl_manager의 중복 저장 방지 키로 씀.
+
 아직 안 한 것 (다음에 필요하면):
   - 여러 건물/여러 행사가 한 텍스트에 섞여 있을 때 분리 (지금은 텍스트당 이벤트 1개로 취급)
   - location_changed 감지 시 old_room → new_room 매핑까지 (regex_utils에 플래그
@@ -18,7 +23,7 @@ parsed_weekly_events.json 골든 데이터 9건 + 실제 공지로 검증함.
 그래도 파이프라인 전체가 실제로 동작하게 하는 게 이번 스프린트의 목표.
 """
 
-from .geocoder import resolve_building
+from .geocoder import geocode_building_code, resolve_building
 from .regex_utils import (
     extract_building_code,
     extract_event_dates,
@@ -31,7 +36,7 @@ from .regex_utils import (
 from .schema import Event
 
 
-def extract_events_regex(text: str) -> list[Event]:
+def extract_events_regex(text: str, source_url: str | None = None) -> list[Event]:
     if not text or not text.strip():
         return []
 
@@ -52,6 +57,15 @@ def extract_events_regex(text: str) -> list[Event]:
     # 정식 코드로 정규화하고 표시용 이름도 같이 얻는다 (resolve_building).
     raw_building = extract_building_code(text)
     building_code, building_name = resolve_building(raw_building) if raw_building else (None, None)
+
+    # building_code가 있으면 Building Dictionary(buildings.json)에서 좌표를 바로
+    # 붙인다. entrance 노드가 있으면 그걸 우선, 없으면 centroid로 fallback —
+    # geocode_building_code()가 이미 그 순서로 되어 있음 (Day 2). Kakao API 키
+    # 없이도 여기까지 좌표가 채워진다.
+    geo = geocode_building_code(building_code) if building_code else None
+    lat = geo["lat"] if geo else None
+    lng = geo["lng"] if geo else None
+    geocode_source = geo["source"] if geo else None
 
     location_changed = has_location_changed_flag(text)
     time_start, time_end = extract_event_time(text)
@@ -79,5 +93,9 @@ def extract_events_regex(text: str) -> list[Event]:
             room=room,
             location_raw=location_raw,
             location_changed=location_changed,
+            lat=lat,
+            lng=lng,
+            geocode_source=geocode_source,
+            source_url=source_url,
         )
     ]

@@ -32,6 +32,10 @@ class Event(BaseModel):
     lng: Optional[float] = None
     geocode_source: Optional[str] = None  # "osm_entrance" | "osm_centroid" | "manual" 등
 
+    # 크롤러가 채워 넣는 필드 — 원본 공지 링크. ttl_manager가 중복 저장 방지용
+    # 유니크 키로 씀 (같은 공지를 여러 번 크롤링해도 마커가 중복 생성되지 않게).
+    source_url: Optional[str] = None
+
 
 class EventList(BaseModel):
     events: list[Event]
