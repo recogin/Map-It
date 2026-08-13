@@ -90,6 +90,74 @@ def geocode_building_code(building_code: str) -> dict | None:
     return None
 
 
+def get_building_name(building_code: str) -> str | None:
+    """
+    building_code로 buildings.json을 조회해서 정식 건물명(name)을 반환한다.
+    extractor가 정규식으로 뽑은 코드(예: "E3-2")를 사람이 읽는 이름
+    ("정보전자공학동")으로 바꿔서 Event.building_name에 채우는 용도.
+    buildings.json에 없는 코드면 None (정규식이 오탐한 코드일 수도 있음).
+    """
+    if not building_code:
+        return None
+    db = _load_buildings_db()
+    entry = db.get(building_code)
+    return entry.get("name") if entry else None
+
+
+_TRAILING_CODE_PAREN_RE = re.compile(r"\s*\([^)]*\)\s*$")
+
+
+def _norm(s: str) -> str:
+    """
+    공백 제거 + 끝에 붙은 '(E11)' 같은 코드 괄호 제거 + 마지막 마침표 제거해서
+    비교용으로 정규화. 마침표 제거는 "Bldg."처럼 정규식이 약어의 마침표를 그대로
+    캡처해오는 경우("KI Bldg." vs alias "KI Bldg")를 흡수하기 위함 — 실제로
+    "KI Bldg." 케이스에서 마침표 때문에 매칭 실패하는 걸 확인함.
+    """
+    s = _TRAILING_CODE_PAREN_RE.sub("", s).strip().rstrip(".")
+    return s.replace(" ", "")
+
+
+def resolve_building(raw: str) -> tuple[str | None, str | None]:
+    """
+    extractor_regex._BUILDING_RE가 뽑아낸 문자열을 buildings.json과 대조해서
+    (정식 코드, 건물명) 쌍으로 정규화한다.
+
+    _BUILDING_RE는 "E3-2" 같은 정식 코드뿐 아니라, 코드가 따로 없는 몇몇 이름
+    ("KI 빌딩", "창의학습관", "대강당" 등)도 그대로 하드코딩해서 매칭하기 때문에,
+    raw 값이 buildings.json의 진짜 코드 키가 아닐 수 있다 (예: "KI 빌딩"은 실제
+    코드 키 "E4"의 alias일 뿐). 그래서 세 단계로 매칭을 시도한다:
+      1) raw가 코드 키 자체와 일치 (가장 흔한 경우, 예: "E3-2")
+      2) raw가 어느 건물의 name과 일치 (예: "창의학습관")
+      3) raw가 어느 건물의 aliases 목록에 포함 (예: "KI 빌딩" → E4의 alias)
+    공백 유무 차이("KI빌딩" vs "KI 빌딩")는 흡수해서 비교하고, OSM name 태그가
+    "창의학습관 (E11)"처럼 끝에 코드를 괄호로 달고 있는 경우도 그 괄호를 떼고
+    비교한다 (실제로 다수의 건물 name이 이 형태라 떼지 않으면 거의 매칭 안 됨 —
+    E11/E4로 직접 확인함).
+    셋 다 실패하면 (raw, None) — 코드 추출 자체가 틀렸을 수도 있어서 원래
+    문자열은 그대로 보존해 둔다 (디버깅/수동 검토용).
+    """
+    if not raw:
+        return None, None
+
+    db = _load_buildings_db()
+
+    # 1) 코드로 직접 매칭
+    entry = db.get(raw)
+    if entry:
+        return raw, entry.get("name")
+
+    # 2) name / 3) aliases 대조
+    normalized = _norm(raw)
+    for code, entry in db.items():
+        candidates = [entry.get("name"), *(entry.get("aliases") or [])]
+        for cand in candidates:
+            if cand and _norm(cand) == normalized:
+                return code, entry.get("name")
+
+    return raw, None
+
+
 # ── OSM 실시간 조회 (buildings.json에 없는 건물) ────────────────
 def find_building(name: str) -> dict:
     """건물 이름으로 OSM way를 검색해 way_id, 건물 코드(ref), 태그 전체를 반환."""

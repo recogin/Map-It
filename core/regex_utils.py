@@ -28,45 +28,102 @@ def get_this_week() -> tuple[date, date]:
 def extract_event_dates(text: str) -> list[date]:
     """
     본문/제목에서 날짜를 추출한다.
-    처리 순서:
-      1) 연도 포함 전체 날짜 (2026년 5월 27일 / 2026-05-27 / 2026.05.27)
-      2) 월.일만 있는 날짜 (5월 27일 / 5/27 / 5.27)
-    중복 및 불가능한 날짜는 무시.
 
-    TODO (Day 3): "5.11-15" 같은 범위 표기를 date_start/date_end로 바로
-    분리하는 패턴 추가 (지금은 개별 날짜 나열만 지원).
+    1단계: 연도가 명시된 날짜/범위부터 찾는다
+      - "2026년 5월 27일" / "2026-05-27" / "2026.05.27" 같은 단일 날짜
+      - "2025.5.26(월)~5.27(화)" 같은 범위 (뒤쪽 날짜가 연도를 이어받음 —
+        이걸 안 하면 뒤쪽 날짜에 오늘 연도가 잘못 붙는 버그가 있었음.
+        실제 공지 데이터로 재현/확인함)
+      연도가 명시된 날짜를 하나라도 찾으면 그걸로 확정하고 2단계는 건너뜀.
+      (실제 공지에서 제목엔 "5.26-27"처럼 연도 없이 짧게, 본문엔
+      "2025.5.26(월)~5.27(화)"처럼 연도 포함해서 같은 행사를 두 번 언급하는
+      경우가 있었음 — 둘 다 그대로 인정하면 같은 행사인데 날짜가 2025년/2026년
+      두 해에 걸쳐 뒤섞여 나오는 문제가 생김. 연도가 있는 언급이 항상 더
+      정확하다고 보고 그쪽을 우선한다.)
+
+    2단계: 연도 정보가 전혀 없을 때만 연도 없는 날짜/범위를 오늘 연도 기준으로 채움
+      - "5.26-27", "5/11~15" 같은 day-only 범위
+      - "5월 27일" / "5/27" / "5.27" 같은 낱개 날짜
+
+    중복 및 불가능한 날짜는 무시.
     """
     this_year = date.today().year
     found: set[date] = set()
 
-    # ── 패턴 1: 연도 포함 ─────────────────────────────────────
+    # ── 1단계-a: 연도 포함 범위 — "2025.5.26(월)~5.27(화)" 처럼 뒤쪽 날짜에
+    # 연도가 없으면 앞쪽 연도를 그대로 이어받는다.
+    range_full_re = re.compile(
+        r'(\d{4})\s*[년.\-/]\s*(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?'
+        r'(?:\s*\([월화수목금토일]\))?'
+        r'\s*[~\-]\s*'
+        r'(?:(\d{4})\s*[년.\-/]\s*)?(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?'
+        r'(?:\s*\([월화수목금토일]\))?'
+    )
+
+    def _consume_range_full(m: re.Match) -> str:
+        y1, mo1, d1 = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        y2 = int(m.group(4)) if m.group(4) else y1  # 뒤쪽에 연도 없으면 앞쪽 연도 이어받음
+        mo2, d2 = int(m.group(5)), int(m.group(6))
+        for y, mo, d in [(y1, mo1, d1), (y2, mo2, d2)]:
+            try:
+                found.add(date(y, mo, d))
+            except ValueError:
+                pass
+        return "__DATE_RANGE__"
+
+    remaining = range_full_re.sub(_consume_range_full, text)
+
+    # ── 1단계-b: 연도 포함 단일 날짜 (범위가 아닌 것들) ───────────
     full_re = re.compile(
         r'(\d{4})\s*[년.\-/]\s*(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?'
     )
-    for m in full_re.finditer(text):
+    for m in full_re.finditer(remaining):
         try:
             found.add(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
         except ValueError:
             pass
 
-    # 연도 포함 부분을 제거한 뒤 나머지 패턴 적용 (중복 방지)
-    text_rest = full_re.sub("__DATE__", text)
+    if found:
+        # 연도가 명시된 날짜를 찾았으면 그걸로 확정. 연도 없는 "5.26-27" 같은
+        # 짧은 언급은 보통 같은 행사를 제목 등에서 축약 언급한 것뿐이라 무시.
+        return sorted(found)
 
-    # ── 패턴 2: 5월 27일 / 5월27일 ────────────────────────────
+    text_rest = full_re.sub("__DATE__", remaining)
+
+    # ── 2단계-a: 연도·월 생략된 day-only 범위 — "5.26-27", "5/11~15"
+    # (같은 달 안에서 날짜만 바뀌는 경우. 연도는 오늘 기준으로 채움.
+    # 구분자를 점/슬래시로만 한정해서 "2026-05-27"처럼 하이픈으로 연-월-일을
+    # 쓰는 단일 날짜와 안 헷갈리게 함 — 그런 건 위 1단계에서 이미 처리됨)
+    range_day_only_re = re.compile(
+        r'(?<!\d)(\d{1,2})\s*[./]\s*(\d{1,2})\s*[~\-]\s*(\d{1,2})(?!\s*[.:/\d])'
+    )
+
+    def _consume_range_day_only(m: re.Match) -> str:
+        mo, d1, d2 = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        for d in (d1, d2):
+            try:
+                found.add(date(this_year, mo, d))
+            except ValueError:
+                pass
+        return "__DATE_RANGE__"
+
+    text_rest = range_day_only_re.sub(_consume_range_day_only, text_rest)
+
+    # ── 2단계-b: 5월 27일 / 5월27일 ────────────────────────────
     for m in re.finditer(r'(\d{1,2})월\s*(\d{1,2})일', text_rest):
         try:
             found.add(date(this_year, int(m.group(1)), int(m.group(2))))
         except ValueError:
             pass
 
-    # ── 패턴 3: 5/27 또는 05/27 ────────────────────────────────
+    # ── 2단계-c: 5/27 또는 05/27 ────────────────────────────────
     for m in re.finditer(r'\b(\d{1,2})/(\d{1,2})\b', text_rest):
         try:
             found.add(date(this_year, int(m.group(1)), int(m.group(2))))
         except ValueError:
             pass
 
-    # ── 패턴 4: 5.27 (점 구분, 연도 없음) ─────────────────────
+    # ── 2단계-d: 5.27 (점 구분, 연도 없음) ─────────────────────
     for m in re.finditer(r'\b(\d{1,2})\.(\d{1,2})\b', text_rest):
         try:
             found.add(date(this_year, int(m.group(1)), int(m.group(2))))
@@ -74,6 +131,168 @@ def extract_event_dates(text: str) -> list[date]:
             pass
 
     return sorted(found)
+
+
+# ──────────────────────────────────────────────────────────────
+# 시간 추출
+# ──────────────────────────────────────────────────────────────
+
+# "**기간**: 2026.08.11 10:00:00 ~ 2026.08.11 12:00:00" 같은 구조화 필드.
+# (포털 세미나 크롤러가 만드는 markdown이라 라벨 앞뒤에 "**"가 붙는 경우가
+# 있어서 \*{0,2}로 허용. □ 같은 불릿이 붙는 경우도 있어서 [□\s]*로 허용.)
+_TIME_RANGE_LABELED_RE = re.compile(
+    r'[□\s]*기간\*{0,2}\s*[:：]\s*\d{4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}\s+'
+    r'(\d{1,2}):(\d{2})(?::\d{2})?'
+    r'\s*[~\-]\s*'
+    r'(?:\d{4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}\s+)?'
+    r'(\d{1,2}):(\d{2})(?::\d{2})?'
+)
+
+# 라벨 없는 "16:00~18:00" / "16:00-18:00" 범위.
+_TIME_RANGE_BARE_RE = re.compile(
+    r'(\d{1,2}):(\d{2})(?::\d{2})?\s*[~\-]\s*(\d{1,2}):(\d{2})(?::\d{2})?'
+)
+
+# "오전 10시~12시" / "오후 2시~오후 4시" 같은 한글 시각 범위.
+# 날짜 범위와 마찬가지로 뒤쪽에 오전/오후가 생략되면 앞쪽 것을 이어받는다.
+_TIME_KOREAN_RANGE_RE = re.compile(
+    r'(오전|오후)\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?'
+    r'\s*[~\-]\s*'
+    r'(?:(오전|오후)\s*)?(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?'
+)
+
+# "**시간**: 10:00" 같은 단일 라벨 (종료 시각 없음).
+_TIME_SINGLE_LABELED_RE = re.compile(
+    r'[□\s]*시간\*{0,2}\s*[:：]\s*(\d{1,2}):(\d{2})(?::\d{2})?'
+)
+
+# "오전10시", "오후 2시 30분" 같은 단일 한글 시각.
+_TIME_KOREAN_SINGLE_RE = re.compile(
+    r'(오전|오후)\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?'
+)
+
+
+def _korean_to_24h(ampm: str, hour: int, minute: int) -> tuple[int, int]:
+    """'오전/오후 N시' → 24시간제 (시, 분). 오전 12시=0시, 오후 12시=12시 관례 적용."""
+    hour = hour % 12
+    if ampm == "오후":
+        hour += 12
+    return hour, minute
+
+
+def _hhmm(hour: int, minute: int) -> str | None:
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        return None
+    return f"{hour:02d}:{minute:02d}"
+
+
+def extract_event_time(text: str) -> tuple[str | None, str | None]:
+    """
+    본문에서 (time_start, time_end)를 추출한다. 우선순위:
+      1) "기간: YYYY.MM.DD HH:MM:SS ~ YYYY.MM.DD HH:MM:SS" 구조화 필드 (가장 신뢰도 높음)
+      2) "오전 10시~12시" 같은 한글 시각 범위
+      3) 라벨 없는 "HH:MM~HH:MM" 범위
+      4) "시간: HH:MM" 단일 라벨 (종료 시각 없음 → time_end는 None)
+      5) "오전 10시" 같은 단일 한글 시각 (종료 시각 없음)
+    아무것도 못 찾으면 (None, None).
+    """
+    m = _TIME_RANGE_LABELED_RE.search(text)
+    if m:
+        return _hhmm(int(m.group(1)), int(m.group(2))), _hhmm(int(m.group(3)), int(m.group(4)))
+
+    m = _TIME_KOREAN_RANGE_RE.search(text)
+    if m:
+        ampm1, h1, m1 = m.group(1), int(m.group(2)), int(m.group(3) or 0)
+        ampm2 = m.group(4) or ampm1  # 뒤쪽에 오전/오후 생략되면 앞쪽 것 이어받음
+        h2, m2 = int(m.group(5)), int(m.group(6) or 0)
+        sh, sm = _korean_to_24h(ampm1, h1, m1)
+        eh, em = _korean_to_24h(ampm2, h2, m2)
+        return _hhmm(sh, sm), _hhmm(eh, em)
+
+    m = _TIME_RANGE_BARE_RE.search(text)
+    if m:
+        return _hhmm(int(m.group(1)), int(m.group(2))), _hhmm(int(m.group(3)), int(m.group(4)))
+
+    m = _TIME_SINGLE_LABELED_RE.search(text)
+    if m:
+        return _hhmm(int(m.group(1)), int(m.group(2))), None
+
+    m = _TIME_KOREAN_SINGLE_RE.search(text)
+    if m:
+        h, mi = _korean_to_24h(m.group(1), int(m.group(2)), int(m.group(3) or 0))
+        return _hhmm(h, mi), None
+
+    return None, None
+
+
+# ──────────────────────────────────────────────────────────────
+# 장소/호실 추출
+# ──────────────────────────────────────────────────────────────
+
+# "**장소**: E6-1 Rm 1504" / "□ 장소 : KI 빌딩(E4) 1층 로비 강연무대 / 2층 K-Lounge"
+# 처럼 라벨로 명시된 장소 필드를 통째로 뽑는다. (같은 줄 끝까지, "□"로 시작하는
+# 다음 필드가 나오면 거기서도 끊음 — 알림사항 게시판 글은 여러 "□ 라벨 : 값"이
+# 개행 없이 한 줄에 죽 이어지는 경우가 있어서 "\n"만으로는 안 끊김.)
+# 콜론 뒤 공백은 [ \t]*로만 건너뛴다 — \s*를 쓰면 개행까지 먹어버려서 "장소" 필드가
+# 비어있을 때("- **장소**: \n- **내용**:") 다음 줄까지 값으로 잘못 캡처하는 버그가 있었음.
+_LOCATION_FIELD_RE = re.compile(r'[□\s]*장소\*{0,2}\s*[:：][ \t]*([^\n□]+)')
+
+
+def extract_location_raw(text: str) -> str | None:
+    """'장소:' 라벨이 붙은 줄을 그대로 뽑는다. 라벨 자체가 없거나 값이 비어있으면 None."""
+    m = _LOCATION_FIELD_RE.search(text)
+    if not m:
+        return None
+    value = m.group(1).strip()
+    return value or None
+
+
+# "**기간**: 2026.04.15 00:00:00 ~ 2026.04.15 00:00:00" 처럼 라벨로 명시된 기간
+# 필드를 통째로 뽑는다. (장소 필드와 동일한 이유로 "□"에서도 끊음)
+_PERIOD_FIELD_RE = re.compile(r'[□\s]*기간\*{0,2}\s*[:：][ \t]*([^\n□]+)')
+
+
+def extract_period_raw(text: str) -> str | None:
+    """'기간:' 라벨이 붙은 줄을 그대로 뽑는다. 라벨 자체가 없거나 값이 비어있으면 None."""
+    m = _PERIOD_FIELD_RE.search(text)
+    if not m:
+        return None
+    value = m.group(1).strip()
+    return value or None
+
+
+# "호" 뒤에 괄호 없이 바로 방/연구실 이름이 붙는 경우 — "2253호 데이터 전략 연구실",
+# "2201호 우리별 세미나실", "1501호 공동강의실" 같은 실제 학기 중 공지 사례로 확인됨.
+# 아무 "-실"로 끝나는 글자에 다 걸리면 "확인하실"처럼 관계없는 동사 활용형까지
+# 잘못 잡을 수 있어서, 실제 방 종류를 나타내는 명사로만 한정한다.
+_ROOM_SUFFIX = r'(?:연구실|세미나실|강의실|회의실|사무실|실습실|전산실|센터)'
+_ROOM_TRAILING = rf'(?:\s+[가-힣][가-힣\s]{{0,14}}{_ROOM_SUFFIX})?'
+
+# room/호실 표기 패턴. parsed_weekly_events.json + 실제 학기 중 공지 기준으로 설계함:
+#   "#1501" / "#1125, #1220 / 양승택 오디토리움" / "Room #103"
+#   "2201호(우리별세미나실)" / "301호" / "2253호 데이터 전략 연구실"(괄호 없는 버전)
+#   "4층 1433호" / "1층 1501호 공동강의실" / "1층 생명과학과 복도공간"
+#   "대세미나실" 같은 이름 있는 방 (번호 없음)
+# 주의: "제2024-15호" 같은 공문서 번호도 "\d+호" 패턴에 걸릴 수 있음 — 정규식
+# 한계로 인정하고 넘어감 (is_map_worthy가 순수 행정 공지는 먼저 걸러줌).
+_ROOM_RE = re.compile(
+    r'#\d+(?:\s*,\s*#\d+)*(?:\s*/\s*[^,\n]{1,30})?'                          # #1501 / #1125, #1220 / 양승택 오디토리움
+    rf'|\d+층\s*\d+호{_ROOM_TRAILING}'                                        # 4층 1433호 / 1층 1501호 공동강의실
+    rf'|\d+호(?:\s*\([^)]{{1,30}}\))?{_ROOM_TRAILING}'                        # 2201호(우리별세미나실) / 2253호 데이터 전략 연구실
+    r'|Room\s*#?\d+'                                                          # Room #103
+    r'|\d+층\s*[가-힣][가-힣\s]{0,18}(?:공간|복도|홀|실)'                       # 1층 생명과학과 복도공간
+    r'|대세미나실|소세미나실|중세미나실|대강당|소강당|세미나실|회의실|로비'
+    r'|Matrix\s*Hall',
+    re.IGNORECASE,
+)
+
+
+def extract_room(text: str) -> str | None:
+    """room/호실 표기를 뽑는다. 여러 패턴 중 텍스트에서 가장 먼저(왼쪽) 매치되는 것을 사용."""
+    if not text:
+        return None
+    m = _ROOM_RE.search(text)
+    return m.group(0).strip() if m else None
 
 
 def is_event_this_week(item: dict, week_start: date, week_end: date) -> bool:
@@ -107,7 +326,7 @@ def is_event_this_week(item: dict, week_start: date, week_end: date) -> bool:
 # ASCII 영숫자([A-Za-z0-9])만 기준으로 하는 lookaround로 교체해서 해결.
 _BUILDING_RE = re.compile(
     r"(?<![A-Za-z0-9])([ENSW]\d{1,2}(?:-\d+)?)(?![A-Za-z0-9])"
-    r"|KI\s*빌딩"
+    r"|KI\s*(?:빌딩|Building|Bldg\.?)"  # 영문 공지("KI Building"/"KI Bldg.")도 있음 — 실제 확인됨
     r"|창의학습관|학술문화관|대강당|카이스트홀"
     r"|산업경영학동|인문사회과학동|스포츠컴플렉스",
     re.IGNORECASE,

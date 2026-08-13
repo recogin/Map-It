@@ -2,22 +2,32 @@
 core/extractor_regex.py
 Map-It — 정규식 기반 엔티티 추출기 (Claude API 미사용)
 
-⚠ 1차 버전 — 지금은 mapit-test/fetch_notices.py에 있던 날짜/건물코드 정규식만
-재사용해서 "제목 1줄 + 날짜 1개 + 건물코드"까지만 채운다.
+Day 3에서 채운 것: 날짜(연도 이어받기 포함 범위 파싱), 시간(time_start/time_end),
+room/호실(다양한 표기 패턴), location_raw("장소:" 라벨 값), building_code를
+buildings.json과 대조해 정식 코드+건물명으로 정규화(resolve_building)까지.
+parsed_weekly_events.json 골든 데이터 9건 + 실제 공지로 검증함.
 
-TODO (Day 3):
-  - room/호실 추출: "#1501", "2201호", "4층 1433호" 같은 다양한 표기 패턴 추가
-    (참고: mapit-test/parsed_weekly_events.json 에 실제 사례 있음)
-  - date_start/date_end 범위 파싱 ("5.11-15", "5/12~5/13" 등 → is_multiday=True)
-  - 여러 건물/여러 행사가 한 텍스트에 섞여 있을 때 분리
+아직 안 한 것 (다음에 필요하면):
+  - 여러 건물/여러 행사가 한 텍스트에 섞여 있을 때 분리 (지금은 텍스트당 이벤트 1개로 취급)
   - location_changed 감지 시 old_room → new_room 매핑까지 (regex_utils에 플래그
-    감지는 이미 있음, 여기서는 아직 안 씀)
+    감지는 있고 이 값 자체는 Event.location_changed로 채워지지만, 변경 전/후
+    room을 각각 분리해서 추출하는 건 아직 안 함 — 실제 "★장소변경★" 예시 문구를
+    아직 못 구해서 패턴을 추측으로 짜지 않기로 함)
 
 정규식이라 Claude 파서보다 정확도는 떨어짐 — NFR 목표치(90%대)는 못 채울 수 있음.
 그래도 파이프라인 전체가 실제로 동작하게 하는 게 이번 스프린트의 목표.
 """
 
-from .regex_utils import extract_building_code, extract_event_dates, has_location_changed_flag
+from .geocoder import resolve_building
+from .regex_utils import (
+    extract_building_code,
+    extract_event_dates,
+    extract_event_time,
+    extract_location_raw,
+    extract_period_raw,
+    extract_room,
+    has_location_changed_flag,
+)
 from .schema import Event
 
 
@@ -25,13 +35,31 @@ def extract_events_regex(text: str) -> list[Event]:
     if not text or not text.strip():
         return []
 
-    dates = extract_event_dates(text)
+    # "기간:" 라벨이 있으면 그 필드 안에서만 날짜를 찾는다. 텍스트 전체에서 찾으면
+    # 본문에 언급된 "다른 관련 행사의 날짜"(예: "이 세미나 안내문 안에 또 다른
+    # 5월 6일 행사도 같이 소개" 하는 경우)까지 같이 주워서 실제론 하루짜리 행사인데
+    # 몇 주짜리 범위로 잘못 합쳐지는 문제가 실제 공지에서 발견됨. "기간:" 라벨이
+    # 없는 글(예: 알림사항 게시판처럼 구조화 필드가 없는 공지)에 한해서만 텍스트
+    # 전체를 훑는 기존 방식으로 폴백한다.
+    period_raw = extract_period_raw(text)
+    dates = extract_event_dates(period_raw) if period_raw else extract_event_dates(text)
     if not dates:
         # 날짜를 못 찾으면 지도에 올릴 수 없음 (렌더링 엔진 필수 필드: date_start)
         return []
 
-    building_code = extract_building_code(text)
+    # _BUILDING_RE는 "E3-2" 같은 정식 코드뿐 아니라 "KI 빌딩"/"창의학습관"처럼
+    # 코드가 아닌 이름도 그대로 뽑아낼 때가 있어서, buildings.json과 대조해서
+    # 정식 코드로 정규화하고 표시용 이름도 같이 얻는다 (resolve_building).
+    raw_building = extract_building_code(text)
+    building_code, building_name = resolve_building(raw_building) if raw_building else (None, None)
+
     location_changed = has_location_changed_flag(text)
+    time_start, time_end = extract_event_time(text)
+
+    # "장소:" 라벨이 있으면 그 값 안에서, 없으면 텍스트 전체에서 room을 찾는다.
+    # (라벨 값 안에서 찾는 게 더 좁고 정확한 검색 범위라 우선함)
+    location_raw = extract_location_raw(text)
+    room = extract_room(location_raw) or extract_room(text)
 
     # 아주 단순한 제목 추출: 첫 줄(또는 첫 문장) 앞부분을 title로 사용.
     # Day 3에서 "제목 파싱 필수" 케이스(PRD 3-4 검증 결과) 반영해서 다듬을 예정.
@@ -44,8 +72,12 @@ def extract_events_regex(text: str) -> list[Event]:
             date_start=str(dates[0]),
             date_end=str(dates[-1]) if len(dates) > 1 else None,
             is_multiday=len(dates) > 1,
+            time_start=time_start,
+            time_end=time_end,
             building_code=building_code,
-            location_raw=None,   # Day 3에서 room 추출과 함께 채움
+            building_name=building_name,
+            room=room,
+            location_raw=location_raw,
             location_changed=location_changed,
         )
     ]
