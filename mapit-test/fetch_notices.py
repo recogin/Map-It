@@ -35,6 +35,12 @@ def get_this_week() -> tuple[date, date]:
     sunday = monday + timedelta(days=6)
     return monday, sunday
 
+def get_test_week(target: str = "2026-06-01") -> tuple[date, date]:
+    """테스트용 — target 날짜가 속한 주(월~일)를 반환. 운영 시 get_this_week()로 교체."""
+    d = datetime.strptime(target, "%Y-%m-%d").date()
+    monday = d - timedelta(days=d.weekday())
+    return monday, monday + timedelta(days=6)
+
 # ──────────────────────────────────────────────────────────────
 # 날짜 추출
 # ──────────────────────────────────────────────────────────────
@@ -184,12 +190,13 @@ def fetch_board(code: str, site_dvs_cd: str = "kr",
 # 메인 파이프라인
 # ──────────────────────────────────────────────────────────────
 
-def fetch_this_week(display: int = 100) -> list[dict]:
+def fetch_this_week(display: int = 100, target_date: str | None = None) -> list[dict]:
     """
     이번 주 지도 마커 후보 공지 수집:
       수집 → 행사/장소 필터 → 이번 주 날짜 필터 → 날짜순 정렬
+    target_date가 None이면 실행일 기준 이번 주, 아니면 해당 날짜가 속한 주.
     """
-    week_start, week_end = get_this_week()
+    week_start, week_end = get_test_week(target_date) if target_date else get_this_week()
     print(f"📅 이번 주 범위: {week_start} (월) ~ {week_end} (일)\n")
 
     candidates: list[dict] = []
@@ -235,8 +242,8 @@ def fetch_this_week(display: int = 100) -> list[dict]:
 # 저장
 # ──────────────────────────────────────────────────────────────
 
-def save_markdown(items: list[dict], path: str = "map_candidates.md") -> None:
-    week_start, week_end = get_this_week()
+def save_markdown(items: list[dict], path: str = "map_candidates.md", target_date: str | None = None) -> None:
+    week_start, week_end = get_test_week(target_date) if target_date else get_this_week()
     lines = [
         f"# KAIST 이번 주 지도 마커 후보",
         f"> 기간: {week_start} (월) ~ {week_end} (일) | 총 {len(items)}건\n",

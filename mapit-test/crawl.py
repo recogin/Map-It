@@ -9,6 +9,34 @@ def get_this_week_dates():
     monday = today - timedelta(days=today.weekday())
     return [(monday + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
 
+def get_test_week_dates(target: str = "2026-06-01") -> list[str]:
+    """테스트용 — target 날짜가 속한 주(월~일)를 반환. 운영 시 get_this_week_dates()로 교체."""
+    monday = datetime.strptime(target, "%Y-%m-%d")
+    monday -= timedelta(days=monday.weekday())
+    return [(monday + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+
+def navigate_to_month(driver, wait, target_ym: tuple[int, int]):
+    """캘린더를 target_ym(year, month)에 해당하는 달로 이동."""
+    target_year, target_month = target_ym
+
+    def current_ym():
+        title = driver.find_element(By.CSS_SELECTOR, ".fc-toolbar-title").text.strip()
+        # "2026년 8월" 형태
+        parts = title.replace("년", "").replace("월", "").split()
+        return int(parts[0]), int(parts[1])
+
+    while True:
+        cy, cm = current_ym()
+        if cy == target_year and cm == target_month:
+            break
+        # 목표보다 과거에 있으면 이전달로, 미래면 다음달로
+        if (cy, cm) > (target_year, target_month):
+            btn = driver.find_element(By.CSS_SELECTOR, ".fc-prev-button")
+        else:
+            btn = driver.find_element(By.CSS_SELECTOR, ".fc-next-button")
+        driver.execute_script("arguments[0].click();", btn)
+        time.sleep(0.8)
+
 def scrape_panel(driver, wait):
     """클릭 후 뜨는 패널에서 바로 추출"""
     info = {}
@@ -32,7 +60,7 @@ def scrape_panel(driver, wait):
 
     return info
 
-def crawl_seminars(driver):
+def crawl_seminars(driver, target_date: str | None = None):
     wait = WebDriverWait(driver, 20)
     time.sleep(2)
 
@@ -45,14 +73,20 @@ def crawl_seminars(driver):
     calendar_url = driver.current_url
     print("✅ 캘린더 진입:", calendar_url)
 
-    this_week = get_this_week_dates()
+    # target_date가 None이면 이번 주, 아니면 해당 날짜가 속한 주
+    this_week = get_test_week_dates(target_date) if target_date else get_this_week_dates()
     print(f"📅 이번 주: {this_week[0]} ~ {this_week[-1]}\n")
+
+    # 캘린더가 다른 달에 열려 있을 경우 목표 월로 이동
+    target_year, target_month = [int(x) for x in this_week[0].split("-")[:2]]
+    navigate_to_month(driver, wait, (target_year, target_month))
 
     results = []
 
     for date in this_week:
         driver.get(calendar_url)
         time.sleep(1.5)
+        navigate_to_month(driver, wait, (target_year, target_month))
 
         cell_els = driver.find_elements(By.CSS_SELECTOR, f"td.fc-daygrid-day[data-date='{date}']")
         if not cell_els:
@@ -77,6 +111,7 @@ def crawl_seminars(driver):
             # 매번 캘린더로 돌아와 요소 새로 찾기 (stale 방지)
             driver.get(calendar_url)
             time.sleep(1.5)
+            navigate_to_month(driver, wait, (target_year, target_month))
 
             if has_more:
                 cell = driver.find_element(By.CSS_SELECTOR, f"td.fc-daygrid-day[data-date='{date}']")
@@ -123,7 +158,7 @@ def crawl_seminars(driver):
                 lines.append(f"- **내용**:\n{r['body'][:200]}...")
             lines.append("")
 
-    md_path = "weekly_events.md"
+    md_path = f"weekly_events_{this_week[0]}_{this_week[-1]}.md"
     with open(md_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"✅ 저장 완료: {md_path}")
