@@ -4,7 +4,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-%EB%B0%B1%EC%97%94%EB%93%9C%20%EC%99%84%EB%A3%8C%2C%20%ED%94%84%EB%A1%A0%ED%8A%B8%20%EC%A7%84%ED%96%89%20%EC%A4%91-orange.svg)](https://github.com/Cogy-flow/Map-It)
+[![Status](https://img.shields.io/badge/Status-%EB%B0%B1%EC%97%94%EB%93%9C%20%EC%99%84%EB%A3%8C%2C%20%ED%94%84%EB%A1%A0%ED%8A%B8%20%EC%A7%84%ED%96%89%20%EC%A4%91-orange.svg)](https://github.com/recogin/Map-It)
 
 > 📸 *데모 준비 중 — 로컬 데모 목표 시점: 2026년 여름 스프린트 종료 시점.*
 
@@ -157,7 +157,7 @@ Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가
 ## 7. 시작하기
 
 ```bash
-git clone https://github.com/Cogy-flow/Map-It.git
+git clone https://github.com/recogin/Map-It.git
 cd Map-It
 python -m venv venv
 venv\Scripts\activate          # Windows. macOS/Linux는 `source venv/bin/activate`
@@ -221,7 +221,7 @@ Map-It/
 | --- | --- |
 | **개발자** | Inji Jung |
 | **소속** | KAIST |
-| **GitHub** | [@cogy-flow](https://github.com/cogy-flow) |
+| **GitHub** | [@recogin](https://github.com/recogin) |
 | **이메일** | <dlszing13@kaist.ac.kr> |
 
 ---

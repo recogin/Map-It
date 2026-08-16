@@ -4,7 +4,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-Backend%20done%2C%20frontend%20in%20progress-orange.svg)](https://github.com/Cogy-flow/Map-It)
+[![Status](https://img.shields.io/badge/Status-Backend%20done%2C%20frontend%20in%20progress-orange.svg)](https://github.com/recogin/Map-It)
 
 > 📸 *Demo coming soon — local demo target: end of summer 2026 sprint.*
 
@@ -163,7 +163,7 @@ This is a year-long school project course, not a two-week build. The current spr
 ## 7. Getting Started
 
 ```bash
-git clone https://github.com/Cogy-flow/Map-It.git
+git clone https://github.com/recogin/Map-It.git
 cd Map-It
 python -m venv venv
 venv\Scripts\activate          # Windows; use `source venv/bin/activate` on macOS/Linux
@@ -227,7 +227,7 @@ Map-It/
 | --- | --- |
 | **Developer** | Inji Jung |
 | **Affiliation** | KAIST |
-| **GitHub** | [@cogy-flow](https://github.com/cogy-flow) |
+| **GitHub** | [@recogin](https://github.com/recogin) |
 | **Email** | <dlszing13@kaist.ac.kr> |
 
 ---
