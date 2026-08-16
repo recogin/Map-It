@@ -4,9 +4,9 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-MVP%20In%20Progress-orange.svg)](https://github.com/Cogy-flow/Map-It)
+[![Status](https://img.shields.io/badge/Status-%EB%B0%B1%EC%97%94%EB%93%9C%20%EC%99%84%EB%A3%8C%2C%20%ED%94%84%EB%A1%A0%ED%8A%B8%20%EC%A7%84%ED%96%89%20%EC%A4%91-orange.svg)](https://github.com/Cogy-flow/Map-It)
 
-> 📸 *데모 준비 중 — MVP 개발 중입니다.*
+> 📸 *데모 준비 중 — 로컬 데모 목표 시점: 2026년 여름 스프린트 종료 시점.*
 
 ---
 
@@ -28,7 +28,7 @@ Map-It은 **도메인에 종속되지 않는 범용 엔진**으로 설계되었�
 현재, 대학 캠퍼스와 같은 하이퍼-로컬 환경에서 핵심 정보는 **공간-텍스트 파편화** 상태에 갇혀 있습니다:
 
 - **정보 단절:**
-  > *"비공식 사용자 인터뷰: 캠퍼스 구성원들은 공지 플랫폼과 지도 앱을 오가는 과정에서 높은 불편함을 느끼고 있습니다."*
+  > *KAIST 학생·교직원 41명 대상 설문 결과: 97.5%가 위치 인식 캠퍼스 지도를 사용하겠다고 응답했으며, 가장 큰 불편함은 모호한 건물 단위 위치 정보와 공지 플랫폼·지도 앱을 오가야 하는 번거로움이었습니다.*
 
   동아리 행사, 학술 세미나, 시설 공사 등 주요 정보가 인스타그램이나 커뮤니티 게시판에 텍스트로만 공유됩니다. 사용자는 이 텍스트를 직접 해석한 뒤 별도의 지도 앱에서 위치를 다시 검색해야 합니다.
 
@@ -50,38 +50,47 @@ Map-It은 **도메인에 종속되지 않는 범용 엔진**으로 설계되었�
 
 Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가능한 공간 신호"로 변환합니다:
 
-- **비정형 → 공간 파이프라인:** 사용자가 URL 또는 텍스트를 입력하면, 엔진이 자동으로 시공간 엔티티(날짜, 시간, 건물 번호)를 추출하여 동적 지도 마커를 생성합니다.
+- **비정형 → 공간 파이프라인:** 사용자가 텍스트(또는 지원되는 소스의 경우 URL)를 입력하면, 엔진이 자동으로 시공간 엔티티(날짜, 시간, 건물, 호실)를 추출하여 동적 지도 마커를 생성합니다.
 
-- **맥락 인식 Geocoding:** 입력 소스의 도메인 또는 메타데이터를 분석하여 적절한 지리적 범위와 기본 지도를 자동으로 식별합니다 - 쿼리마다 수동 설정이 필요 없습니다.
+- **Building Dictionary + Geocoding:** 건물 코드/이름을 KAIST 건물 참조 데이터(OSM 기반, 자동 수집이 놓친 이름은 수작업 별칭 테이블로 보완)를 통해 GPS 좌표로 변환합니다.
 
-- **커스터마이징 가능한 동적 레이어:** 정보를 카테고리별(동아리 활동, 학사 공지, 공사·통제 등) 토글로 관리하여, 구글 캘린더의 다중 캘린더 관리와 유사한 맞춤형 뷰를 제공합니다.
+- **TTL(Time-To-Live) 마커:** 행사 예정 시각이 지나면 마커가 자동으로 만료·보관되어, 수동 관리 없이 지도를 항상 최신 상태로 유지합니다. 멀티데이 행사는 전체 기간 동안 마커가 유지됩니다.
 
-- **TTL(Time-To-Live) 마커:** 행사 예정 시각이 지나면 마커가 자동으로 만료·보관되어, 수동 관리 없이 지도를 항상 최신 상태로 유지합니다.
+- **범용 엔진 아키텍처:** 캠퍼스 배포는 첫 번째 적용 사례일 뿐, 목표가 아닙니다. 새로운 환경(타 대학, 기업 캠퍼스, 축제 부지)을 추가할 때 geocoding reference layer와 크롤러 대상만 교체하면 되며, 핵심 파이프라인 로직은 그대로 유지됩니다.
 
-- **범용 엔진 아키텍처:** 캠퍼스 배포는 첫 번째 적용 사례일 뿐, 목표가 아닙니다. 새로운 환경(타 대학, 기업 캠퍼스, 축제 부지)을 추가할 때 geocoding reference layer와 크롤러 대상만 교체하면 되며, 핵심 NLP 및 렌더링 로직은 그대로 유지됩니다.
-
-### 3.1 시스템 아키텍처
+### 3.1 시스템 아키텍처 (현재)
 
 ```text
-입력 (URL / 텍스트)
+입력 (텍스트 붙여넣기, 또는 지원되는 소스의 경우 URL)
         │
         ▼
-  크롤러 / 파서            ← BeautifulSoup / Selenium
+  크롤러                      ← core/crawler.py
+        │                       - crawl_public_boards(): KAIST 공개 API, 로그인 불필요
+        │                       - login_and_get_driver() + crawl_portal_seminars():
+        │                         SSO + Selenium, 세미나/행사 캘린더용
+        │                       - fetch_notice_text(url): POST /analyze용 단일 페이지 fetch
+        ▼
+  엔티티 추출기                ← core/extractor.py (모드 스위치)
+        │                       - extractor_regex.py: 정규식 기반, 이번 스프린트에서 사용 중
+        │                       - extractor_claude.py: Claude 구조화 출력,
+        │                         연동은 돼있지만 ANTHROPIC_API_KEY 없어서 비활성
+        ▼
+  Building Dictionary          ← maps/kaist/buildings.json + building_aliases.json
         │
         ▼
-  LLM 엔티티 추출기        ← GPT-4o / Claude (날짜, 시간, 위치)
+  지오코더                     ← core/geocoder.py (entrance 노드 우선, centroid fallback)
         │
         ▼
-  맥락 인식 지오코더        ← 환경별 참조 맵 (예: KAIST 건물 DB)
+  TTL 마커 저장소               ← core/db.py + core/ttl_manager.py (SQLAlchemy/SQLite)
         │
         ▼
-  지도 레이어 렌더러        ← Kakao Map / Mapbox API
+  백엔드 API                   ← api/main.py (FastAPI)
         │
         ▼
-  인터랙티브 프론트엔드     ← React / Vue (레이어 토글, TTL 관리)
+  프론트엔드 (진행 중)          ← frontend/ (React + Vite), Kakao Maps SDK
 ```
 
-> 🗺️ *아키텍처 다이어그램(시각화)은 MVP 완성 후 추가될 예정입니다.*
+> LLM 추출기 관련 참고: 개발자가 만 17세라 아직 Anthropic API를 쓸 수 없어서, 이번 스프린트는 `EXTRACTOR_MODE=regex`로 고정합니다. `extractor_claude.py`는 동일한 인터페이스로 이미 구현돼 있어서, API 키가 생기면 `.env` 한 줄만 바꾸면 전환됩니다. 자세한 내용은 `CLAUDE.md` 참고.
 
 ---
 
@@ -89,12 +98,13 @@ Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가
 
 | 레이어 | 기술 | 역할 |
 | --- | --- | --- |
-| 핵심 언어 | Python 3.11+ | 백엔드 로직, NLP 파이프라인 |
-| LLM | GPT-4o / Claude | 엔티티 추출 (날짜, 시간, 위치) |
-| 웹 크롤링 | BeautifulSoup, Selenium | 기관 포털 및 SNS 크롤링 |
-| 지도 | Kakao Map API | 공간 렌더링, 커스텀 마커 |
-| 프론트엔드 | React / Vue (JavaScript) | 레이어 토글, 실시간 UI |
-| CI/CD | GitHub Actions | 자동 데이터 갱신 파이프라인 |
+| 핵심 언어 | Python 3.11+ | 백엔드 로직, 파이프라인 |
+| 백엔드 API | FastAPI + Uvicorn | `GET /markers`, `GET /markers/search`, `POST /analyze` |
+| 엔티티 추출 | 정규식(`core/extractor_regex.py`), Claude API(연동 완료, 비활성) | 날짜/시간/건물/호실 추출 |
+| 웹 크롤링 | Requests, BeautifulSoup, Selenium | 공개 게시판 API + SSO 필요한 세미나 캘린더 |
+| 데이터/저장소 | SQLAlchemy + SQLite (`DATABASE_URL`로 교체 가능) | TTL 만료 관리 포함 마커 저장소 |
+| 지도 | Kakao Map API | 공간 렌더링, 커스텀 마커 (Day 6~) |
+| 프론트엔드 | React + Vite | 레이어 토글, 마커 상세, 검색 UI |
 | 버전 관리 | Git / GitHub | 소스 관리 |
 
 ---
@@ -108,18 +118,23 @@ Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가
 - **소스 신뢰도 검증:** 공식 도메인(`.ac.kr`, `.gov`)의 데이터를 우선 처리하고, 미검증 소스는 플래그 처리 또는 하위 노출합니다.
 - **동적 업데이트(TTL):** 행사 TTL 만료 시 마커를 자동으로 숨깁니다.
 - **다중 환경 지원:** 대상 환경 전환(예: KAIST → 타 캠퍼스) 시 코드 변경 없이 설정 변경만으로 적용 가능합니다.
+- **마커 내 호실 단위 정보:** 건물 단위 GPS 좌표에 호실·층 정보(예: "#1501", "4층 1433호")를 마커 팝업에 구조화된 텍스트로 함께 표시합니다.
+- **멀티데이 행사 처리:** 여러 날에 걸친 행사는 date_start/date_end를 명시적으로 저장하고, 행사 기간 전체 동안 마커가 유지됩니다.
+- **건물명 해석:** 원문에 건물 코드가 없을 때, 유지 관리되는 이름→코드 사전(예: "KI빌딩" → "E4")으로 별칭을 해석한 뒤 지오코딩합니다.
 
 ### 5.2 비기능 요구사항
 
 - **소요 시간:** End-to-end 파이프라인(입력 → 마커 렌더링)이 2초 이내 완료됩니다.
 - **확장성:** 핵심 엔진 변경 없이 새로운 환경을 추가할 수 있습니다.
-- **사용성:** 링크 입력부터 지도 시각화까지 원클릭 경험을 제공합니다—GIS 지식이 없어도 사용 가능합니다.
+- **사용성:** 텍스트/링크 입력부터 지도 시각화까지 원클릭 경험을 제공합니다 — GIS 지식이 없어도 사용 가능합니다.
 
 ### 5.3 성공 지표 (MVP)
 
 | 지표 | 목표 |
 | --- | --- |
-| 엔티티 추출 정확도 (캠퍼스 도메인 텍스트) | ≥ 85% |
+| 건물 코드 추출 정확도 | ≥ 90% |
+| 호실/층 정보 추출 정확도 | ≥ 85% |
+| 멀티데이 행사 날짜 범위 정확도 | ≥ 95% |
 | End-to-end 소요 시간 (입력 → 마커 렌더링) | < 2초 |
 | MVP 출시 시 지원 레이어 카테고리 수 | ≥ 3개 (이벤트, 공사, 공지) |
 | MVP 출시 시 지원 환경 수 | 1개 (KAIST 캠퍼스) |
@@ -128,76 +143,72 @@ Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가
 
 ## 6. 프로젝트 로드맵
 
-실제 환경 검증을 목표로 한 9개월 개발 사이클, 일반화 엔진 완성을 최종 마일스톤으로 설정합니다.
+1년짜리 학교 프로젝트 수업 과제이며, 2주짜리 개발 스프린트가 아닙니다. 현재 스프린트(2026년 8월, 평일 10일 × 4시간)의 목표는 **완결된 로컬 데모**이고, 실제 배포는 가을학기 중간고사 이후로 예정돼 있습니다. Day별 상세 이력은 `docs/PROJECT_LOG.md` 참고.
 
 | 단계 | 기간 | 주요 산출물 | 상태 |
 | --- | --- | --- | --- |
-| **Phase 1: 기반 구축** | 4월 – 5월 | 레포 구성, 아키텍처 명세, MVP 파싱 모듈 (텍스트 → 마커) | 🟡 진행 중 |
-| **Phase 2: 통합** | 6월 – 8월 | 자동 크롤러 (포털 + SNS), 레이어 토글 UI, UX 개선 | ⚪ 예정 |
-| **Phase 3: 실증 검증** | 9월 – 10월 | KAIST 가을 축제 라이브 프로토타입 운영, 이벤트 정확도 및 혼잡도 매핑 피드백 수집 | ⚪ 예정 |
-| **Phase 4: 일반화** | 11월 – 12월 | 엣지 케이스 NLP 개선, 범용 엔진 문서화 및 포트폴리오 공개 | ⚪ 예정 |
+| **Phase 1: 기반 구축** | 2026년 4월 – 8월 | 레포 구성, 정규식 추출 파이프라인, Building Dictionary, 지오코더, TTL 마커 저장소, FastAPI 백엔드 | 🟢 백엔드 완료 (Day 1~5) |
+| **Phase 2: 통합** | 2026년 8월 | 프론트엔드(React+Vite+Kakao Maps), 마커 상세/검색 UI, 실제 KAIST 공지로 E2E 테스트 | 🟡 진행 중 (Day 6~10) |
+| **Phase 3: 실증 검증** | 2026년 9월 – 10월 | 가을학기 중간고사 이후 실배포, 이벤트 정확도 및 혼잡도 매핑 피드백 수집 | ⚪ 예정 |
+| **Phase 4: 일반화** | 2026년 11월 – 12월 | 엣지 케이스 NLP 개선(Claude API 추출기 전환 포함), 범용 엔진 문서화 | ⚪ 예정 |
 
 ---
 
 ## 7. 시작하기
 
-> ⚠️ MVP 개발이 진행 중입니다. 설치 가이드는 Phase 1 완료 후 제공될 예정입니다.
-
 ```bash
-# 예정된 설치 방법 (Phase 1 이후)
-git clone https://github.com/your-handle/map-it.git
-cd map-it
+git clone https://github.com/Cogy-flow/Map-It.git
+cd Map-It
+python -m venv venv
+venv\Scripts\activate          # Windows. macOS/Linux는 `source venv/bin/activate`
 pip install -r requirements.txt
+cp .env.example .env           # Kakao 키 채우기. EXTRACTOR_MODE는 regex로 유지
 ```
 
 ### 7.1 개발 환경
 
 | 항목 | 버전 / 사양 |
 | --- | --- |
-| OS | macOS / Linux (Ubuntu 22.04+) |
+| OS | Windows 10+ / macOS / Linux (Ubuntu 22.04+) |
 | Python | 3.11+ |
 | Node.js | 18+ (프론트엔드 빌드) |
-| 필수 API 키 | Kakao Map API, OpenAI API (또는 Anthropic API) |
+| 필수 API 키 | Kakao Map API (JS + REST). Anthropic API는 보류 상태 — `CLAUDE.md` 참고. |
 
-### 7.2 사용법
-
-> ⚠️ MVP 개발 완료 후 갱신 예정. 아래는 예상 사용 흐름입니다.
-
-#### 기본 사용 흐름 (URL 입력)
+### 7.2 실행 방법
 
 ```bash
-python main.py --input "https://kaist.ac.kr/notice/12345"
+uvicorn api.main:app --reload        # 백엔드 — http://127.0.0.1:8000/docs
+cd frontend && npm install && npm run dev   # 프론트엔드 (Day 6~)
+python -m scripts.ingest_seminars    # 세미나 프리페치 (SSO 2FA 수동 승인 필요)
+python -m scripts.debug_db           # TTL 필터링 전 markers.db 원본 확인
 ```
-
-#### 텍스트 직접 입력
-
-```bash
-python main.py --text "10월 5일 오후 2시, E11 1층 로비에서 동아리 박람회가 열립니다."
-```
-
-#### 출력 결과
-
-- 추출 엔티티: `{ date: "2025-10-05", time: "14:00", location: "E11" }`
-- 지도 마커가 해당 좌표에 자동 생성되어 브라우저에서 확인 가능
 
 ### 7.3 프로젝트 구성
 
-> 아래는 Phase 1 완료 기준 예상 디렉토리 구조입니다.
-
 ```text
-map-it/
+Map-It/
 ├── core/
-│   ├── crawler.py          # URL 크롤링 및 텍스트 추출
-│   ├── extractor.py        # LLM 기반 엔티티 추출
-│   ├── geocoder.py         # 엔티티 → GPS 좌표 변환
-│   └── ttl_manager.py      # 마커 만료 관리
-├── maps/
-│   └── kaist/
-│       ├── buildings.json  # KAIST 건물 좌표 참조 데이터
-│       └── config.yaml     # 환경별 설정 파일
-├── frontend/               # 지도 렌더링 UI (React/Vue)
-├── tests/
-├── .github/workflows/      # GitHub Actions CI/CD
+│   ├── crawler.py          # 공개 게시판 API + SSO 세미나 크롤러 + 단일 URL fetch
+│   ├── extractor.py         # EXTRACTOR_MODE 스위치 (regex | claude)
+│   ├── extractor_regex.py   # 정규식 기반 엔티티 추출 (사용 중)
+│   ├── extractor_claude.py  # Claude 구조화 출력 추출 (연동 완료, 비활성)
+│   ├── regex_utils.py       # 날짜/시간/건물코드/호실 정규식 헬퍼
+│   ├── geocoder.py          # building_code → GPS (entrance 우선, centroid fallback)
+│   ├── db.py                # SQLAlchemy 모델
+│   ├── ttl_manager.py       # save_event() upsert, get_active_markers() TTL 필터
+│   └── schema.py            # Event / EventList Pydantic 모델
+├── api/
+│   └── main.py               # FastAPI: GET /markers, GET /markers/search, POST /analyze
+├── scripts/
+│   ├── ingest_seminars.py    # SSO 로그인 → 크롤링 → 합성 텍스트 조립 → 추출 → 저장
+│   └── debug_db.py           # markers.db 원본 진단 (TTL 필터링 전)
+├── maps/kaist/
+│   ├── buildings.json        # 생성된 건물 참조 데이터 (OSM Overpass) — 손으로 고치지 말 것
+│   ├── building_aliases.json # 수작업 별칭 오버라이드 — 실제 별칭 소스
+│   └── config.yaml
+├── frontend/                 # React + Vite 앱 (Kakao Maps SDK, Day 6~)
+├── archive/legacy/           # Day 1 이전 실험 코드, core/로 흡수됨 — 참고용
+├── docs/PROJECT_LOG.md        # Day별 상세 이력과 설계 결정
 ├── requirements.txt
 └── README.md
 ```
@@ -229,7 +240,6 @@ map-it/
 ## 10. 참고 및 출처
 
 - [Kakao Map API 문서](https://apis.map.kakao.com)
-- [OpenAI API 문서](https://platform.openai.com/docs)
 - [Anthropic Claude API 문서](https://docs.anthropic.com)
 - [BeautifulSoup 문서](https://www.crummy.com/software/BeautifulSoup/bs4/doc)
 
@@ -239,15 +249,15 @@ map-it/
 
 | 버전 | 날짜 | 내용 |
 | --- | --- | --- |
-| v0.1.0 | 2025-05 (예정) | MVP — 텍스트 입력 → 단일 마커 생성 |
-| v0.2.0 | 2025-08 (예정) | 자동 크롤러, 레이어 토글 UI 추가 |
-| v1.0.0 | 2025-10 (예정) | KAIST 가을 축제 라이브 배포 |
+| v0.1.0 (진행 중) | 2026-08 | 정규식 기반 파이프라인: 크롤러 + 추출기 + 지오코더 + TTL 저장소 + FastAPI 백엔드 (Day 1~5, KAIST) |
+| v0.2.0 (예정) | 2026-08 | React + Kakao Maps 프론트엔드, 마커 상세/검색 UI, E2E 검증 (Day 6~10) |
+| v1.0.0 (예정) | 2026년 가을학기 중간고사 이후 | 실배포 |
 
 ---
 
 ## 12. Contributing
 
-1인 프로젝트입니다 — [Issues](../../issues)를 통한 기여 및 피드백을 환영합니다.  
+1인 프로젝트입니다 — [Issues](../../issues)를 통한 기여 및 피드백을 환영합니다.
 다른 캠퍼스나 환경에 Map-It을 적용하는 데 관심이 있다면 자유롭게 Discussion을 열어주세요.
 
 ---

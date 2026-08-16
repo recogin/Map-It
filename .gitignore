@@ -212,3 +212,7 @@ frontend/dist/
 frontend/dist-ssr/
 
 .claude/
+
+# Map-It — legacy/experimental code kept locally for reference, not on GitHub
+# (교수님/조교님이 보시는 레포에는 core/ 이후로 정리된 코드만 노출)
+archive/
