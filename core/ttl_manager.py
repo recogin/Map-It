@@ -92,6 +92,7 @@ def save_event(event: Event) -> int:
 
 def _record_to_event(record: MarkerRecord) -> Event:
     return Event(
+        id=record.id,
         title=record.title,
         date_start=record.date_start,
         date_end=record.date_end,

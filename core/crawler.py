@@ -2,8 +2,11 @@
 core/crawler.py
 Map-It — 공지 크롤러
 
-두 가지 경로를 제공한다:
+세 가지 경로를 제공한다:
 
+  0. fetch_notice_text(url)  — POST /analyze(api/main.py)가 URL 입력을 받았을 때 씀.
+                               로그인 불필요, 공지 상세 페이지 하나를 그대로 fetch해서
+                               본문 텍스트만 뽑아낸다.
   1. crawl_public_boards()  — 로그인 불필요. KAIST 공개 API로 알림사항·학사공지 수집.
                                (PRD에서 "세미나/행사 게시판은 실패, 알림사항/학사공지는 성공"
                                 으로 확인된 그 API)
@@ -22,6 +25,9 @@ import urllib.request
 from collections import defaultdict
 from datetime import datetime
 
+import requests
+from bs4 import BeautifulSoup
+
 from .regex_utils import (
     extract_building_code,
     extract_event_dates,
@@ -31,6 +37,63 @@ from .regex_utils import (
     is_map_worthy,
     strip_html,
 )
+
+
+class NoticeFetchError(Exception):
+    """fetch_notice_text()가 URL을 못 가져오거나 파싱할 내용이 없을 때 던짐.
+    api/main.py에서 이걸 잡아서 502/422 같은 구조화된 에러 응답으로 바꾼다."""
+
+
+# ══════════════════════════════════════════════════════════════
+# 0. 단일 URL fetch (POST /analyze 용)
+# ══════════════════════════════════════════════════════════════
+
+_NOISE_TAGS = ["script", "style", "nav", "header", "footer", "noscript", "iframe", "svg"]
+
+
+def fetch_notice_text(url: str, timeout: int = 10) -> str:
+    """
+    공지 상세 페이지 URL 하나를 fetch해서 본문으로 추정되는 텍스트를 반환한다.
+
+    crawl_public_boards()가 쓰는 strip_html()은 API가 주는 짧은 'contents' HTML
+    조각(공지 본문만)을 대상으로 정규식으로 태그만 벗기는 방식이라, 메뉴/스크립트/
+    스타일까지 다 들어있는 완전한 웹페이지에 그대로 쓰면 노이즈(예: <script> 안의
+    JS 코드)가 텍스트에 그대로 섞여 들어간다. 그래서 여기서는 BeautifulSoup으로
+    script/style/nav/header/footer 태그를 먼저 제거한 뒤 get_text()를 쓴다.
+
+    get_text(separator="\\n")로 줄바꿈을 보존하는 이유: regex_utils의 "기간:"/"장소:"
+    라벨 필드 추출이 같은 줄 안에서만 값을 캡처하도록 설계되어 있어서(extract_period_raw,
+    extract_location_raw), 줄바꿈이 뭉개지면 다음 필드 내용까지 한 줄로 이어붙여져
+    엉뚱한 값을 캡처할 위험이 있다.
+    """
+    try:
+        resp = requests.get(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=timeout,
+        )
+        resp.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        raise NoticeFetchError(f"{url} 요청 실패: {e}") from e
+
+    soup = BeautifulSoup(resp.text, "html.parser")
+    for tag_name in _NOISE_TAGS:
+        for tag in soup.find_all(tag_name):
+            tag.decompose()
+
+    text = soup.get_text(separator="\n")
+    # 각 줄 앞뒤 공백(레이아웃용 들여쓰기/탭)을 정리하고 빈 줄은 통째로 제거한다.
+    # 줄 자체(라벨 필드 경계)는 그대로 보존해서 "기간:"/"장소:" 같은-줄 캡처가
+    # 안 깨지게 함.
+    lines = [line.strip() for line in text.splitlines()]
+    lines = [line for line in lines if line]
+    text = "\n".join(lines)
+
+    if not text.strip():
+        raise NoticeFetchError(f"{url} 에서 텍스트를 추출하지 못했습니다 (빈 본문).")
+
+    return text
+
 
 # ══════════════════════════════════════════════════════════════
 # 1. 공개 API 크롤러 (로그인 불필요)
@@ -141,10 +204,21 @@ def login_and_get_driver(kaist_id: str):
 
 
 def _get_this_week_date_list() -> list[str]:
+    """
+    오늘부터 이번 주 일요일까지의 날짜 목록을 반환한다 (오늘이 일요일이면 오늘 하루뿐).
+
+    원래는 "이번 주" 전체를 월요일부터 잡았는데, 그러면 이미 지나간 요일의 행사까지
+    긁어오게 되고 — 그 행사들은 crawl_portal_seminars() → ingest_seminars.py로
+    저장되자마자 TTL 로직이 (정상적으로) 즉시 만료 처리해버려서 프리페치 결과가
+    텅 비어 보이는 문제가 있었다 (2026-08-16, 일요일에 실제로 스크립트를 돌려서
+    발견 — 8/11(화) 행사가 저장은 됐는데 저장 시각 기준으로 이미 만료 상태였음).
+    지도에 미리 깔아둘 건 앞으로 다가올 행사뿐이라, 지나간 요일은 애초에 크롤링
+    범위에서 뺀다.
+    """
     from datetime import timedelta
     today = datetime.today()
-    monday = today - timedelta(days=today.weekday())
-    return [(monday + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+    days_until_sunday = 6 - today.weekday()  # weekday(): Mon=0 ... Sun=6
+    return [(today + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days_until_sunday + 1)]
 
 
 def _scrape_panel(driver, wait) -> dict:

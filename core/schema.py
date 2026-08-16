@@ -12,6 +12,11 @@ from pydantic import BaseModel
 
 
 class Event(BaseModel):
+    # DB에 저장된 후에만 채워짐 (ttl_manager.save_event가 반환하는 markers.id).
+    # 추출 단계에서 막 만들어진 Event에는 없음 — API 응답에서 프론트가 마커를
+    # 구분/클릭할 때 쓰는 키로 필요해서 Day 5에 추가.
+    id: Optional[int] = None
+
     title: str
     date_start: str                    # YYYY-MM-DD
     date_end: Optional[str] = None     # None이면 date_start와 동일한 것으로 취급

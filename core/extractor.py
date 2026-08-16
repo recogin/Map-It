@@ -18,15 +18,26 @@ import os
 from .schema import Event
 
 
-def extract_events(text: str, mode: str | None = None) -> list[Event]:
+def extract_events(text: str, mode: str | None = None, source_url: str | None = None) -> list[Event]:
+    """
+    source_url: 크롤러/API가 원본 공지 링크를 알고 있을 때 넘긴다. ttl_manager의
+    중복 저장 방지 키(Event.source_url)로 쓰인다 (Day 5, api/main.py POST /analyze).
+    """
     mode = mode or os.getenv("EXTRACTOR_MODE", "regex")
-
-    if mode == "claude":
-        from .extractor_claude import extract_events_claude
-        return extract_events_claude(text)
 
     if mode == "regex":
         from .extractor_regex import extract_events_regex
-        return extract_events_regex(text)
+        # extract_events_regex는 source_url을 직접 받아서 Event에 채워준다.
+        return extract_events_regex(text, source_url=source_url)
+
+    if mode == "claude":
+        from .extractor_claude import extract_events_claude
+        events = extract_events_claude(text)
+        # extractor_claude는 아직 source_url 파라미터를 안 받으므로(개강 후 붙일 예정)
+        # 여기서 후처리로 채워준다 — extract_events() 호출부는 어느 모드든 동일하게
+        # source_url을 넘기기만 하면 되도록.
+        for e in events:
+            e.source_url = source_url
+        return events
 
     raise ValueError(f"알 수 없는 EXTRACTOR_MODE: {mode!r} (regex 또는 claude만 가능)")
