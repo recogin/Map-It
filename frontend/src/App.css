@@ -2,7 +2,9 @@
 .app-shell {
   max-width: 480px;
   margin: 0 auto;
-  padding: 40px 24px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
   font-family: 'Noto Sans KR', sans-serif;
   color: #1a1917;
 }
@@ -11,7 +13,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 24px;
+  padding: 20px 24px 12px;
 }
 
 .app-header h1 {
@@ -28,11 +30,10 @@
   display: inline-block;
 }
 
-.status-line {
-  font-size: 13px;
-  color: #8a8780;
-  line-height: 1.6;
-  margin-bottom: 20px;
+.app-main {
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 24px;
 }
 
 .demo-btn {
@@ -49,4 +50,164 @@
 
 .demo-btn:hover {
   opacity: 0.9;
+}
+
+/* S3 — 지도 화면 */
+.map-view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #eceae4;
+}
+
+.map-container {
+  position: absolute;
+  inset: 0;
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: #4a4740;
+  background: rgba(250, 249, 246, 0.9);
+}
+
+.map-overlay-hint {
+  font-size: 12px;
+  color: #8a8780;
+  line-height: 1.5;
+}
+
+.map-status-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(26, 25, 23, 0.75);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.map-fab {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  background: #3b46c4;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(59, 70, 196, 0.35);
+}
+
+.map-fab:hover {
+  opacity: 0.92;
+}
+
+/* S1 — 입력 화면 */
+.input-screen {
+  height: 100%;
+  overflow-y: auto;
+  padding: 4px 4px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.input-back-btn {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: #4a4740;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.input-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #e5e2da;
+}
+
+.input-tab {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #8a8780;
+  background: none;
+  border: none;
+  padding: 10px 4px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.input-tab.active {
+  color: #1a1917;
+  border-bottom-color: #3b46c4;
+}
+
+.input-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.input-textarea,
+.input-text {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 12px;
+  border: 1px solid #e5e2da;
+  border-radius: 10px;
+  resize: vertical;
+  background: #fff;
+}
+
+.input-textarea:focus,
+.input-text:focus {
+  outline: 2px solid #3b46c4;
+  outline-offset: -1px;
+}
+
+.demo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.input-error {
+  font-size: 13px;
+  color: #c4453b;
+}
+
+.input-success-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.input-success-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: #4a4740;
 }
