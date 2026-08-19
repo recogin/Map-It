@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getMarkers } from '../api'
+import MarkerDetailSheet from './MarkerDetailSheet'
+import SearchPanel from './SearchPanel'
 
 const KAKAO_APP_KEY = import.meta.env.VITE_KAKAO_JS_KEY
 
@@ -32,23 +34,26 @@ function loadKakaoSdk(appKey) {
   return kakaoLoadPromise
 }
 
-function renderMarkers(map, kakao, events) {
+function renderMarkers(map, kakao, events, onMarkerClick) {
   events
     .filter((e) => e.lat != null && e.lng != null)
     .forEach((e) => {
-      new kakao.maps.Marker({
+      const marker = new kakao.maps.Marker({
         map,
         position: new kakao.maps.LatLng(e.lat, e.lng),
         title: e.title,
       })
+      kakao.maps.event.addListener(marker, 'click', () => onMarkerClick(e))
     })
 }
 
 export default function MapView({ onAddClick }) {
   const mapContainerRef = useRef(null)
+  const mapObjRef = useRef(null)
   const [status, setStatus] = useState('loading') // loading | ready | error | no-key
   const [errorMessage, setErrorMessage] = useState('')
   const [markerCount, setMarkerCount] = useState(0)
+  const [selectedEvent, setSelectedEvent] = useState(null)
 
   useEffect(() => {
     if (!KAKAO_APP_KEY) {
@@ -65,11 +70,12 @@ export default function MapView({ onAddClick }) {
           center: new kakao.maps.LatLng(KAIST_CENTER.lat, KAIST_CENTER.lng),
           level: 4,
         })
+        mapObjRef.current = map
         return getMarkers().then((events) => ({ map, kakao, events }))
       })
       .then((result) => {
         if (cancelled || !result) return
-        renderMarkers(result.map, result.kakao, result.events)
+        renderMarkers(result.map, result.kakao, result.events, setSelectedEvent)
         setMarkerCount(result.events.length)
         setStatus('ready')
       })
@@ -84,9 +90,18 @@ export default function MapView({ onAddClick }) {
     }
   }, [])
 
+  function handleSearchSelect(event) {
+    setSelectedEvent(event)
+    if (mapObjRef.current && event.lat != null && event.lng != null) {
+      mapObjRef.current.panTo(new window.kakao.maps.LatLng(event.lat, event.lng))
+    }
+  }
+
   return (
     <div className="map-view">
       <div ref={mapContainerRef} className="map-container" />
+
+      {status === 'ready' && <SearchPanel onSelect={handleSearchSelect} />}
 
       {status === 'no-key' && (
         <div className="map-overlay">
@@ -100,6 +115,7 @@ export default function MapView({ onAddClick }) {
 
       {status === 'loading' && (
         <div className="map-overlay">
+          <div className="spinner" />
           <p>지도를 불러오는 중...</p>
         </div>
       )}
@@ -118,6 +134,8 @@ export default function MapView({ onAddClick }) {
       <button className="map-fab" type="button" onClick={onAddClick}>
         + 공지 등록
       </button>
+
+      <MarkerDetailSheet event={selectedEvent} onClose={() => setSelectedEvent(null)} />
     </div>
   )
 }
