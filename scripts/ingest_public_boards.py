@@ -1,0 +1,66 @@
+"""
+scripts/ingest_public_boards.py
+Map-It — 알림사항/학사공지 프리페치 (Day 8)
+
+core.crawler.crawl_public_boards()는 로그인이 필요 없는 공개 API(kaist.ac.kr
+Open API)를 쓰기 때문에, 세미나 캘린더(ingest_seminars.py)와 달리 사람이 옆에서
+2FA를 승인해줄 필요가 없어서 완전 자동화가 가능하다. 그래도 지금은 둘 다 같은
+스크립트 형태로 유지한다 — 배포/스케줄링(cron 등)은 이번 스프린트 범위 밖이라
+지금은 "로컬에서 사람이 직접 실행" 전제가 동일하기 때문 (나중에 스케줄링을
+붙일 때 이 스크립트만 골라서 자동화하면 됨).
+
+하는 일: crawl_public_boards()로 이번 주 행사성 공지를 가져와 → 각 공지의
+subject+본문을 core.extractor.extract_events()에 그대로 태워 파싱 → 성공한
+이벤트를 core.ttl_manager.save_event()로 저장.
+
+실행 (레포 루트에서, venv 활성화 상태로):
+  python -m scripts.ingest_public_boards
+"""
+
+from core.crawler import crawl_public_boards
+from core.extractor import extract_events
+from core.ttl_manager import save_event
+
+
+def ingest_board_candidates(candidates: list[dict]) -> dict:
+    """
+    crawl_public_boards()의 결과 리스트를 받아 추출 → 저장까지 실행하고,
+    {"total": N, "saved": N, "failed": [subject, ...]} 요약을 반환한다.
+
+    크롤링 없이 이 함수만 따로 단위 테스트할 수 있게 main()에서 분리함
+    (ingest_seminars.ingest_seminar_results()와 같은 패턴).
+    """
+    saved_ids = []
+    failed = []
+
+    for item in candidates:
+        subject = item.get("subject") or "제목 미상"
+        text = f"{subject}\n{item.get('contents_plain', '')}"
+        events = extract_events(text)
+
+        if not events:
+            failed.append(subject)
+            continue
+
+        for event in events:
+            event.id = save_event(event)
+            saved_ids.append(event.id)
+
+    return {"total": len(candidates), "saved": len(saved_ids), "failed": failed}
+
+
+def main() -> None:
+    print("알림사항/학사공지 게시판을 수집합니다 (로그인 불필요)...")
+    candidates = crawl_public_boards()
+    print(f"이번 주 행사성 공지 {len(candidates)}건을 찾았습니다. 마커로 변환 중...")
+    summary = ingest_board_candidates(candidates)
+
+    print(f"\n완료: {summary['saved']}/{summary['total']}건 저장됨.")
+    if summary["failed"]:
+        print(f"추출 실패 ({len(summary['failed'])}건, 마커가 만들어지지 않음):")
+        for subject in summary["failed"]:
+            print(f"  - {subject}")
+
+
+if __name__ == "__main__":
+    main()

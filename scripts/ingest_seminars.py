@@ -28,7 +28,10 @@ URL이 안 바뀌는 팝업(FullCalendar) UI라, POST /analyze의 url 입력 모
      중복 마커가 안 생긴다).
 
 실행 (레포 루트에서, venv 활성화 상태로):
-  python -m scripts.ingest_seminars
+  python -m scripts.ingest_seminars                  # 이번 주
+  python -m scripts.ingest_seminars 2026-08-24        # 그 날짜가 속한 주 (Day 8 —
+                                                       # 방학 중이라 이번 주엔 실제
+                                                       # 행사가 거의 없어서 검증용으로 추가)
 """
 
 import os
@@ -112,11 +115,14 @@ def main() -> None:
         print("KAIST_ID가 .env에 없습니다. .env.example을 참고해서 채워주세요.")
         sys.exit(1)
 
+    target_date = sys.argv[1] if len(sys.argv) > 1 else None
+
     print("KAIST 포털 로그인을 시작합니다 (2단계 인증은 휴대폰에서 수동 승인 필요)...")
     driver = login_and_get_driver(kaist_id)
     try:
-        print("이번 주 세미나 캘린더를 수집합니다...")
-        results = crawl_portal_seminars(driver)
+        week_label = f"{target_date}가 속한 주" if target_date else "이번 주"
+        print(f"{week_label} 세미나 캘린더를 수집합니다...")
+        results = crawl_portal_seminars(driver, target_date=target_date)
         print(f"캘린더에서 {len(results)}건의 행사를 찾았습니다. 마커로 변환 중...")
         summary = ingest_seminar_results(results)
     finally:

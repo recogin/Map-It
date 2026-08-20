@@ -112,6 +112,38 @@ def _record_to_event(record: MarkerRecord) -> Event:
     )
 
 
+def update_marker_location(
+    marker_id: int,
+    *,
+    building_code: str | None,
+    building_name: str | None,
+    lat: float,
+    lng: float,
+    geocode_source: str,
+) -> Event | None:
+    """
+    S4-b(위치 특정 실패 시 수동 입력, Day 8) — 추출기가 building_code/좌표를 못
+    채운 마커를 사용자가 직접 건물명을 입력해서 고칠 때 씀 (api/main.py의
+    PATCH /markers/{id}가 resolve_building()+geocode_building_code()로 좌표를
+    구한 뒤 이 함수로 반영). 마커가 없으면 None을 반환한다.
+    """
+    init_db()
+    with SessionLocal() as session:
+        record = session.get(MarkerRecord, marker_id)
+        if record is None:
+            return None
+
+        record.building_code = building_code
+        record.building_name = building_name
+        record.lat = lat
+        record.lng = lng
+        record.geocode_source = geocode_source
+
+        session.commit()
+        session.refresh(record)
+        return _record_to_event(record)
+
+
 def get_active_markers(now: datetime | None = None) -> list[Event]:
     """아직 만료되지 않은(expires_at > now) 마커만 Event 리스트로 반환한다."""
     init_db()

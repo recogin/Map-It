@@ -9,6 +9,8 @@ crawler.py(공개 API 필터링)와 extractor_regex.py(엔티티 추출) 둘 다
 import re
 from datetime import date, datetime, timedelta
 
+from .geocoder import _load_buildings_db
+
 # ──────────────────────────────────────────────────────────────
 # 이번 주 날짜 범위
 # ──────────────────────────────────────────────────────────────
@@ -49,6 +51,20 @@ def extract_event_dates(text: str) -> list[date]:
     """
     this_year = date.today().year
     found: set[date] = set()
+
+    # ── 0단계: "작성일"/"등록일"/"게시일" 뒤에 붙은 날짜는 행사 날짜가 아니라
+    # 게시글 메타데이터라서 먼저 지워서 아래 단계들이 못 줍게 한다. "기간:"
+    # 라벨이 없는 텍스트(예: 게시판 원문을 그대로 붙여넣은 경우)는 전체 텍스트를
+    # 훑기 때문에, 실제로 "작성일: 2026.08.03"이 진짜 행사 날짜(2026.08.11)와
+    # 같이 있으면 둘 다 후보로 주워서 date_start가 작성일로 잘못 잡히는 문제가
+    # 있었음 (2026-08-20 Day 8 피드백, 실제 KAIST 세미나 공지로 재현).
+    text = re.sub(
+        r'(?:작성일|등록일|게시일)\*{0,2}\s*[:：]?\s*'
+        r'\d{4}\s*[년.\-/]\s*\d{1,2}\s*[월.\-/]\s*\d{1,2}\s*일?'
+        r'(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?',
+        '',
+        text,
+    )
 
     # ── 1단계-a: 연도 포함 범위 — "2025.5.26(월)~5.27(화)" 처럼 뒤쪽 날짜에
     # 연도가 없으면 앞쪽 연도를 그대로 이어받는다.
@@ -109,8 +125,10 @@ def extract_event_dates(text: str) -> list[date]:
 
     text_rest = range_day_only_re.sub(_consume_range_day_only, text_rest)
 
-    # ── 2단계-b: 5월 27일 / 5월27일 ────────────────────────────
-    for m in re.finditer(r'(\d{1,2})월\s*(\d{1,2})일', text_rest):
+    # ── 2단계-b: 5월 27일 / 5월27일 / 5 월 11일(숫자-월 사이 공백, 실제 공지에서
+    # 확인됨 — "8 월 11일" 표기가 안 걸려서 텍스트 등록 자체가 거부되던 버그,
+    # 2026-08-20 Day 8 피드백) ────────────────────────────
+    for m in re.finditer(r'(\d{1,2})\s*월\s*(\d{1,2})일', text_rest):
         try:
             found.add(date(this_year, int(m.group(1)), int(m.group(2))))
         except ValueError:
@@ -324,11 +342,61 @@ def is_event_this_week(item: dict, week_start: date, week_end: date) -> bool:
 # 그래서 "E3-2에서"처럼 건물코드 뒤에 공백 없이 한글이 바로 붙으면 \b가 경계로
 # 안 잡혀서 "-2"가 잘려나가는 버그가 있었음 (예: "E3-2" → "E3"만 매칭).
 # ASCII 영숫자([A-Za-z0-9])만 기준으로 하는 lookaround로 교체해서 해결.
-_BUILDING_RE = re.compile(
-    r"(?<![A-Za-z0-9])([ENSW]\d{1,2}(?:-\d+)?)(?![A-Za-z0-9])"
-    r"|KI\s*(?:빌딩|Building|Bldg\.?)"  # 영문 공지("KI Building"/"KI Bldg.")도 있음 — 실제 확인됨
+_TRAILING_CODE_PAREN_RE = re.compile(r"\s*\([^)]*\)\s*$")  # geocoder._norm()과 같은 목적
+
+
+def _load_named_building_alternation() -> str:
+    """
+    buildings.json의 name/aliases를 정규식 alternation 문자열로 만든다.
+
+    이전엔 "창의학습관"/"학술문화관" 등 소수의 건물명을 여기 직접 하드코딩해뒀는데,
+    실제 공지("KAIST Distinguished Lecture..." 8/25 다음 주 행사, Day 8 검증 중
+    발견)에서 "자연과학동"처럼 buildings.json엔 있지만 이 목록엔 없는 건물명이
+    나오면 위치를 아예 못 찾는 문제가 있었다. buildings.json이 이미 80~150개
+    건물의 정식 이름+별칭을 갖고 있는 진짜 소스이므로, 그걸 그대로 정규식으로
+    반영해서 하드코딩 목록이 낡는 문제 자체를 없앤다.
+
+    긴 이름부터 매칭을 시도해야 짧은 이름이 긴 이름의 부분 문자열일 때
+    (예: "공학동"이 "정보전자공학동" 안에서 먼저 걸리는 것) 오매칭을 피할 수 있다.
+    """
+    try:
+        db = _load_buildings_db()
+    except Exception:
+        return ""
+
+    names: set[str] = set()
+    for entry in db.values():
+        name = entry.get("name")
+        if name:
+            names.add(_TRAILING_CODE_PAREN_RE.sub("", name).strip())
+        for alias in entry.get("aliases") or []:
+            if alias:
+                names.add(alias.strip())
+
+    names_sorted = sorted((n for n in names if n), key=len, reverse=True)
+    return "|".join(re.escape(n) for n in names_sorted)
+
+
+# 정식 코드(E3-2, W8-2 등)만 매칭 — "이름" 없이 코드만 있는지 확인할 때 씀.
+_BUILDING_CODE_RE = re.compile(
+    r"(?<![A-Za-z0-9])([ENSW]\d{1,2}(?:-\d+)?)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+# 코드 없이 이름/별칭만으로 언급되는 건물.
+_BUILDING_NAME_RE = re.compile(
+    r"KI\s*(?:빌딩|Building|Bldg\.?)"  # 영문 공지("KI Building"/"KI Bldg.")도 있음 — 실제 확인됨
+    # 아래 몇 개는 buildings.json에 없을 가능성을 대비한 안전망으로 남겨둠(있어도 무해).
     r"|창의학습관|학술문화관|대강당|카이스트홀"
-    r"|산업경영학동|인문사회과학동|스포츠컴플렉스",
+    r"|산업경영학동|인문사회과학동|스포츠컴플렉스"
+    + (f"|{alt}" if (alt := _load_named_building_alternation()) else ""),
+    re.IGNORECASE,
+)
+
+# is_map_worthy()의 "건물 언급이 있는가" 판단용 — 코드/이름 어느 쪽이든 상관없이
+# 존재 여부만 보면 되므로 둘을 합쳐서 씀.
+_BUILDING_RE = re.compile(
+    f"{_BUILDING_CODE_RE.pattern}|{_BUILDING_NAME_RE.pattern}",
     re.IGNORECASE,
 )
 _LOCATION_RE = re.compile(
@@ -365,7 +433,19 @@ def is_map_worthy(combined: str) -> bool:
 
 
 def extract_building_code(text: str) -> str | None:
-    m = _BUILDING_RE.search(text)
+    """
+    명시적 코드(E3-2, W8-2 등)를 이름보다 우선한다. 둘 다 그냥 텍스트에서
+    처음 나오는 순서로 찾으면, "중앙분석센터(W8-2)"처럼 이름이 코드보다 앞에
+    적힌 문장에서 이름 매칭이 먼저 걸려버리는데, 그 이름이 buildings.json에서
+    다른 코드(W8-1)로 등록돼 있으면 본문에 명시된 더 정확한 코드(W8-2)를
+    무시하고 엉뚱한 코드를 반환하는 문제가 있었다 (실제 KAIST 공지로 재현,
+    2026-08-20 Day 8 피드백). 코드는 이름과 달리 여러 건물이 공유할 일이 없는
+    확실한 신호라 항상 우선한다.
+    """
+    m = _BUILDING_CODE_RE.search(text)
+    if m:
+        return m.group(0).strip()
+    m = _BUILDING_NAME_RE.search(text)
     return m.group(0).strip() if m else None
 
 

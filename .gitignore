@@ -216,3 +216,6 @@ frontend/dist-ssr/
 # Map-It — legacy/experimental code kept locally for reference, not on GitHub
 # (교수님/조교님이 보시는 레포에는 core/ 이후로 정리된 코드만 노출)
 archive/
+
+# 매일 작성하는 개인 피드백 메모 — 레포에 안 올라가는 로컬 전용 스크래치패드
+오늘의 피드백.md

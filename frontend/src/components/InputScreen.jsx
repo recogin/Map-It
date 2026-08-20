@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { analyze } from '../api'
+import { analyze, updateMarkerLocation } from '../api'
 
 // S1 — 공지 입력 화면. Day 5에서 KAIST 세미나 캘린더는 URL이 팝업이라
 // 애초에 못 읽는다는 걸 발견해서(docs/PROJECT_LOG.md 4절), 텍스트 붙여넣기를
@@ -38,6 +38,10 @@ export default function InputScreen({ onBack, onAnalyzed }) {
     }
   }
 
+  function handleLocationFixed(updatedEvent) {
+    setSavedEvents((prev) => prev.map((ev) => (ev.id === updatedEvent.id ? updatedEvent : ev)))
+  }
+
   if (status === 'success') {
     return (
       <div className="input-screen">
@@ -45,8 +49,11 @@ export default function InputScreen({ onBack, onAnalyzed }) {
         <ul className="input-success-list">
           {savedEvents.map((ev) => (
             <li key={ev.id ?? ev.title}>
-              {ev.title} · {ev.date_start}
-              {ev.building_name ? ` · ${ev.building_name}` : ''}
+              <div>
+                {ev.title} · {ev.date_start}
+                {ev.building_name ? ` · ${ev.building_name}` : ''}
+              </div>
+              {ev.lat == null && <LocationFixForm event={ev} onFixed={handleLocationFixed} />}
             </li>
           ))}
         </ul>
@@ -102,5 +109,47 @@ export default function InputScreen({ onBack, onAnalyzed }) {
         </button>
       </form>
     </div>
+  )
+}
+
+// S4-b — 추출기가 건물을 못 찾아 지도에 안 뜨는(lat/lng 없음) 이벤트를,
+// 사용자가 건물 이름/코드를 직접 입력해서 고칠 수 있게 하는 최소 UI.
+function LocationFixForm({ event, onFixed }) {
+  const [value, setValue] = useState('')
+  const [status, setStatus] = useState('idle') // idle | saving | error
+  const [errorMessage, setErrorMessage] = useState('')
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    if (!value.trim() || status === 'saving') return
+
+    setStatus('saving')
+    setErrorMessage('')
+    try {
+      const updated = await updateMarkerLocation(event.id, value.trim())
+      onFixed(updated)
+    } catch (err) {
+      setErrorMessage(err.message)
+      setStatus('idle')
+    }
+  }
+
+  return (
+    <form className="location-fix-form" onSubmit={handleSubmit}>
+      <p className="location-fix-hint">⚠ 위치를 찾지 못했어요. 건물 이름이나 코드를 입력해주세요 (예: E11, 창의학습관).</p>
+      <div className="location-fix-row">
+        <input
+          className="location-fix-input"
+          type="text"
+          placeholder="건물 이름 또는 코드"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <button className="location-fix-btn" type="submit" disabled={!value.trim() || status === 'saving'}>
+          {status === 'saving' ? '확인 중...' : '적용'}
+        </button>
+      </div>
+      {errorMessage && <p className="input-error">{errorMessage}</p>}
+    </form>
   )
 }

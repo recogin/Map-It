@@ -62,11 +62,27 @@ S1 입력 화면(`frontend/src/components/InputScreen.jsx`)은 지도 화면의 
 
 > 참고로 Kakao Developers 키 발급/설정은 아래 세 단계가 다 따로 필요함(하나만 하면 막힘): ① JS 키 발급(REST 키 아님, "일반" 버전 키로) ② [제품 설정] → 카카오맵 활성화 ③ [플랫폼] → Web 플랫폼에 실제 쓰는 origin(`http://localhost:5173`) 등록.
 
-**Day 7 — 마커 상세 + 검색 UI**
-S5 바텀시트(제목/건물·호실/일시/태그/길안내 버튼) — 기존 데모 CSS 재사용. S4 검색 패널을 `/markers/search`에 연결. ⚠ 장소변경 배지, S2 로딩 화면.
+**Day 7 — 마커 상세 + 검색 UI** ✅ (2026-08-19)
+S5 바텀시트(`MarkerDetailSheet.jsx`) — 마커 클릭 시 제목/장소(건물명·호실)/일시/⚠ 장소변경 배지/길찾기 버튼(Kakao 지도 길찾기 웹 링크). "태그"는 PRD 원안에 있었지만 `core/schema.py` Event에 태그/카테고리 필드 자체가 없어서(레이어 토글이 검색 기반으로 바뀌며 자연스럽게 빠짐) 이번엔 안 넣음. S4 검색 패널(`SearchPanel.jsx`) — 상단 검색창, 300ms 디바운스로 `/markers/search` 연동, 결과 클릭 시 지도 이동 + 시트 자동 오픈. S2 로딩 화면에 스피너 추가.
 
-**Day 8 — E2E 통합 테스트** — 범위 조정 (세미나 프리페치는 Day 5에서 선반영됨)
-실제 KAIST 공지 5~10건으로 전체 파이프라인 검증. 알림사항/학사공지 프리페치(`crawl_public_boards()` → 추출 → 저장, 로그인 불필요라 완전 자동화 가능 — 엔드포인트로 만들지 스크립트로 만들지는 Day 8에 결정) 연결. S4-b(위치 특정 실패 시 수동 입력) 최소 버전 구현. 정규식 추출기가 실데이터에서 터지는 케이스 수정. 지연시간 측정(NFR-04 목표 2초 — LLM 없는 경로라 오히려 여유 있음).
+실사용 검증 중 버그 발견·수정: 지도를 확대/축소하는 순간에만 "N개 행사 표시 중" 뱃지와 "+ 공지 등록" 버튼이 지도 레이어에 가려서 깜빡이는 현상 — Kakao Maps SDK가 확대/축소 중 내부 레이어 z-index를 건드리는데 두 요소는 z-index:auto라 그 순간에만 뒤로 밀렸던 것. App.css에 명시적 z-index 스택을 줘서 해결.
+
+**Day 8 — E2E 통합 테스트** ✅ (2026-08-20) — 범위 조정 (세미나 프리페치는 Day 5에서 선반영됨)
+
+방학 중이라 알림사항/학사공지 게시판엔 "행사"라 부를 만한 글이 없고(등록금 납부·복학·수강신청 같은 행정 공지뿐 — Day 5의 "이 소스는 행정 공지 위주" 발견이 그대로 재현됨) 실제 검증에는 세미나 포털 캘린더 쪽 데이터가 필요했음. 그래서 계획을 아래처럼 실행:
+
+- `scripts/ingest_public_boards.py` 신규 작성 — `crawl_public_boards()` → 추출 → 저장. 로그인 불필요라 `ingest_seminars.py`와 달리 완전 자동화 가능하지만, 배포/스케줄링이 스프린트 범위 밖이라 지금은 같은 스크립트 형태로 유지(나중에 cron 등을 붙일 때 이 스크립트만 골라서 자동화하면 됨).
+- `core/crawler.py`의 `crawl_portal_seminars()`에 `target_date` 파라미터 추가(+ `_get_week_date_list()`, `_navigate_to_month()`) — `archive/legacy/mapit-test/crawl.py`에 Day 1 이전에 만들어뒀던 "테스트 날짜 모드"(방학 중 임의 주로 캘린더를 테스트용으로 옮기는 기능, 커밋 `0613163`)가 Day 1 통합 때 `core/`로 안 옮겨진 걸 발견해서 포팅함. `scripts/ingest_seminars.py`도 `python -m scripts.ingest_seminars 2026-08-24`처럼 날짜 인자를 받게 확장.
+- 이걸로 **실제 다음 주(8/24~8/30) 세미나 3건**을 크롤링·추출·저장까지 실행해서 지도에 정상 표시되는 것까지 확인(마커 클릭 시 시트 내용, 검색 전부 실데이터로 검증).
+
+실사용 검증 중 버그 2건 발견·수정:
+
+1. **UnicodeEncodeError로 SSO 로그인 스크립트가 죽는 버그** — Windows 콘솔 기본 인코딩(cp949)이 `core/crawler.py`의 이모지 안내 문구(⏳/📱/✅)를 인코딩 못 해서 `print()`가 터짐. `core/__init__.py`(api/scripts 공통 진입점)에서 Windows일 때 stdout/stderr를 UTF-8로 강제 reconfigure하도록 수정.
+2. **"자연과학동" 같은 실제 건물명이 인식 안 되던 버그** — 다음 주 실데이터 검증 중 발견(KAIST Distinguished Lecture Series, 8/25). `maps/kaist/buildings.json`엔 이미 정식 등록돼 있고 `resolve_building()`도 정상 동작하는데, `core/regex_utils.py`의 `_BUILDING_RE`가 건물명을 8개만 하드코딩해놔서 그 목록에 없으면 애초에 건물 언급 자체를 못 찾았던 것. 하드코딩 목록 대신 `buildings.json`의 모든 name/alias를 정규식 alternation으로 자동 생성하도록 고쳐서(`_load_named_building_alternation()`), 앞으로 이런 식으로 빠지는 건물이 안 생기게 함(단일 소스로 통합).
+
+S4-b(위치 특정 실패 시 수동 입력) 최소 버전 구현: `PATCH /markers/{id}`(`location` 문자열 받아서 `resolve_building()`+`geocode_building_code()`로 좌표 채움) + `InputScreen.jsx`에서 좌표 없는 이벤트마다 건물명 입력 폼(`LocationFixForm`) 표시. 지오코딩 실패 케이스(건물 정보 전혀 없는 텍스트)로 폼 노출 → 건물명 입력 → 반영 → 지도에 표시까지 end-to-end 확인.
+
+지연시간 측정(NFR-04 목표 2초): `GET /markers` ~240ms, `GET /markers/search` ~223ms, 추출+지오코딩 파이프라인 ~120ms — LLM 없는 경로라 목표치 대비 크게 여유 있음.
 
 **Day 9 — TTL/멀티데이 검증 + UI 폴리싱**
 FR-07(멀티데이 기간 동안 마커 유지), FR-08(TTL 만료) 실제 케이스로 검증. 애니메이션/빈 상태/에러 토스트 다듬기.

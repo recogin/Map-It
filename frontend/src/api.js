@@ -29,3 +29,12 @@ export function analyze({ url, text }) {
     body: JSON.stringify({ url: url || undefined, text: text || undefined }),
   }).then(handle)
 }
+
+// S4-b — 지오코딩 실패로 좌표가 비어있는 마커에 사용자가 입력한 건물명/코드를 반영.
+export function updateMarkerLocation(markerId, location) {
+  return fetch(`${BASE}/markers/${markerId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ location }),
+  }).then(handle)
+}

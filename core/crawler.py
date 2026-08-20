@@ -10,10 +10,13 @@ Map-It — 공지 크롤러
   1. crawl_public_boards()  — 로그인 불필요. KAIST 공개 API로 알림사항·학사공지 수집.
                                (PRD에서 "세미나/행사 게시판은 실패, 알림사항/학사공지는 성공"
                                 으로 확인된 그 API)
-  2. login_and_get_driver() + crawl_portal_seminars(driver)
+  2. login_and_get_driver() + crawl_portal_seminars(driver, target_date=None)
                              — SSO 로그인 필요. 공개 API가 못 잡는 세미나/행사 캘린더용.
                                2단계 인증 번호는 실행할 때마다 휴대폰에서 수동 승인 필요
                                (완전 자동화 불가 — PRD 제약사항에 명시된 부분).
+                               target_date(YYYY-MM-DD)를 주면 그 날짜가 속한 주로 범위를
+                               옮길 수 있음(기본은 이번 주) — 방학 중 실제 행사 데이터
+                               검증용으로 Day 8에서 추가.
 
 원본: mapit-test/fetch_notices.py, login.py, crawl.py 를 통합·정리.
 """
@@ -221,6 +224,45 @@ def _get_this_week_date_list() -> list[str]:
     return [(today + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days_until_sunday + 1)]
 
 
+def _get_week_date_list(target_date: str) -> list[str]:
+    """
+    target_date(YYYY-MM-DD)가 속한 주의 월~일 날짜 목록을 반환한다.
+
+    _get_this_week_date_list()는 "오늘부터"만 잡아서 이미 지나간 요일 행사가
+    저장 즉시 만료되는 걸 막는데, 여기서는 그 걱정이 없다 — target_date로
+    명시적으로 미래(또는 과거) 특정 주를 지정하는 용도라 그 주 전체(월~일)가
+    이미 다 그 시점 기준 범위 안에 있다. archive/legacy/mapit-test/crawl.py의
+    get_test_week_dates()(방학 중 테스트 데이터 확보용으로 먼저 만들었던 기능)를
+    그대로 옮겨온 것 — Day 1 통합 때 core/로 안 옮겨졌던 걸 Day 8에서 실제로
+    "다음 주" 데이터를 검증하려고 다시 필요해져서 포팅함.
+    """
+    from datetime import timedelta
+    monday = datetime.strptime(target_date, "%Y-%m-%d")
+    monday -= timedelta(days=monday.weekday())
+    return [(monday + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+
+
+def _navigate_to_month(driver, wait, target_ym: tuple[int, int]) -> None:
+    """포털 세미나 캘린더(FullCalendar)를 target_ym(year, month)에 해당하는 달로 이동시킨다."""
+    from selenium.webdriver.common.by import By
+
+    target_year, target_month = target_ym
+
+    def current_ym():
+        title = driver.find_element(By.CSS_SELECTOR, ".fc-toolbar-title").text.strip()
+        # "2026년 8월" 형태
+        year_str, month_str = title.replace("년", "").replace("월", "").split()
+        return int(year_str), int(month_str)
+
+    while True:
+        cy, cm = current_ym()
+        if (cy, cm) == (target_year, target_month):
+            return
+        selector = ".fc-prev-button" if (cy, cm) > (target_year, target_month) else ".fc-next-button"
+        driver.execute_script("arguments[0].click();", driver.find_element(By.CSS_SELECTOR, selector))
+        time.sleep(0.8)
+
+
 def _scrape_panel(driver, wait) -> dict:
     from selenium.webdriver.common.by import By
     from selenium.webdriver.support import expected_conditions as EC
@@ -249,8 +291,15 @@ def _scrape_panel(driver, wait) -> dict:
     return info
 
 
-def crawl_portal_seminars(driver) -> list[dict]:
-    """로그인된 driver로 이번 주 세미나/행사 캘린더를 순회하며 상세 정보를 긁어온다."""
+def crawl_portal_seminars(driver, target_date: str | None = None) -> list[dict]:
+    """
+    로그인된 driver로 세미나/행사 캘린더를 순회하며 상세 정보를 긁어온다.
+
+    target_date(YYYY-MM-DD)를 주면 그 날짜가 속한 주(월~일) 전체를, 안 주면
+    "오늘부터 이번 주 일요일까지"를 대상으로 한다. 방학 중이라 이번 주엔 실제
+    행사가 거의 없을 때, 다음 주(또는 학기 중 임의의 주)로 범위를 옮겨서 실제
+    데이터로 파이프라인을 검증하고 싶을 때 씀 (Day 8).
+    """
     from selenium.webdriver.common.by import By
     from selenium.webdriver.support.ui import WebDriverWait
     from selenium.webdriver.support import expected_conditions as EC
@@ -264,12 +313,16 @@ def crawl_portal_seminars(driver) -> list[dict]:
     time.sleep(2)
     calendar_url = driver.current_url
 
-    this_week = _get_this_week_date_list()
+    week_dates = _get_week_date_list(target_date) if target_date else _get_this_week_date_list()
+    target_year, target_month = (int(x) for x in week_dates[0].split("-")[:2])
+    _navigate_to_month(driver, wait, (target_year, target_month))
+
     results = []
 
-    for date_str in this_week:
+    for date_str in week_dates:
         driver.get(calendar_url)
         time.sleep(1.5)
+        _navigate_to_month(driver, wait, (target_year, target_month))
 
         cell_els = driver.find_elements(By.CSS_SELECTOR, f"td.fc-daygrid-day[data-date='{date_str}']")
         if not cell_els:
@@ -292,6 +345,7 @@ def crawl_portal_seminars(driver) -> list[dict]:
         for i in range(count):
             driver.get(calendar_url)
             time.sleep(1.5)
+            _navigate_to_month(driver, wait, (target_year, target_month))
             if has_more:
                 cell = driver.find_element(By.CSS_SELECTOR, f"td.fc-daygrid-day[data-date='{date_str}']")
                 driver.execute_script("arguments[0].click();",

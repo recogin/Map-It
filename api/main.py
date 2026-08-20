@@ -38,8 +38,9 @@ from pydantic import BaseModel, HttpUrl
 
 from core.crawler import NoticeFetchError, fetch_notice_text
 from core.extractor import extract_events
+from core.geocoder import geocode_building_code, resolve_building
 from core.schema import Event
-from core.ttl_manager import get_active_markers, save_event
+from core.ttl_manager import get_active_markers, save_event, update_marker_location
 
 logger = logging.getLogger("mapit.api")
 
@@ -126,6 +127,45 @@ def search_markers(q: str) -> list[Event]:
         raise HTTPException(status_code=500, detail=f"마커 검색 중 오류가 발생했습니다: {e}") from e
 
     return [e for e in active if matches(e)]
+
+
+class MarkerLocationUpdate(BaseModel):
+    # S4-b(Day 8) — 추출기가 building_code를 못 찾아 lat/lng가 비어서 지도에 안
+    # 뜨는 마커를, 사용자가 건물 이름이나 코드를 직접 입력해서 고칠 때 쓴다.
+    location: str
+
+
+@app.patch("/markers/{marker_id}", response_model=Event)
+def patch_marker_location(marker_id: int, payload: MarkerLocationUpdate) -> Event:
+    """
+    지오코딩 실패로 좌표가 비어있던 마커에 사용자가 입력한 건물명/코드를 적용한다.
+    resolve_building()/geocode_building_code()는 POST /analyze와 동일한 로직이라
+    ("E11" 같은 정식 코드든 "창의학습관" 같은 이름이든) 같은 방식으로 처리된다.
+    """
+    location = payload.location.strip()
+    if not location:
+        raise HTTPException(status_code=400, detail="location이 비어 있습니다.")
+
+    building_code, building_name = resolve_building(location)
+    geo = geocode_building_code(building_code) if building_code else None
+    if not geo:
+        raise HTTPException(
+            status_code=422,
+            detail=f"'{location}'에 해당하는 건물을 찾지 못했습니다. 건물 이름이나 코드를 다시 확인해주세요.",
+        )
+
+    updated = update_marker_location(
+        marker_id,
+        building_code=building_code,
+        building_name=building_name,
+        lat=geo["lat"],
+        lng=geo["lng"],
+        geocode_source=geo["source"],
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail=f"id={marker_id} 마커를 찾을 수 없습니다.")
+
+    return updated
 
 
 class AnalyzeRequest(BaseModel):
