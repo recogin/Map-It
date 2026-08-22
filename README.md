@@ -4,9 +4,9 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-Backend%20done%2C%20frontend%20in%20progress-orange.svg)](https://github.com/recogin/Map-It)
+[![Status](https://img.shields.io/badge/Status-Local%20demo%20feature--complete-brightgreen.svg)](https://github.com/recogin/Map-It)
 
-> 📸 *Demo coming soon — local demo target: end of summer 2026 sprint.*
+> 📸 *Local demo is feature-complete (map, search, marker detail, TTL) — Day 10 wraps up polish and semester handoff docs.*
 
 ---
 
@@ -87,10 +87,14 @@ Input (pasted text, or URL for sources that support it)
   Backend API                  ← api/main.py (FastAPI)
         │
         ▼
-  Frontend (in progress)       ← frontend/ (React + Vite), Kakao Maps SDK
+  Frontend                     ← frontend/ (React + Vite), Kakao Maps SDK
+                                  - map with prefetched markers, search, marker
+                                    detail sheet, "add notice" text/URL input
 ```
 
 > Note on the LLM extractor: the developer is 17 and cannot yet use the Anthropic API, so `EXTRACTOR_MODE=regex` is fixed for this sprint. `extractor_claude.py` exists and matches the same interface so it's a one-line `.env` switch once the API key is available. See `CLAUDE.md` for details.
+>
+> **Known regex ceiling — event titles:** the regex extractor takes the title verbatim from the source text (first substantive line, or an explicit "Event Title:" label if present), so it can't rewrite, summarize, or clean up a title the way an LLM would. It's been hardened against concrete failure cases found in testing (arbitrary line length, English date formats, notices that lead with a "◎ WEBSITE:" line instead of the title), but titles from genuinely irregular formats can still come through awkwardly. This is expected to need the Claude extractor to actually solve well — see `docs/PROJECT_LOG.md` Day 9 and the "다음 학기 할 일" list.
 
 ---
 
@@ -103,8 +107,8 @@ Input (pasted text, or URL for sources that support it)
 | Entity Extraction | Regex (`core/extractor_regex.py`), Claude API (interface-ready, disabled) | Date/time/building/room extraction |
 | Web Crawling | Requests, BeautifulSoup, Selenium | Public board API + SSO-gated seminar calendar |
 | Data / Storage | SQLAlchemy + SQLite (swappable via `DATABASE_URL`) | Marker store with TTL expiry |
-| Mapping | Kakao Map API | Spatial rendering, custom markers (Day 6+) |
-| Frontend | React + Vite | Layer toggles, marker detail, search UI |
+| Mapping | Kakao Map API | Spatial rendering, custom markers |
+| Frontend | React + Vite | Map screen, marker detail sheet, search, text/URL input |
 | Version Control | Git / GitHub | Source management |
 
 ---
@@ -153,8 +157,8 @@ This is a year-long school project course, not a two-week build. The current spr
 
 | Phase | Period | Deliverables | Status |
 | --- | --- | --- | --- |
-| **Phase 1: Foundation** | Apr – Aug 2026 | Repo setup, regex extraction pipeline, building dictionary, geocoder, TTL marker store, FastAPI backend | 🟢 Backend complete (Day 1–5) |
-| **Phase 2: Integration** | Aug 2026 | Frontend (React + Vite + Kakao Maps), marker detail/search UI, E2E test with real KAIST notices | 🟡 In progress (Day 6–10) |
+| **Phase 1: Foundation** | Apr – Aug 2026 | Repo setup, regex extraction pipeline, building dictionary, geocoder, TTL marker store, FastAPI backend | 🟢 Complete (Day 1–5) |
+| **Phase 2: Integration** | Aug 2026 | Frontend (React + Vite + Kakao Maps), marker detail/search UI, E2E test with real KAIST notices, TTL/multi-day validation | 🟢 Complete (Day 6–9) — Day 10 is docs/handoff buffer |
 | **Phase 3: Validation** | Sep – Oct 2026 | Live deployment after fall midterms; user feedback on event accuracy & congestion mapping | ⚪ Planned |
 | **Phase 4: Generalization** | Nov – Dec 2026 | Refine NLP for edge cases (incl. Claude API extractor once available); publish generalized engine documentation | ⚪ Planned |
 
@@ -184,8 +188,9 @@ cp .env.example .env           # fill in Kakao keys; leave EXTRACTOR_MODE=regex
 
 ```bash
 uvicorn api.main:app --reload        # backend — http://127.0.0.1:8000/docs
-cd frontend && npm install && npm run dev   # frontend (Day 6+)
+cd frontend && npm install && npm run dev   # frontend — http://localhost:5173
 python -m scripts.ingest_seminars    # seminar prefetch (needs manual SSO 2FA approval)
+python -m scripts.ingest_public_boards  # notices/announcements prefetch (no login needed)
 python -m scripts.debug_db           # inspect markers.db before TTL filtering
 ```
 
@@ -206,13 +211,22 @@ Map-It/
 ├── api/
 │   └── main.py               # FastAPI: GET /markers, GET /markers/search, POST /analyze
 ├── scripts/
-│   ├── ingest_seminars.py    # SSO login → crawl → synthesize text → extract → save
-│   └── debug_db.py           # raw markers.db inspection (pre-TTL-filter)
+│   ├── ingest_seminars.py     # SSO login → crawl (optional target-week) → synthesize text → extract → save
+│   ├── ingest_public_boards.py # public board crawl (no login) → extract → save
+│   └── debug_db.py            # raw markers.db inspection (pre-TTL-filter)
 ├── maps/kaist/
 │   ├── buildings.json        # generated building reference (OSM Overpass) — don't hand-edit
 │   ├── building_aliases.json # manual alias overrides — the actual source of truth for aliases
 │   └── config.yaml
-├── frontend/                 # React + Vite app (Kakao Maps SDK, Day 6+)
+├── frontend/                 # React + Vite app (Kakao Maps SDK)
+│   └── src/
+│       ├── components/
+│       │   ├── MapView.jsx          # S3 — map, prefetched markers, empty/error states
+│       │   ├── MarkerDetailSheet.jsx # S5 — marker detail bottom sheet
+│       │   ├── SearchPanel.jsx       # S4 — search bar + results
+│       │   └── InputScreen.jsx       # S1 — text/URL notice input, manual location fix
+│       ├── api.js            # backend client
+│       └── eventFormat.js    # shared date/location/directions-link formatting
 ├── archive/legacy/           # pre-Day-1 experiments, superseded by core/ — reference only
 ├── docs/PROJECT_LOG.md        # day-by-day history and design decisions
 ├── requirements.txt
@@ -255,8 +269,9 @@ If you encounter a bug, please open an [Issue](../../issues) with the following 
 
 | Version | Date | Notes |
 | --- | --- | --- |
-| v0.1.0 (in progress) | Aug 2026 | Regex-based pipeline: crawler + extractor + geocoder + TTL store + FastAPI backend (Day 1–5, KAIST) |
-| v0.2.0 (planned) | Aug 2026 | React + Kakao Maps frontend, marker detail/search UI, E2E validation (Day 6–10) |
+| v0.1.0 | Aug 2026 | Regex-based pipeline: crawler + extractor + geocoder + TTL store + FastAPI backend (Day 1–5, KAIST) |
+| v0.2.0 | Aug 2026 | React + Kakao Maps frontend, marker detail/search UI, E2E validation with real notices, TTL/multi-day verification (Day 6–9) |
+| v0.2.1 (in progress) | Aug 2026 | Local demo polish + semester handoff docs (Day 10) |
 | v1.0.0 (planned) | after Fall 2026 midterms | Live deployment |
 
 ---

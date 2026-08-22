@@ -61,6 +61,7 @@
   border-radius: 16px;
   overflow: hidden;
   background: #eceae4;
+  animation: fade-in 0.15s ease-out;
 }
 
 .map-container {
@@ -121,6 +122,70 @@
   color: #fff;
   font-size: 12px;
   font-weight: 600;
+}
+
+.map-toast {
+  position: absolute;
+  bottom: 78px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
+  animation: toast-slide-up 0.2s ease-out;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(26, 25, 23, 0.9);
+  color: #fff;
+  font-size: 13px;
+}
+
+.map-toast button {
+  flex: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1a1917;
+  background: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+@keyframes toast-slide-up {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+.map-empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  animation: fade-in 0.2s ease-out;
+  max-width: 260px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 16px rgba(26, 25, 23, 0.15);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1917;
+}
+
+.map-empty-state-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #8a8780;
+  line-height: 1.6;
 }
 
 .map-fab {
@@ -227,6 +292,7 @@
   display: flex;
   align-items: flex-end;
   z-index: 10;
+  animation: fade-in 0.15s ease-out;
 }
 
 .sheet {
@@ -238,6 +304,20 @@
   border-radius: 20px 20px 0 0;
   padding: 20px 20px 24px;
   box-shadow: 0 -8px 24px rgba(26, 25, 23, 0.18);
+  animation: sheet-slide-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-slide-up {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
 }
 
 .sheet-close {
@@ -322,6 +402,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  animation: fade-in 0.15s ease-out;
 }
 
 .input-back-btn {

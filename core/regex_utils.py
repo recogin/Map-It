@@ -27,6 +27,39 @@ def get_this_week() -> tuple[date, date]:
 # 날짜 추출
 # ──────────────────────────────────────────────────────────────
 
+# 영문 공지("◎ Date: August 24~28, 2026" 같은 KAIST 국제 컨퍼런스 공지 형식,
+# 2026-08-22 Day 9 피드백으로 발견 — 이전엔 영문 월 이름을 아예 인식 못 해서
+# 날짜 추출 자체가 실패했음) 대비 월 이름 → 숫자 매핑. 약어(Aug)와 전체
+# 이름(August) 둘 다 지원.
+_EN_MONTHS = {
+    "january": 1, "jan": 1,
+    "february": 2, "feb": 2,
+    "march": 3, "mar": 3,
+    "april": 4, "apr": 4,
+    "may": 5,
+    "june": 6, "jun": 6,
+    "july": 7, "jul": 7,
+    "august": 8, "aug": 8,
+    "september": 9, "sep": 9, "sept": 9,
+    "october": 10, "oct": 10,
+    "november": 11, "nov": 11,
+    "december": 12, "dec": 12,
+}
+_EN_MONTH_ALTERNATION = "|".join(sorted(_EN_MONTHS, key=len, reverse=True))
+
+# "August 24~28, 2026" / "Aug. 24-28, 2026" (범위, 연도 포함)
+_EN_DATE_RANGE_RE = re.compile(
+    rf"\b({_EN_MONTH_ALTERNATION})\.?\s+(\d{{1,2}})\s*[~\-–]\s*(\d{{1,2}}),?\s+(\d{{4}})\b",
+    re.IGNORECASE,
+)
+
+# "August 24, 2026" (단일 날짜, 연도 포함)
+_EN_DATE_SINGLE_RE = re.compile(
+    rf"\b({_EN_MONTH_ALTERNATION})\.?\s+(\d{{1,2}}),?\s+(\d{{4}})\b",
+    re.IGNORECASE,
+)
+
+
 def extract_event_dates(text: str) -> list[date]:
     """
     본문/제목에서 날짜를 추출한다.
@@ -96,6 +129,27 @@ def extract_event_dates(text: str) -> list[date]:
     for m in full_re.finditer(remaining):
         try:
             found.add(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
+        except ValueError:
+            pass
+
+    # ── 1단계-c: 영문 월 이름 범위 — "August 24~28, 2026" (연도 포함) ──
+    def _consume_en_range(m: re.Match) -> str:
+        mo = _EN_MONTHS[m.group(1).lower()]
+        d1, d2, y = int(m.group(2)), int(m.group(3)), int(m.group(4))
+        for d in (d1, d2):
+            try:
+                found.add(date(y, mo, d))
+            except ValueError:
+                pass
+        return "__DATE_RANGE__"
+
+    remaining = _EN_DATE_RANGE_RE.sub(_consume_en_range, remaining)
+
+    # ── 1단계-d: 영문 월 이름 단일 날짜 — "August 24, 2026" (연도 포함) ──
+    for m in _EN_DATE_SINGLE_RE.finditer(remaining):
+        mo = _EN_MONTHS[m.group(1).lower()]
+        try:
+            found.add(date(int(m.group(3)), mo, int(m.group(2))))
         except ValueError:
             pass
 
@@ -456,6 +510,57 @@ def has_location_changed_flag(text: str) -> bool:
 # ──────────────────────────────────────────────────────────────
 # HTML 처리
 # ──────────────────────────────────────────────────────────────
+
+# 이전엔 80자에서 그냥 잘라서 "...Conference"가 "...Confer"처럼 단어 중간에서
+# 끊기는 문제가 있었음 (실제 KAI-X 국제 컨퍼런스 공지로 재현, 2026-08-22 Day 9
+# 피드백 — "[KAI-X Graduate School of Quantum] 26th Asian Quantum Information
+# Science Conference"가 84자라 80자 제한에 걸림). 대괄호 접두사가 붙은 영문
+# 제목이 실제로 이 정도 길이까지 흔하다는 걸 확인해서 한도를 넉넉하게 늘리고,
+# 그래도 넘치면 단어 경계에서 잘라서 "…"을 붙인다.
+_TITLE_MAX_LEN = 120
+
+
+def truncate_title(text: str) -> str:
+    text = text.strip()
+    if len(text) <= _TITLE_MAX_LEN:
+        return text
+    cut = text[:_TITLE_MAX_LEN]
+    last_space = cut.rfind(" ")
+    if last_space > _TITLE_MAX_LEN * 0.6:  # 너무 앞쪽이면 단어 경계 대신 그냥 글자 단위로 자름
+        cut = cut[:last_space]
+    return cut.rstrip() + "…"
+
+
+_BULLET_PREFIX_RE = re.compile(r"^[◎□•\-*]+\s*")
+_TITLE_LABEL_RE = re.compile(r"^(?:Event\s*Title|제목|행사명)\s*[:：]\s*(.+)", re.IGNORECASE)
+_SKIP_TITLE_LINE_RE = re.compile(r"^(?:WEBSITE|URL|링크)\s*[:：]|^https?://", re.IGNORECASE)
+
+
+def extract_title(text: str) -> str:
+    """
+    첫 줄을 그냥 title로 쓰면 "◎ WEBSITE: https://..." 같은 URL 라벨 줄이
+    먼저 나오는 공지 형식(◎ 라벨: 값, 여러 줄)에서 엉뚱한 줄이 제목으로 잡히는
+    문제가 있었음 (실제 KAIST 국제 컨퍼런스 공지로 재현, 2026-08-22 Day 9
+    피드백 검증 중 발견). "Event Title:"/"제목:" 라벨이 있으면 그 값을
+    우선하고, 없으면 URL/웹사이트 라벨 줄을 건너뛰고 첫 실질적인 줄을 쓴다.
+    """
+    lines = [line.strip() for line in text.strip().splitlines() if line.strip()]
+    if not lines:
+        return "제목 미상"
+
+    stripped_lines = [_BULLET_PREFIX_RE.sub("", line) for line in lines]
+
+    for line in stripped_lines:
+        m = _TITLE_LABEL_RE.match(line)
+        if m:
+            return truncate_title(m.group(1).strip())
+
+    for line in stripped_lines:
+        if not _SKIP_TITLE_LINE_RE.match(line):
+            return truncate_title(line)
+
+    return truncate_title(stripped_lines[0])
+
 
 def strip_html(html: str) -> str:
     text = re.sub(r"<[^>]+>", " ", html or "")

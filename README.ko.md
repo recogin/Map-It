@@ -4,9 +4,9 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-%EB%B0%B1%EC%97%94%EB%93%9C%20%EC%99%84%EB%A3%8C%2C%20%ED%94%84%EB%A1%A0%ED%8A%B8%20%EC%A7%84%ED%96%89%20%EC%A4%91-orange.svg)](https://github.com/recogin/Map-It)
+[![Status](https://img.shields.io/badge/Status-%EB%A1%9C%EC%BB%AC%20%EB%8D%B0%EB%AA%A8%20%EA%B8%B0%EB%8A%A5%20%EC%99%84%EC%84%B1-brightgreen.svg)](https://github.com/recogin/Map-It)
 
-> 📸 *데모 준비 중 — 로컬 데모 목표 시점: 2026년 여름 스프린트 종료 시점.*
+> 📸 *로컬 데모 기능 완성(지도/검색/마커 상세/TTL) — Day 10은 폴리싱 + 학기 인수인계 문서화만 남음.*
 
 ---
 
@@ -87,10 +87,14 @@ Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가
   백엔드 API                   ← api/main.py (FastAPI)
         │
         ▼
-  프론트엔드 (진행 중)          ← frontend/ (React + Vite), Kakao Maps SDK
+  프론트엔드                   ← frontend/ (React + Vite), Kakao Maps SDK
+                                 - 프리페치된 마커가 깔린 지도, 검색, 마커 상세
+                                   바텀시트, 공지 텍스트/URL 입력 화면
 ```
 
 > LLM 추출기 관련 참고: 개발자가 만 17세라 아직 Anthropic API를 쓸 수 없어서, 이번 스프린트는 `EXTRACTOR_MODE=regex`로 고정합니다. `extractor_claude.py`는 동일한 인터페이스로 이미 구현돼 있어서, API 키가 생기면 `.env` 한 줄만 바꾸면 전환됩니다. 자세한 내용은 `CLAUDE.md` 참고.
+>
+> **정규식의 한계 — 행사 제목:** 정규식 추출기는 원문에서 제목을 있는 그대로 가져올 뿐이라("Event Title:" 라벨이 있으면 그 값, 없으면 첫 실질적인 줄), LLM처럼 다시 쓰거나 요약·정제하지 못합니다. 실제 테스트에서 발견된 구체적인 실패 케이스(임의의 줄 길이, 영문 날짜 형식, "◎ WEBSITE:" 줄로 시작하는 공지)들은 막아뒀지만, 정말 불규칙한 형식의 제목은 여전히 어색하게 나올 수 있습니다. 이건 Claude 추출기가 연동돼야 제대로 풀릴 문제로 보고 있습니다 — `docs/PROJECT_LOG.md`의 Day 9와 "다음 학기 할 일" 목록 참고.
 
 ---
 
@@ -103,8 +107,8 @@ Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가
 | 엔티티 추출 | 정규식(`core/extractor_regex.py`), Claude API(연동 완료, 비활성) | 날짜/시간/건물/호실 추출 |
 | 웹 크롤링 | Requests, BeautifulSoup, Selenium | 공개 게시판 API + SSO 필요한 세미나 캘린더 |
 | 데이터/저장소 | SQLAlchemy + SQLite (`DATABASE_URL`로 교체 가능) | TTL 만료 관리 포함 마커 저장소 |
-| 지도 | Kakao Map API | 공간 렌더링, 커스텀 마커 (Day 6~) |
-| 프론트엔드 | React + Vite | 레이어 토글, 마커 상세, 검색 UI |
+| 지도 | Kakao Map API | 공간 렌더링, 커스텀 마커 |
+| 프론트엔드 | React + Vite | 지도 화면, 마커 상세 시트, 검색, 텍스트/URL 입력 |
 | 버전 관리 | Git / GitHub | 소스 관리 |
 
 ---
@@ -147,8 +151,8 @@ Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가
 
 | 단계 | 기간 | 주요 산출물 | 상태 |
 | --- | --- | --- | --- |
-| **Phase 1: 기반 구축** | 2026년 4월 – 8월 | 레포 구성, 정규식 추출 파이프라인, Building Dictionary, 지오코더, TTL 마커 저장소, FastAPI 백엔드 | 🟢 백엔드 완료 (Day 1~5) |
-| **Phase 2: 통합** | 2026년 8월 | 프론트엔드(React+Vite+Kakao Maps), 마커 상세/검색 UI, 실제 KAIST 공지로 E2E 테스트 | 🟡 진행 중 (Day 6~10) |
+| **Phase 1: 기반 구축** | 2026년 4월 – 8월 | 레포 구성, 정규식 추출 파이프라인, Building Dictionary, 지오코더, TTL 마커 저장소, FastAPI 백엔드 | 🟢 완료 (Day 1~5) |
+| **Phase 2: 통합** | 2026년 8월 | 프론트엔드(React+Vite+Kakao Maps), 마커 상세/검색 UI, 실제 KAIST 공지로 E2E 테스트, TTL/멀티데이 검증 | 🟢 완료 (Day 6~9) — Day 10은 문서화/인수인계 버퍼 |
 | **Phase 3: 실증 검증** | 2026년 9월 – 10월 | 가을학기 중간고사 이후 실배포, 이벤트 정확도 및 혼잡도 매핑 피드백 수집 | ⚪ 예정 |
 | **Phase 4: 일반화** | 2026년 11월 – 12월 | 엣지 케이스 NLP 개선(Claude API 추출기 전환 포함), 범용 엔진 문서화 | ⚪ 예정 |
 
@@ -178,8 +182,9 @@ cp .env.example .env           # Kakao 키 채우기. EXTRACTOR_MODE는 regex로
 
 ```bash
 uvicorn api.main:app --reload        # 백엔드 — http://127.0.0.1:8000/docs
-cd frontend && npm install && npm run dev   # 프론트엔드 (Day 6~)
+cd frontend && npm install && npm run dev   # 프론트엔드 — http://localhost:5173
 python -m scripts.ingest_seminars    # 세미나 프리페치 (SSO 2FA 수동 승인 필요)
+python -m scripts.ingest_public_boards  # 알림사항/학사공지 프리페치 (로그인 불필요)
 python -m scripts.debug_db           # TTL 필터링 전 markers.db 원본 확인
 ```
 
@@ -200,13 +205,22 @@ Map-It/
 ├── api/
 │   └── main.py               # FastAPI: GET /markers, GET /markers/search, POST /analyze
 ├── scripts/
-│   ├── ingest_seminars.py    # SSO 로그인 → 크롤링 → 합성 텍스트 조립 → 추출 → 저장
-│   └── debug_db.py           # markers.db 원본 진단 (TTL 필터링 전)
+│   ├── ingest_seminars.py      # SSO 로그인 → 크롤링(대상 주 지정 가능) → 합성 텍스트 조립 → 추출 → 저장
+│   ├── ingest_public_boards.py # 공개 게시판 크롤링(로그인 불필요) → 추출 → 저장
+│   └── debug_db.py             # markers.db 원본 진단 (TTL 필터링 전)
 ├── maps/kaist/
 │   ├── buildings.json        # 생성된 건물 참조 데이터 (OSM Overpass) — 손으로 고치지 말 것
 │   ├── building_aliases.json # 수작업 별칭 오버라이드 — 실제 별칭 소스
 │   └── config.yaml
-├── frontend/                 # React + Vite 앱 (Kakao Maps SDK, Day 6~)
+├── frontend/                 # React + Vite 앱 (Kakao Maps SDK)
+│   └── src/
+│       ├── components/
+│       │   ├── MapView.jsx          # S3 — 지도, 프리페치 마커, 빈 상태/에러 처리
+│       │   ├── MarkerDetailSheet.jsx # S5 — 마커 상세 바텀시트
+│       │   ├── SearchPanel.jsx       # S4 — 검색창 + 결과
+│       │   └── InputScreen.jsx       # S1 — 공지 텍스트/URL 입력, 수동 위치 지정
+│       ├── api.js            # 백엔드 클라이언트
+│       └── eventFormat.js    # 날짜/장소/길찾기 링크 공용 포맷터
 ├── archive/legacy/           # Day 1 이전 실험 코드, core/로 흡수됨 — 참고용
 ├── docs/PROJECT_LOG.md        # Day별 상세 이력과 설계 결정
 ├── requirements.txt
@@ -249,8 +263,9 @@ Map-It/
 
 | 버전 | 날짜 | 내용 |
 | --- | --- | --- |
-| v0.1.0 (진행 중) | 2026-08 | 정규식 기반 파이프라인: 크롤러 + 추출기 + 지오코더 + TTL 저장소 + FastAPI 백엔드 (Day 1~5, KAIST) |
-| v0.2.0 (예정) | 2026-08 | React + Kakao Maps 프론트엔드, 마커 상세/검색 UI, E2E 검증 (Day 6~10) |
+| v0.1.0 | 2026-08 | 정규식 기반 파이프라인: 크롤러 + 추출기 + 지오코더 + TTL 저장소 + FastAPI 백엔드 (Day 1~5, KAIST) |
+| v0.2.0 | 2026-08 | React + Kakao Maps 프론트엔드, 마커 상세/검색 UI, 실제 공지로 E2E 검증, TTL/멀티데이 검증 (Day 6~9) |
+| v0.2.1 (진행 중) | 2026-08 | 로컬 데모 폴리싱 + 학기 인수인계 문서화 (Day 10) |
 | v1.0.0 (예정) | 2026년 가을학기 중간고사 이후 | 실배포 |
 
 ---

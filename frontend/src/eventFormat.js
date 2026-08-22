@@ -29,9 +29,20 @@ export function formatLocation(event) {
 // Prof. W. Lee") encodeURIComponent가 슬래시를 %2F로 정확히 인코딩해도 Kakao
 // 서버가 %2F를 실제 경로 구분자로 취급해서 404가 나는 걸 실측으로 확인함
 // (2026-08-20 Day 8 피드백 — 실제 다음 주 행사 3건 중 제목에 "/"가 있던 2건만
-// 재현됨, 없던 1건은 정상 동작). 이름은 지도 위 라벨용일 뿐 목적지 좌표엔
-// 영향이 없어서, 제목이 뭐든 안전하도록 아예 비워서 이 문제를 원천 차단한다.
+// 재현됨, 없던 1건은 정상 동작).
+//
+// 그래서 이름을 아예 비웠더니(직전 수정) 이번엔 다른 문제가 남 — 이름이
+// 없으면 Kakao 서버가 좌표까지 통째로 무시하고 빈 길찾기 화면(target=car,
+// 목적지 없음)만 띄워서 "목적지 자동 입력이 안 됨"으로 나타남 (2026-08-22
+// Day 9 피드백으로 발견). 이름은 살리고 "/"만 없앴더니, 이번엔 제목에 있던
+// "," 때문에 같은 증상(목적지 없이 빈 화면)이 또 재현됨 — Kakao 서버가
+// %2C(인코딩된 콤마)도 %2F와 마찬가지로 경로 구분자처럼 취급하는 걸로 보임
+// (실측 확인: 이름에 콤마가 있으면 %2C로 정확히 인코딩해도 rt2 파라미터가
+// 안 실림). 그래서 "/"와 ","를 둘 다 안전한 문자로 바꿔서 이름은 살리면서
+// 두 문제를 모두 피한다.
 export function kakaoDirectionsUrl(event) {
   if (event.lat == null || event.lng == null) return null
-  return `https://map.kakao.com/link/to/,${event.lat},${event.lng}`
+  const safeName = event.title.replace(/[/,]/g, ' ')
+  const name = encodeURIComponent(safeName)
+  return `https://map.kakao.com/link/to/${name},${event.lat},${event.lng}`
 }

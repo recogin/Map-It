@@ -31,6 +31,7 @@ from .regex_utils import (
     extract_location_raw,
     extract_period_raw,
     extract_room,
+    extract_title,
     has_location_changed_flag,
 )
 from .schema import Event
@@ -75,10 +76,7 @@ def extract_events_regex(text: str, source_url: str | None = None) -> list[Event
     location_raw = extract_location_raw(text)
     room = extract_room(location_raw) or extract_room(text)
 
-    # 아주 단순한 제목 추출: 첫 줄(또는 첫 문장) 앞부분을 title로 사용.
-    # Day 3에서 "제목 파싱 필수" 케이스(PRD 3-4 검증 결과) 반영해서 다듬을 예정.
-    first_line = text.strip().splitlines()[0].strip()
-    title = first_line[:80] if first_line else "제목 미상"
+    title = extract_title(text)
 
     return [
         Event(

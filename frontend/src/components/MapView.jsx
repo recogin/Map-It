@@ -35,25 +35,50 @@ function loadKakaoSdk(appKey) {
 }
 
 function renderMarkers(map, kakao, events, onMarkerClick) {
-  events
+  return events
     .filter((e) => e.lat != null && e.lng != null)
-    .forEach((e) => {
+    .map((e) => {
       const marker = new kakao.maps.Marker({
         map,
         position: new kakao.maps.LatLng(e.lat, e.lng),
         title: e.title,
       })
       kakao.maps.event.addListener(marker, 'click', () => onMarkerClick(e))
+      return marker
     })
 }
 
 export default function MapView({ onAddClick }) {
   const mapContainerRef = useRef(null)
   const mapObjRef = useRef(null)
+  const markerInstancesRef = useRef([])
   const [status, setStatus] = useState('loading') // loading | ready | error | no-key
   const [errorMessage, setErrorMessage] = useState('')
   const [markerCount, setMarkerCount] = useState(0)
   const [selectedEvent, setSelectedEvent] = useState(null)
+  // 지도 SDK/초기화는 실패하면 지도 자체를 못 그리니 전체 화면을 막아야 하지만
+  // (map-overlay, status==='error'), 마커 목록 fetch는 실패해도 지도는 이미
+  // 멀쩡히 떠 있는 상태라 지도를 가리지 않고 토스트로만 알리는 게 맞아서
+  // errorMessage/status와는 별도로 관리한다.
+  const [markersError, setMarkersError] = useState(null)
+  const [markersLoading, setMarkersLoading] = useState(true)
+
+  function loadMarkers(map, kakao) {
+    setMarkersError(null)
+    setMarkersLoading(true)
+    getMarkers()
+      .then((events) => {
+        markerInstancesRef.current.forEach((m) => m.setMap(null))
+        markerInstancesRef.current = renderMarkers(map, kakao, events, setSelectedEvent)
+        setMarkerCount(events.length)
+      })
+      .catch((err) => setMarkersError(err.message))
+      .finally(() => setMarkersLoading(false))
+  }
+
+  function handleRetryMarkers() {
+    if (mapObjRef.current) loadMarkers(mapObjRef.current, window.kakao)
+  }
 
   useEffect(() => {
     if (!KAKAO_APP_KEY) {
@@ -65,19 +90,14 @@ export default function MapView({ onAddClick }) {
 
     loadKakaoSdk(KAKAO_APP_KEY)
       .then((kakao) => {
-        if (cancelled || !mapContainerRef.current) return null
+        if (cancelled || !mapContainerRef.current) return
         const map = new kakao.maps.Map(mapContainerRef.current, {
           center: new kakao.maps.LatLng(KAIST_CENTER.lat, KAIST_CENTER.lng),
           level: 4,
         })
         mapObjRef.current = map
-        return getMarkers().then((events) => ({ map, kakao, events }))
-      })
-      .then((result) => {
-        if (cancelled || !result) return
-        renderMarkers(result.map, result.kakao, result.events, setSelectedEvent)
-        setMarkerCount(result.events.length)
         setStatus('ready')
+        loadMarkers(map, kakao)
       })
       .catch((err) => {
         if (cancelled) return
@@ -127,8 +147,28 @@ export default function MapView({ onAddClick }) {
         </div>
       )}
 
-      {status === 'ready' && (
+      {status === 'ready' && markerCount > 0 && (
         <div className="map-status-badge">{markerCount}개 행사 표시 중</div>
+      )}
+
+      {status === 'ready' && markersError && (
+        <div className="map-toast">
+          <span>마커를 불러오지 못했어요.</span>
+          <button type="button" onClick={handleRetryMarkers}>
+            다시 시도
+          </button>
+        </div>
+      )}
+
+      {status === 'ready' && !markersLoading && !markersError && markerCount === 0 && (
+        <div className="map-empty-state">
+          <p>지금 표시할 행사가 없어요.</p>
+          <p className="map-empty-state-hint">
+            다가오는 행사가 등록되면 여기에 표시돼요.
+            <br />
+            "+ 공지 등록"으로 직접 추가할 수도 있어요.
+          </p>
+        </div>
       )}
 
       <button className="map-fab" type="button" onClick={onAddClick}>
