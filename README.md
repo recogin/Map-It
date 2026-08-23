@@ -92,7 +92,7 @@ Input (pasted text, or URL for sources that support it)
                                     detail sheet, "add notice" text/URL input
 ```
 
-> Note on the LLM extractor: the developer is 17 and cannot yet use the Anthropic API, so `EXTRACTOR_MODE=regex` is fixed for this sprint. `extractor_claude.py` exists and matches the same interface so it's a one-line `.env` switch once the API key is available. See `CLAUDE.md` for details.
+> Note on the LLM extractor: a billing/payment setup issue is still blocking the Anthropic API key, so `EXTRACTOR_MODE=regex` is fixed for this sprint. `extractor_claude.py` exists and matches the same interface so it's a one-line `.env` switch once the API key is available. See `CLAUDE.md` for details.
 >
 > **Known regex ceiling — event titles:** the regex extractor takes the title verbatim from the source text (first substantive line, or an explicit "Event Title:" label if present), so it can't rewrite, summarize, or clean up a title the way an LLM would. It's been hardened against concrete failure cases found in testing (arbitrary line length, English date formats, notices that lead with a "◎ WEBSITE:" line instead of the title), but titles from genuinely irregular formats can still come through awkwardly. This is expected to need the Claude extractor to actually solve well — see `docs/PROJECT_LOG.md` Day 9 and the "다음 학기 할 일" list.
 

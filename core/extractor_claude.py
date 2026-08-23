@@ -2,10 +2,11 @@
 core/extractor_claude.py
 Map-It — Claude API 기반 엔티티 추출기 (LLM 파서)
 
-⚠ 현재 비활성 상태 — 만 17세 Anthropic API 사용 제한 때문에 이번 방학
-스프린트에서는 호출하지 않음 (.env의 EXTRACTOR_MODE=regex로 둔 채 진행).
+⚠ 현재 비활성 상태 — Anthropic API 키 발급에 필요한 재정(결제) 문제가 아직
+해결되지 않아서 이번 방학 스프린트에서는 호출하지 않음 (.env의 EXTRACTOR_MODE=regex로
+둔 채 진행).
 
-개강 후 생일 지나서 ANTHROPIC_API_KEY를 발급받으면:
+ANTHROPIC_API_KEY를 발급받으면:
   1. .env에 키 채우기
   2. EXTRACTOR_MODE=claude 로 변경
 그러면 core/extractor.py가 자동으로 이 모듈을 쓰게 됨 — 다른 코드는 안 건드려도 됨.
