@@ -2234,15 +2234,23 @@
         "type": "yes",
         "lat": 36.3679266,
         "lon": 127.364113
+      },
+      {
+        "id": 14092605531,
+        "type": "yes",
+        "lat": 36.3685088,
+        "lon": 127.3637778
       }
     ],
     "centroid": {
-      "lat": 36.3682202,
-      "lon": 127.36370581666667
+      "lat": 36.3682424,
+      "lon": 127.36371135384616
     },
     "aliases": [
       "KI 빌딩",
-      "KI"
+      "KI",
+      "KI Building",
+      "KI Bldg"
     ],
     "category": "building"
   },
@@ -2467,6 +2475,107 @@
       "캘포"
     ],
     "category": "amenity",
+    "source": "manual_override"
+  },
+  "POI-KIWOOM-HALL": {
+    "name": "키움관",
+    "alt_name": null,
+    "name_en": "Kiwoom Hall",
+    "osm_way_id": 1259373434,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36635650952381,
+      "lon": 127.3580296142857
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-KAI-LOUNGE": {
+    "name": "카이라운지",
+    "alt_name": null,
+    "name_en": "KAI Lounge",
+    "osm_way_id": 504247911,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37377737142857,
+      "lon": 127.35790238571428
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-VENTURE-BLDG": {
+    "name": "벤처동",
+    "alt_name": null,
+    "name_en": "Venture Building",
+    "osm_way_id": 471309851,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37782482,
+      "lon": 127.35838140000001
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-CONTENT-BLDG": {
+    "name": "융합콘텐츠동",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": 400686147,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36610696666667,
+      "lon": 127.35868274166667
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-SUPERCOMPUTING": {
+    "name": "슈퍼컴퓨팅지원동",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": 470171499,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.364737705882355,
+      "lon": 127.3591099647059
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-EDU-CENTER": {
+    "name": "교육관",
+    "alt_name": null,
+    "name_en": "Education Center",
+    "osm_way_id": 476612804,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.363968557142854,
+      "lon": 127.35836498571429
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-LOTTE-RND": {
+    "name": "롯데-카이스트 R&D 센터",
+    "alt_name": null,
+    "name_en": "Lotte-KAIST R&D Center",
+    "osm_way_id": 1275885497,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36587586666666,
+      "lon": 127.36071423333334
+    },
+    "aliases": [
+      "롯데카이스트",
+      "R&D 센터"
+    ],
+    "category": "building",
     "source": "manual_override"
   }
 }

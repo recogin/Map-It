@@ -242,6 +242,116 @@
     }
   },
   {
+    "name": "서초빌라",
+    "name_en": null,
+    "reason": "excluded",
+    "osm_way_id": 539146828,
+    "osm_url": "https://www.openstreetmap.org/way/539146828",
+    "centroid": {
+      "lat": 36.36567026,
+      "lon": 127.37135252
+    }
+  },
+  {
+    "name": "한울하이츠",
+    "name_en": null,
+    "reason": "no_code",
+    "osm_way_id": 539146886,
+    "osm_url": "https://www.openstreetmap.org/way/539146886",
+    "centroid": {
+      "lat": 36.3653269,
+      "lon": 127.37194113999999
+    }
+  },
+  {
+    "name": "리치빌라",
+    "name_en": null,
+    "reason": "excluded",
+    "osm_way_id": 539146887,
+    "osm_url": "https://www.openstreetmap.org/way/539146887",
+    "centroid": {
+      "lat": 36.3653276,
+      "lon": 127.37178656
+    }
+  },
+  {
+    "name": "패밀리하우스",
+    "name_en": null,
+    "reason": "no_code",
+    "osm_way_id": 539146888,
+    "osm_url": "https://www.openstreetmap.org/way/539146888",
+    "centroid": {
+      "lat": 36.365326200000005,
+      "lon": 127.37164195999999
+    }
+  },
+  {
+    "name": "영성빌라",
+    "name_en": null,
+    "reason": "excluded",
+    "osm_way_id": 539146889,
+    "osm_url": "https://www.openstreetmap.org/way/539146889",
+    "centroid": {
+      "lat": 36.365341439999995,
+      "lon": 127.37149371999999
+    }
+  },
+  {
+    "name": "한밭교회비전센터",
+    "name_en": null,
+    "reason": "excluded",
+    "osm_way_id": 539146892,
+    "osm_url": "https://www.openstreetmap.org/way/539146892",
+    "centroid": {
+      "lat": 36.3653504,
+      "lon": 127.37105535999999
+    }
+  },
+  {
+    "name": "한밭교회교육관",
+    "name_en": null,
+    "reason": "excluded",
+    "osm_way_id": 539146906,
+    "osm_url": "https://www.openstreetmap.org/way/539146906",
+    "centroid": {
+      "lat": 36.3659818,
+      "lon": 127.37096774
+    }
+  },
+  {
+    "name": "한밭교회",
+    "name_en": null,
+    "reason": "excluded",
+    "osm_way_id": 539146907,
+    "osm_url": "https://www.openstreetmap.org/way/539146907",
+    "centroid": {
+      "lat": 36.36583005,
+      "lon": 127.37085657
+    }
+  },
+  {
+    "name": "성덕빌라",
+    "name_en": null,
+    "reason": "excluded",
+    "osm_way_id": 539146908,
+    "osm_url": "https://www.openstreetmap.org/way/539146908",
+    "centroid": {
+      "lat": 36.36596278333334,
+      "lon": 127.37129326666667
+    }
+  },
+  {
+    "name": "화영빌라",
+    "name_en": null,
+    "reason": "excluded",
+    "osm_way_id": 539146913,
+    "osm_url": "https://www.openstreetmap.org/way/539146913",
+    "centroid": {
+      "lat": 36.366081980000004,
+      "lon": 127.37148676
+    }
+  },
+  {
     "name": "지질박물관",
     "name_en": "Geology Museum",
     "reason": "no_code",
@@ -490,8 +600,8 @@
     "osm_way_id": 597354738,
     "osm_url": "https://www.openstreetmap.org/way/597354738",
     "centroid": {
-      "lat": 36.372465139999996,
-      "lon": 127.37178712
+      "lat": 36.37248535,
+      "lon": 127.371792925
     }
   },
   {
@@ -701,6 +811,28 @@
     "centroid": {
       "lat": 36.36564687333334,
       "lon": 127.35716078
+    }
+  },
+  {
+    "name": "뜰한채",
+    "name_en": null,
+    "reason": "no_code",
+    "osm_way_id": 1552376262,
+    "osm_url": "https://www.openstreetmap.org/way/1552376262",
+    "centroid": {
+      "lat": 36.36602371666667,
+      "lon": 127.37159245
+    }
+  },
+  {
+    "name": "만년동 자율방범대",
+    "name_en": null,
+    "reason": "no_code",
+    "osm_way_id": 1552376264,
+    "osm_url": "https://www.openstreetmap.org/way/1552376264",
+    "centroid": {
+      "lat": 36.36559612,
+      "lon": 127.37138816
     }
   }
 ]

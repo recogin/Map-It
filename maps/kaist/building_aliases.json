@@ -121,4 +121,75 @@
     "aliases": ["카이마루", "카마", "KAIMARU"]
   }
 
+,"POI-KIWOOM-HALL": {
+    "manual": true,
+    "category": "building",
+    "name": "키움관",
+    "name_en": "Kiwoom Hall",
+    "osm_way_id": 1259373434,
+    "lat": 36.36635650952381,
+    "lng": 127.3580296142857,
+    "aliases": []
+  }
+,"POI-KAI-LOUNGE": {
+    "manual": true,
+    "category": "building",
+    "name": "카이라운지",
+    "name_en": "KAI Lounge",
+    "osm_way_id": 504247911,
+    "lat": 36.37377737142857,
+    "lng": 127.35790238571428,
+    "aliases": []
+  }
+,"POI-VENTURE-BLDG": {
+    "manual": true,
+    "category": "building",
+    "name": "벤처동",
+    "name_en": "Venture Building",
+    "osm_way_id": 471309851,
+    "lat": 36.37782482,
+    "lng": 127.35838140000001,
+    "aliases": []
+  }
+,"POI-CONTENT-BLDG": {
+    "manual": true,
+    "category": "building",
+    "name": "융합콘텐츠동",
+    "name_en": null,
+    "osm_way_id": 400686147,
+    "lat": 36.36610696666667,
+    "lng": 127.35868274166667,
+    "aliases": []
+  }
+,"POI-SUPERCOMPUTING": {
+    "manual": true,
+    "category": "building",
+    "name": "슈퍼컴퓨팅지원동",
+    "name_en": null,
+    "osm_way_id": 470171499,
+    "lat": 36.364737705882355,
+    "lng": 127.3591099647059,
+    "aliases": []
+  }
+,"POI-EDU-CENTER": {
+    "manual": true,
+    "category": "building",
+    "name": "교육관",
+    "name_en": "Education Center",
+    "osm_way_id": 476612804,
+    "lat": 36.363968557142854,
+    "lng": 127.35836498571429,
+    "aliases": []
+  }
+,"POI-LOTTE-RND": {
+    "manual": true,
+    "category": "building",
+    "name": "롯데-카이스트 R&D 센터",
+    "name_en": "Lotte-KAIST R&D Center",
+    "osm_way_id": 1275885497,
+    "lat": 36.36587586666666,
+    "lng": 127.36071423333334,
+    "aliases": ["롯데카이스트", "R&D 센터"]
+  }
+
 }
