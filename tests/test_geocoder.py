@@ -1,0 +1,65 @@
+"""
+tests/test_geocoder.py
+Map-It — core/geocoder.py 건물 코드 → 좌표 변환 테스트
+
+buildings.json은 OSM에서 주기적으로 재생성되는 실데이터 파일이라(core/geocoder.py의
+fetch_all_buildings), 여기서 쓰는 "E11"/"E4"/"E6" 항목이 언젠가 바뀔 수는 있지만
+Day 2 이후 안정적으로 존재해온 KAIST 정식 건물이라 회귀 테스트 기준으로 삼기에
+적합하다.
+"""
+
+from core.geocoder import geocode_building_code, get_building_name, resolve_building
+
+
+def test_geocode_building_code_prefers_entrance():
+    result = geocode_building_code("E11")
+    assert result is not None
+    assert result["source"] == "osm_entrance"
+    assert isinstance(result["lat"], float)
+    assert isinstance(result["lng"], float)
+
+
+def test_geocode_unknown_code_returns_none():
+    assert geocode_building_code("Z999") is None
+    assert geocode_building_code(None) is None
+
+
+def test_get_building_name_known_code():
+    name = get_building_name("E11")
+    assert name is not None
+    assert "E11" in name
+
+
+def test_get_building_name_unknown_code_returns_none():
+    assert get_building_name("Z999") is None
+
+
+def test_resolve_building_by_code():
+    code, name = resolve_building("E11")
+    assert code == "E11"
+    assert name is not None
+
+
+def test_resolve_building_by_name_strips_trailing_code_paren():
+    """buildings.json의 name이 '자연과학동 (E6)'처럼 끝에 코드를 달고 있어도,
+    괄호 없는 이름('자연과학동')만으로 찾을 수 있어야 함."""
+    code, name = resolve_building("자연과학동")
+    assert code == "E6"
+    assert name is not None
+
+
+def test_resolve_building_by_alias_ignores_spacing():
+    """building_aliases.json의 별칭('KI 빌딩')과 공백이 다른 표기('KI빌딩')도 매칭돼야 함."""
+    code, _ = resolve_building("KI빌딩")
+    assert code == "E4"
+
+
+def test_resolve_building_unknown_returns_raw_with_none_name():
+    code, name = resolve_building("존재하지않는건물이름")
+    assert code == "존재하지않는건물이름"
+    assert name is None
+
+
+def test_resolve_building_empty_returns_none_none():
+    assert resolve_building("") == (None, None)
+    assert resolve_building(None) == (None, None)

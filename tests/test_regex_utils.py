@@ -1,0 +1,134 @@
+"""
+tests/test_regex_utils.py
+Map-It — core/regex_utils.py 날짜/건물/제목 추출 유닛 테스트
+
+이번 스프린트(Day 8, 9) 동안 실제 KAIST 공지로 재현·수정한 버그들을 회귀
+테스트로 박아둔다. 각 케이스의 배경은 core/regex_utils.py 안의 관련 주석을 참고.
+"""
+
+from datetime import date
+
+from core.regex_utils import (
+    extract_building_code,
+    extract_event_dates,
+    extract_event_time,
+    extract_title,
+    truncate_title,
+)
+
+THIS_YEAR = date.today().year
+
+
+# ──────────────────────────────────────────────────────────────
+# 날짜 추출
+# ──────────────────────────────────────────────────────────────
+
+def test_date_range_with_year_carries_year_to_second_date():
+    """'2025.5.26(월)~5.27(화)' — 뒤쪽 날짜가 앞쪽 연도를 이어받아야 함."""
+    dates = extract_event_dates("일시: 2025.5.26(월)~5.27(화)")
+    assert dates == [date(2025, 5, 26), date(2025, 5, 27)]
+
+
+def test_day_only_range_uses_current_year():
+    dates = extract_event_dates("행사 기간 5.26-27")
+    assert dates == [date(THIS_YEAR, 5, 26), date(THIS_YEAR, 5, 27)]
+
+
+def test_korean_month_day_with_and_without_space():
+    assert extract_event_dates("5월 27일에 진행") == [date(THIS_YEAR, 5, 27)]
+    assert extract_event_dates("5월27일에 진행") == [date(THIS_YEAR, 5, 27)]
+
+
+def test_korean_month_day_with_space_between_number_and_month():
+    """'8 월 11일' — Day 9에서 고친 버그, 숫자-월 사이 공백이 있어도 인식돼야 함."""
+    assert extract_event_dates("8 월 11일 오후 2시") == [date(THIS_YEAR, 8, 11)]
+
+
+def test_english_month_range_with_year():
+    dates = extract_event_dates("◎ Date: August 24~28, 2026")
+    assert dates == [date(2026, 8, 24), date(2026, 8, 28)]
+
+
+def test_english_month_single_with_year():
+    dates = extract_event_dates("◎ Date: August 24, 2026")
+    assert dates == [date(2026, 8, 24)]
+
+
+def test_reg_date_label_is_not_mistaken_for_event_date():
+    """
+    '작성일: 2026.08.03'과 진짜 행사 날짜(2026.08.11)가 같이 있을 때
+    작성일을 행사 날짜로 잘못 줍지 않아야 함 (Day 8 피드백, 회귀 방지 필수).
+    """
+    text = "작성일: 2026.08.03\n일시: 2026.08.11 10:00"
+    dates = extract_event_dates(text)
+    assert dates == [date(2026, 8, 11)]
+
+
+# ──────────────────────────────────────────────────────────────
+# 시간 추출
+# ──────────────────────────────────────────────────────────────
+
+def test_labeled_time_range():
+    text = "**기간**: 2026.08.11 10:00:00 ~ 2026.08.11 12:00:00"
+    assert extract_event_time(text) == ("10:00", "12:00")
+
+
+def test_korean_time_range_with_trailing_ampm_omitted():
+    """'오후 2시~4시' — 뒤쪽에 오전/오후 생략되면 앞쪽 걸 이어받아야 함."""
+    assert extract_event_time("오후 2시~4시 진행") == ("14:00", "16:00")
+
+
+def test_korean_time_range_pm_to_pm():
+    assert extract_event_time("오후 2시~오후 4시") == ("14:00", "16:00")
+
+
+def test_bare_time_range():
+    assert extract_event_time("16:00~18:00") == ("16:00", "18:00")
+
+
+def test_no_time_found_returns_none_none():
+    assert extract_event_time("장소만 있고 시간 정보 없음") == (None, None)
+
+
+# ──────────────────────────────────────────────────────────────
+# 건물 코드 추출 — 코드 우선순위
+# ──────────────────────────────────────────────────────────────
+
+def test_building_code_wins_over_name_when_both_present():
+    """
+    '중앙분석센터(W8-2)'처럼 이름과 코드가 같이 있으면 코드(W8-2)를 반환해야 함
+    — 이름이 buildings.json에서 다른 코드(W8-1)로 등록돼 있어도 본문에 명시된
+    코드를 그대로 신뢰한다 (Day 9에서 발견한 버그, 회귀 방지 필수).
+    """
+    assert extract_building_code("중앙분석센터(W8-2)에서 진행") == "W8-2"
+
+
+def test_building_code_plain():
+    assert extract_building_code("E11 1층 로비에서 진행") == "E11"
+
+
+def test_building_code_with_suffix_before_korean_particle():
+    """'-2' 뒤에 공백 없이 한글 조사가 바로 붙어도 코드가 안 잘려야 함."""
+    assert extract_building_code("E3-2에서 개최") == "E3-2"
+
+
+# ──────────────────────────────────────────────────────────────
+# 제목 추출
+# ──────────────────────────────────────────────────────────────
+
+def test_title_label_takes_priority():
+    text = "◎ WEBSITE: https://example.com\nEvent Title: Quantum Computing Workshop\n본문..."
+    assert extract_title(text) == "Quantum Computing Workshop"
+
+
+def test_title_skips_website_line_when_no_label():
+    text = "◎ WEBSITE: https://example.com\n실제 행사 제목입니다\n본문..."
+    assert extract_title(text) == "실제 행사 제목입니다"
+
+
+def test_truncate_title_cuts_at_word_boundary():
+    long_title = "[KAI-X Graduate School of Quantum] " + "word " * 30
+    result = truncate_title(long_title)
+    assert result.endswith("…")
+    assert not result[:-1].endswith(" ")  # 잘린 끝이 단어 중간이 아님
+    assert len(result) <= 121  # 120자 + '…'

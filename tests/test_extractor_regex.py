@@ -1,0 +1,85 @@
+"""
+tests/test_extractor_regex.py
+Map-It — core/extractor_regex.py extract_events_regex() 통합 테스트
+
+regex_utils/geocoder 각 함수의 조합 결과가 최종 Event로 올바르게 합쳐지는지 확인한다.
+"""
+
+from core.extractor_regex import extract_events_regex
+
+
+def test_no_date_found_returns_empty_list():
+    """date_start는 렌더링 엔진 필수 필드라 날짜를 못 찾으면 아예 이벤트를 안 만들어야 함."""
+    assert extract_events_regex("날짜 정보가 전혀 없는 텍스트입니다.") == []
+
+
+def test_empty_text_returns_empty_list():
+    assert extract_events_regex("") == []
+    assert extract_events_regex("   ") == []
+
+
+def test_structured_notice_fills_all_fields():
+    text = (
+        "Event Title: KAIST 캠퍼스 세미나\n"
+        "□ 기간 : 2026.09.10 14:00:00 ~ 2026.09.10 16:00:00\n"
+        "□ 장소 : E11 1층 로비\n"
+    )
+    events = extract_events_regex(text, source_url="https://example.com/notice/1")
+    assert len(events) == 1
+
+    event = events[0]
+    assert event.title == "KAIST 캠퍼스 세미나"
+    assert event.date_start == "2026-09-10"
+    assert event.date_end is None
+    assert event.is_multiday is False
+    assert event.time_start == "14:00"
+    assert event.time_end == "16:00"
+    assert event.building_code == "E11"
+    assert event.building_name is not None
+    assert event.lat is not None and event.lng is not None
+    assert event.geocode_source == "osm_entrance"
+    assert event.source_url == "https://example.com/notice/1"
+
+
+def test_multiday_range_sets_date_end_and_is_multiday():
+    text = "제목: 학술 컨퍼런스\n기간: 2026.10.01(목)~10.03(토)\n장소: E11"
+    events = extract_events_regex(text)
+    assert len(events) == 1
+    event = events[0]
+    assert event.date_start == "2026-10-01"
+    assert event.date_end == "2026-10-03"
+    assert event.is_multiday is True
+
+
+def test_period_label_scopes_date_search_to_that_field():
+    """
+    '기간:' 라벨이 있으면 그 필드 안에서만 날짜를 찾아야 함 — 본문에 등장하는
+    다른 행사의 날짜(예: 5월 6일)까지 같이 주워서 범위가 잘못 넓어지면 안 됨.
+    """
+    text = (
+        "제목: 세미나 안내\n"
+        "기간: 2026.09.10\n"
+        "본문: 지난 5월 6일 열렸던 행사와 이어지는 후속 세미나입니다.\n"
+        "장소: E11"
+    )
+    events = extract_events_regex(text)
+    assert len(events) == 1
+    event = events[0]
+    assert event.date_start == "2026-09-10"
+    assert event.date_end is None
+    assert event.is_multiday is False
+
+
+def test_location_changed_flag_detected():
+    text = "제목: 세미나\n기간: 2026.09.10\n★장소변경★ E11로 변경되었습니다."
+    events = extract_events_regex(text)
+    assert events[0].location_changed is True
+
+
+def test_no_building_mentioned_leaves_location_fields_empty():
+    """건물 코드/이름 패턴에 전혀 안 걸리는 텍스트는 좌표 없이 이벤트만 생성돼야 함."""
+    text = "제목: 동아리 행사\n기간: 2026.09.10\n장소: 온라인으로 진행"
+    events = extract_events_regex(text)
+    event = events[0]
+    assert event.building_code is None
+    assert event.lat is None and event.lng is None
