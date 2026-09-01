@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Status](https://img.shields.io/badge/Status-%EB%A1%9C%EC%BB%AC%20%EB%8D%B0%EB%AA%A8%20%EA%B8%B0%EB%8A%A5%20%EC%99%84%EC%84%B1-brightgreen.svg)](https://github.com/recogin/Map-It)
 
-> 📸 *로컬 데모 기능 완성(지도/검색/마커 상세/TTL) — Day 10은 폴리싱 + 학기 인수인계 문서화만 남음.*
+> 📸 *로컬 데모 기능 완성(지도/검색/마커 상세/TTL) — Day 10 폴리싱 + 학기 인수인계 문서화 완료, 개강 전에 pytest 회귀 테스트 스위트와 Building Dictionary 커버리지 보완까지 추가로 마침.*
 
 ---
 
@@ -152,7 +152,7 @@ Map-It은 다음의 핵심 혁신을 통해 "텍스트 노이즈"를 "실행 가
 | 단계 | 기간 | 주요 산출물 | 상태 |
 | --- | --- | --- | --- |
 | **Phase 1: 기반 구축** | 2026년 4월 – 8월 | 레포 구성, 정규식 추출 파이프라인, Building Dictionary, 지오코더, TTL 마커 저장소, FastAPI 백엔드 | 🟢 완료 (Day 1~5) |
-| **Phase 2: 통합** | 2026년 8월 | 프론트엔드(React+Vite+Kakao Maps), 마커 상세/검색 UI, 실제 KAIST 공지로 E2E 테스트, TTL/멀티데이 검증 | 🟢 완료 (Day 6~9) — Day 10은 문서화/인수인계 버퍼 |
+| **Phase 2: 통합** | 2026년 8월 | 프론트엔드(React+Vite+Kakao Maps), 마커 상세/검색 UI, 실제 KAIST 공지로 E2E 테스트, TTL/멀티데이 검증 | 🟢 완료 (Day 6~9) — Day 10 문서화/인수인계 + 개강 전 pytest 스위트/Building Dictionary 커버리지까지 전부 완료 |
 | **Phase 3: 실증 검증** | 2026년 9월 – 10월 | 가을학기 중간고사 이후 실배포, 이벤트 정확도 및 혼잡도 매핑 피드백 수집 | ⚪ 예정 |
 | **Phase 4: 일반화** | 2026년 11월 – 12월 | 엣지 케이스 NLP 개선(Claude API 추출기 전환 포함), 범용 엔진 문서화 | ⚪ 예정 |
 
@@ -265,7 +265,7 @@ Map-It/
 | --- | --- | --- |
 | v0.1.0 | 2026-08 | 정규식 기반 파이프라인: 크롤러 + 추출기 + 지오코더 + TTL 저장소 + FastAPI 백엔드 (Day 1~5, KAIST) |
 | v0.2.0 | 2026-08 | React + Kakao Maps 프론트엔드, 마커 상세/검색 UI, 실제 공지로 E2E 검증, TTL/멀티데이 검증 (Day 6~9) |
-| v0.2.1 (진행 중) | 2026-08 | 로컬 데모 폴리싱 + 학기 인수인계 문서화 (Day 10) |
+| v0.2.1 | 2026-08 | 로컬 데모 폴리싱 + 학기 인수인계 문서화 (Day 10) + pytest 스위트/Building Dictionary 커버리지 (개강 전) |
 | v1.0.0 (예정) | 2026년 가을학기 중간고사 이후 | 실배포 |
 
 ---

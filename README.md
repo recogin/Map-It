@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Status](https://img.shields.io/badge/Status-Local%20demo%20feature--complete-brightgreen.svg)](https://github.com/recogin/Map-It)
 
-> 📸 *Local demo is feature-complete (map, search, marker detail, TTL) — Day 10 wraps up polish and semester handoff docs.*
+> 📸 *Local demo is feature-complete (map, search, marker detail, TTL) — Day 10 polish and semester handoff docs are done, plus a pytest regression suite and Building Dictionary coverage pass added before fall semester started.*
 
 ---
 
@@ -158,7 +158,7 @@ This is a year-long school project course, not a two-week build. The current spr
 | Phase | Period | Deliverables | Status |
 | --- | --- | --- | --- |
 | **Phase 1: Foundation** | Apr – Aug 2026 | Repo setup, regex extraction pipeline, building dictionary, geocoder, TTL marker store, FastAPI backend | 🟢 Complete (Day 1–5) |
-| **Phase 2: Integration** | Aug 2026 | Frontend (React + Vite + Kakao Maps), marker detail/search UI, E2E test with real KAIST notices, TTL/multi-day validation | 🟢 Complete (Day 6–9) — Day 10 is docs/handoff buffer |
+| **Phase 2: Integration** | Aug 2026 | Frontend (React + Vite + Kakao Maps), marker detail/search UI, E2E test with real KAIST notices, TTL/multi-day validation | 🟢 Complete (Day 6–9) — Day 10 docs/handoff + pre-semester pytest suite/Building Dictionary coverage all done |
 | **Phase 3: Validation** | Sep – Oct 2026 | Live deployment after fall midterms; user feedback on event accuracy & congestion mapping | ⚪ Planned |
 | **Phase 4: Generalization** | Nov – Dec 2026 | Refine NLP for edge cases (incl. Claude API extractor once available); publish generalized engine documentation | ⚪ Planned |
 
@@ -271,7 +271,7 @@ If you encounter a bug, please open an [Issue](../../issues) with the following 
 | --- | --- | --- |
 | v0.1.0 | Aug 2026 | Regex-based pipeline: crawler + extractor + geocoder + TTL store + FastAPI backend (Day 1–5, KAIST) |
 | v0.2.0 | Aug 2026 | React + Kakao Maps frontend, marker detail/search UI, E2E validation with real notices, TTL/multi-day verification (Day 6–9) |
-| v0.2.1 (in progress) | Aug 2026 | Local demo polish + semester handoff docs (Day 10) |
+| v0.2.1 | Aug 2026 | Local demo polish + semester handoff docs (Day 10) + pytest suite/Building Dictionary coverage (pre-semester) |
 | v1.0.0 (planned) | after Fall 2026 midterms | Live deployment |
 
 ---
