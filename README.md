@@ -1,288 +1,208 @@
 # Map-It
 
-> **A Dynamic Mapping Engine for Transforming Unstructured Text into Spatial Insights**
+> **Scattered notices, on one map.**
+> Map-It reads the place and time out of event notices and shows only what's still happening — as pins on a live map.
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-Local%20demo%20feature--complete-brightgreen.svg)](https://github.com/recogin/Map-It)
+[![Status](https://img.shields.io/badge/Status-Local%20demo%20feature--complete%20%E2%86%92%20preparing%20deployment-brightgreen.svg)](https://github.com/recogin/Map-It)
 
-> 📸 *Local demo is feature-complete (map, search, marker detail, TTL) — Day 10 polish and semester handoff docs are done, plus a pytest regression suite and Building Dictionary coverage pass added before fall semester started.*
-
----
-
-## 1. Project Overview
-
-**Map-It** is a **Spatial-Textual Mapping Engine** that bridges the gap between scattered textual information and its physical geographical context. Given any unstructured data source—social media posts, official institutional announcements, or arbitrary web links—Map-It automatically extracts spatial and temporal entities and renders them as real-time, interactive layers on a digital map.
-
-Map-It is built as a **domain-agnostic engine**. Any complex physical environment that suffers from information fragmentation—university campuses, corporate parks, festival grounds, urban districts—can be plugged in without modifying the core pipeline. The engine is initially validated on a **KAIST campus deployment** as the first concrete proof-of-concept, with campus mapping serving as the primary MVP target.
-
-### Target Users
-
-* **MVP (Campus):** Students and staff navigating complex campus environments who find existing map services insufficient for real-time event and facility information.
-* **Long-term:** Operators and developers of any location-dense environment needing to surface textual information spatially.
+한국어 문서: [README.ko.md](./README.ko.md)
 
 ---
 
-## 2. Problem Statement
+## 1. The problem
 
-In hyper-local environments like university campuses, essential information remains trapped in a state of **spatial-textual fragmentation**:
+Everywhere people share a place, they share it as text, somewhere other than a map.
 
-* **Information Disconnection:**
-  > *Validated through a survey of 41 KAIST students and staff: 97.5% reported they would use a location-aware campus map, and the top pain points were ambiguous building-level location data and the need to switch between announcement platforms and map applications.*
-
-  Crucial updates (e.g., club events, academic seminars, facility maintenance) are distributed as raw text on platforms like Instagram or community notice boards. Users must manually parse this text and cross-reference a separate map application to find the physical location.
-
-* **Static Map Limitations:** Commercial map services (Google, Kakao, Naver) excel at displaying permanent structures but cannot reflect the "living" pulse of a location—temporary events, pop-up booths, or sudden construction zones.
-
-* **High Cognitive Load:** A single piece of location-aware information requires a multi-step user journey:
-
-  ```text
-  Read post → Identify location → Search on map → Navigate
-  ```
-
-  This leads to significant inefficiency in movement and time management.
-
-* **Generalization Gap:** No existing tool treats this as a *pipeline problem* solvable across domains. Solutions are either too manual or too environment-specific.
-
----
-
-## 3. Core Solution & Innovation
-
-Map-It transforms "textual noise" into actionable "spatial signals" through the following core innovations:
-
-* **Unstructured-to-Spatial Pipeline:** Users submit raw text (or, where the source supports it, a URL). The engine automatically extracts temporal and spatial entities (date, time, building, room) and generates dynamic map markers.
-
-* **Building Dictionary + Geocoding:** Building codes/names resolve to GPS coordinates via a maintained KAIST building reference (OSM-derived, with a manual alias override table for names the automated fetch misses).
-
-* **Time-To-Live (TTL) Markers:** Markers automatically expire once an event's scheduled time has passed, keeping the map current without manual moderation. Multi-day events stay active for their full date range.
-
-* **Generalized Framework:** The campus deployment is the first instantiation, not the product boundary. The engine is designed so that a new environment (a different university, a corporate campus, a festival site) can be onboarded by swapping the geocoding reference layer and crawler targets—core pipeline logic remains untouched.
-
-### 3.1 System Architecture (current)
+A club posts its event on Instagram. The department emails a seminar room number. Facilities announces a construction closure on the portal. A festival drops its booth layout in a group chat. In every case the reader has to do the same chore by hand:
 
 ```text
-Input (pasted text, or URL for sources that support it)
-        │
-        ▼
-  Crawler                    ← core/crawler.py
-        │                      - crawl_public_boards(): KAIST public API, no login
-        │                      - login_and_get_driver() + crawl_portal_seminars():
-        │                        SSO + Selenium, for the seminar/event calendar
-        │                      - fetch_notice_text(url): single-page fetch for POST /analyze
-        ▼
-  Entity Extractor            ← core/extractor.py (mode switch)
-        │                      - extractor_regex.py: regex-based, in use this sprint
-        │                      - extractor_claude.py: Claude structured output,
-        │                        wired but disabled until ANTHROPIC_API_KEY is available
-        ▼
-  Building Dictionary          ← maps/kaist/buildings.json + building_aliases.json
-        │
-        ▼
-  Geocoder                     ← core/geocoder.py (entrance node priority, centroid fallback)
-        │
-        ▼
-  TTL Marker Store             ← core/db.py + core/ttl_manager.py (SQLAlchemy/SQLite)
-        │
-        ▼
-  Backend API                  ← api/main.py (FastAPI)
-        │
-        ▼
-  Frontend                     ← frontend/ (React + Vite), Kakao Maps SDK
-                                  - map with prefetched markers, search, marker
-                                    detail sheet, "add notice" text/URL input
+read the post → work out where that is → open a map app → search → go
 ```
 
-> Note on the LLM extractor: a billing/payment setup issue is still blocking the Anthropic API key, so `EXTRACTOR_MODE=regex` is fixed for this sprint. `extractor_claude.py` exists and matches the same interface so it's a one-line `.env` switch once the API key is available. See `CLAUDE.md` for details.
+Commercial maps (Google, Kakao, Naver) are excellent at permanent buildings and useless for the *temporary* layer — today's event, this week's closure, the pop-up that only exists on Saturday. That layer never makes it onto the map, so it stays trapped in text and every reader re-does the lookup.
+
+This is not a one-campus problem. Any place dense enough to get lost in — a university, a corporate park, a festival ground, a city district — has the same gap between "what's written" and "where it is."
+
+## 2. The KAIST case
+
+We use the KAIST campus as the first concrete testbed, because the problem is sharp there and measurable.
+
+> Survey of 41 KAIST students:
 >
-> **Known regex ceiling — event titles:** the regex extractor takes the title verbatim from the source text (first substantive line, or an explicit "Event Title:" label if present), so it can't rewrite, summarize, or clean up a title the way an LLM would. It's been hardened against concrete failure cases found in testing (arbitrary line length, English date formats, notices that lead with a "◎ WEBSITE:" line instead of the title), but titles from genuinely irregular formats can still come through awkwardly. This is expected to need the Claude extractor to actually solve well — see `docs/PROJECT_LOG.md` Day 9 and the "다음 학기 할 일" list.
+> - **97.5%** said they would use a location-aware campus map.
+> - **Top frustration:** announcements give a building number but not the room or floor, so you still arrive and wander.
+> - **Also cited:** having to switch back and forth between the announcement platform and a separate map app.
+
+KAIST publishes events across at least three channels — the public notice API, an SSO-gated seminar/event calendar, and club Instagram accounts — none of which put anything on a map.
+
+## 3. The solution
+
+Map-It turns those text notices into map markers automatically:
+
+1. **Collect** — pull notices from the sources that matter (public board API, seminar calendar) or accept text/a link pasted by a user.
+2. **Read** — extract the date, time, building, and room from the raw text.
+3. **Place** — resolve the building to real coordinates via a maintained KAIST building reference (entrance-level where available), correcting missing codes from a name/alias dictionary ("KI빌딩" → "E4").
+4. **Show** — render a marker on the map, with room/floor in the popup. Markers expire automatically once the event's end time passes; multi-day events stay up for their whole run.
+
+The user opens one map instead of running the four-step lookup.
+
+**Built to generalize.** The campus deployment is the first instance, not the boundary. A new environment is onboarded by swapping the building/geocoding reference and the crawler targets — the extraction and TTL pipeline is unchanged. See [docs/IMPLEMENTATION.md](./docs/IMPLEMENTATION.md).
 
 ---
 
-## 4. Tech Stack
+## 4. Results so far
 
-| Layer | Technology | Role |
-| --- | --- | --- |
-| Core Language | Python 3.11+ | Backend logic, pipeline |
-| Backend API | FastAPI + Uvicorn | `GET /markers`, `GET /markers/search`, `POST /analyze` |
-| Entity Extraction | Regex (`core/extractor_regex.py`), Claude API (interface-ready, disabled) | Date/time/building/room extraction |
-| Web Crawling | Requests, BeautifulSoup, Selenium | Public board API + SSO-gated seminar calendar |
-| Data / Storage | SQLAlchemy + SQLite (swappable via `DATABASE_URL`) | Marker store with TTL expiry |
-| Mapping | Kakao Map API | Spatial rendering, custom markers |
-| Frontend | React + Vite | Map screen, marker detail sheet, search, text/URL input |
-| Version Control | Git / GitHub | Source management |
+The full pipeline runs end-to-end locally today: crawl → extract → geocode → TTL store → map UI.
 
----
-
-## 5. Requirements
-
-### 5.1 Functional Requirements
-
-* **Text-to-Spatial Conversion:** Accurately extract geographical entities from unstructured input and resolve them to GPS coordinates within the target environment.
-* **Layer Management:** Users can filter information by category via an On/Off toggle interface.
-* **Source Validation:** Prioritize data from official domains (`.ac.kr`, `.gov`) to ensure reliability. Flag or downrank unverified sources.
-* **Dynamic Update (TTL):** Automatically archive markers once the event's Time-to-Live has expired.
-* **Multi-Environment Support:** Switching the target environment (e.g., KAIST → another campus) requires only configuration changes, not code changes.
-* **Room-Level Detail in Markers:** Building-level GPS coordinates are
-  supplemented with room and floor information (e.g., "#1501", "4층 1433호")
-  rendered as structured text in the marker popup.
-* **Multi-day Event Handling:** Events spanning multiple days are captured
-  with explicit date_start and date_end fields; markers remain active
-  throughout the entire event period.
-* **Building Name Resolution:** When building codes are absent from source
-  text, a maintained name-to-code dictionary (e.g., "KI빌딩" → "E4")
-  resolves aliases before geocoding.
-
-### 5.2 Non-functional Requirements
-
-* **Latency:** End-to-end pipeline (input → marker rendered) completes within 2 seconds.
-* **Scalability:** Core engine supports addition of new environments without architectural changes.
-* **Usability:** One-click experience from text/link input to map visualization—zero GIS knowledge required from the user.
-
-### 5.3 Success Metrics (MVP)
-
-| Metric | Target |
+| What | Status |
 | --- | --- |
-| Building code extraction accuracy | ≥ 90% |
-| Room / floor detail extraction accuracy | ≥ 85% |
-| Multi-day event date range accuracy | ≥ 95% |
-| End-to-end latency (input → marker render) | < 2s |
-| Supported layer categories at MVP launch | ≥ 3 (Events, Construction, Notices) |
-| Environments supported at MVP launch | 1 (KAIST campus) |
+| Ingest KAIST public notices (no login) | ✅ `scripts/ingest_public_boards.py` |
+| Ingest SSO seminar/event calendar | ✅ `scripts/ingest_seminars.py` (manual 2FA approval) |
+| Paste text / a link → markers | ✅ `POST /analyze` |
+| Map with prefetched markers, search, marker detail sheet | ✅ React + Kakao Maps frontend |
+| TTL auto-expiry + multi-day handling | ✅ verified across 7 boundary cases |
+| Manual location fix when a building can't be resolved | ✅ `PATCH /markers/{id}` + input UI |
+| Building reference coverage | 102 KAIST buildings (OSM-derived + manual aliases) |
+| Regression tests | 44 passing (`pytest tests/ -v`, DB-isolated) |
+| Measured latency (local) | `GET /markers` ~240 ms · search ~223 ms · extract+geocode ~120 ms — well under the 2 s target |
+
+### Screenshots
+
+<!-- Drop the captured PNGs into docs/images/ with these names. -->
+
+| Map with live markers | Marker detail |
+| --- | --- |
+| ![Map view](./docs/images/map-view.png) | ![Marker detail sheet](./docs/images/marker-detail.png) |
+
+| Search | Notice input |
+| --- | --- |
+| ![Search panel](./docs/images/search.png) | ![Input screen](./docs/images/input-screen.png) |
+
+### Known limitations (being worked on this semester)
+
+- **Regex title extraction has a ceiling.** The regex extractor takes the title verbatim from the source; it can't summarize or clean up an irregular one. This needs the Claude extractor (blocked on API billing — see [§7](#7-the-llm-extractor-deferred)).
+- **Pure administrative notices can land on the map.** If an admin notice happens to mention a building (e.g. an inquiry-desk address), the current rule maps it anyway.
+- **Multiple events in the same building collapse to one pin.** No marker clustering/offset yet.
+- **Accuracy is not yet rigorously measured.** The 44 tests are regression checks, not an accuracy score. A labeled evaluation set and scoring harness are being built — see [docs/EVALUATION.md](./docs/EVALUATION.md).
 
 ---
 
-## 6. Project Roadmap & Milestones
+## 5. Architecture
 
-This is a year-long school project course, not a two-week build. The current sprint (Aug 2026, 10 weekdays × 4h) targets a **complete local demo**, not a live deployment — real deployment is planned for after fall-semester midterms. See `docs/PROJECT_LOG.md` for the day-by-day log.
+```text
+Input: pasted text · a link · a scheduled crawl
+        │
+        ▼
+  Crawler                 core/crawler.py
+        │                   crawl_public_boards()  — KAIST public API, no login
+        │                   crawl_portal_seminars() — SSO + Selenium, seminar calendar
+        │                   fetch_notice_text(url)  — single-page fetch for POST /analyze
+        ▼
+  Entity extractor        core/extractor.py  (EXTRACTOR_MODE switch)
+        │                   extractor_regex.py  — regex, in use now
+        │                   extractor_claude.py — Claude structured output, wired, disabled
+        ▼
+  Building Dictionary     maps/kaist/buildings.json + building_aliases.json
+        ▼
+  Geocoder               core/geocoder.py  (entrance-node priority, centroid fallback)
+        ▼
+  TTL marker store       core/db.py + core/ttl_manager.py  (SQLAlchemy; SQLite → Postgres via DATABASE_URL)
+        ▼
+  Backend API            api/main.py  (FastAPI)
+        ▼
+  Frontend               frontend/  (React + Vite + Kakao Maps SDK)
+```
 
-| Phase | Period | Deliverables | Status |
-| --- | --- | --- | --- |
-| **Phase 1: Foundation** | Apr – Aug 2026 | Repo setup, regex extraction pipeline, building dictionary, geocoder, TTL marker store, FastAPI backend | 🟢 Complete (Day 1–5) |
-| **Phase 2: Integration** | Aug 2026 | Frontend (React + Vite + Kakao Maps), marker detail/search UI, E2E test with real KAIST notices, TTL/multi-day validation | 🟢 Complete (Day 6–9) — Day 10 docs/handoff + pre-semester pytest suite/Building Dictionary coverage all done |
-| **Phase 3: Validation** | Sep – Oct 2026 | Live deployment after fall midterms; user feedback on event accuracy & congestion mapping | ⚪ Planned |
-| **Phase 4: Generalization** | Nov – Dec 2026 | Refine NLP for edge cases (incl. Claude API extractor once available); publish generalized engine documentation | ⚪ Planned |
+The `Event` model in `core/schema.py` is the contract between every stage — both extractors return it, the geocoder fills its coordinate fields, the store persists it, the API serializes it. Implementation detail for each stage is in [docs/IMPLEMENTATION.md](./docs/IMPLEMENTATION.md).
+
+### Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Core | Python 3.11+ |
+| Backend | FastAPI + Uvicorn — `GET /markers`, `GET /markers/search`, `POST /analyze`, `PATCH /markers/{id}` |
+| Extraction | Regex (`core/extractor_regex.py`); Claude API (interface-ready, disabled) |
+| Crawling | Requests, BeautifulSoup, Selenium |
+| Storage | SQLAlchemy + SQLite, swappable to PostgreSQL via `DATABASE_URL` |
+| Map | Kakao Maps API |
+| Frontend | React + Vite |
 
 ---
 
-## 7. Getting Started
+## 6. Getting started
 
 ```bash
 git clone https://github.com/recogin/Map-It.git
 cd Map-It
 python -m venv venv
-venv\Scripts\activate          # Windows; use `source venv/bin/activate` on macOS/Linux
+venv\Scripts\activate            # Windows; source venv/bin/activate on macOS/Linux
 pip install -r requirements.txt
-cp .env.example .env           # fill in Kakao keys; leave EXTRACTOR_MODE=regex
+cp .env.example .env             # fill in Kakao keys; leave EXTRACTOR_MODE=regex
 ```
 
-### 7.1 Development Environment
-
-| Item | Version / Spec |
+| Item | Requirement |
 | --- | --- |
 | OS | Windows 10+ / macOS / Linux (Ubuntu 22.04+) |
 | Python | 3.11+ |
-| Node.js | 18+ (frontend build) |
-| Required API Keys | Kakao Map API (JS + REST). Anthropic API is deferred — see `CLAUDE.md`. |
-
-### 7.2 Running it
+| Node.js | 18+ |
+| API keys | Kakao Maps (JS + REST). Anthropic is deferred — see [§7](#7-the-llm-extractor-deferred). |
 
 ```bash
-uvicorn api.main:app --reload        # backend — http://127.0.0.1:8000/docs
-cd frontend && npm install && npm run dev   # frontend — http://localhost:5173
-python -m scripts.ingest_seminars    # seminar prefetch (needs manual SSO 2FA approval)
-python -m scripts.ingest_public_boards  # notices/announcements prefetch (no login needed)
-python -m scripts.debug_db           # inspect markers.db before TTL filtering
+uvicorn api.main:app --reload                # backend — http://127.0.0.1:8000/docs
+cd frontend && npm install && npm run dev    # frontend — http://localhost:5173
+python -m scripts.ingest_public_boards       # notices prefetch (no login)
+python -m scripts.ingest_seminars            # seminar prefetch (manual SSO 2FA)
+python -m scripts.debug_db                   # inspect markers.db before TTL filtering
+pytest tests/ -v                             # 44 regression tests (DB-isolated)
 ```
 
-### 7.3 Project Structure
+A fresh clone starts with an empty marker store — that's expected. Run one of the `ingest_*` scripts (or `POST /analyze`) to populate it.
 
-```text
-Map-It/
-├── core/
-│   ├── crawler.py          # public board API + SSO seminar crawler + single-URL fetch
-│   ├── extractor.py         # EXTRACTOR_MODE switch (regex | claude)
-│   ├── extractor_regex.py   # regex-based entity extraction (in use)
-│   ├── extractor_claude.py  # Claude structured-output extraction (interface-ready, disabled)
-│   ├── regex_utils.py       # date/time/building-code/room regex helpers
-│   ├── geocoder.py          # building_code → GPS (entrance priority, centroid fallback)
-│   ├── db.py                # SQLAlchemy models
-│   ├── ttl_manager.py       # save_event() upsert, get_active_markers() TTL filter
-│   └── schema.py            # Event / EventList Pydantic models
-├── api/
-│   └── main.py               # FastAPI: GET /markers, GET /markers/search, POST /analyze
-├── scripts/
-│   ├── ingest_seminars.py     # SSO login → crawl (optional target-week) → synthesize text → extract → save
-│   ├── ingest_public_boards.py # public board crawl (no login) → extract → save
-│   └── debug_db.py            # raw markers.db inspection (pre-TTL-filter)
-├── maps/kaist/
-│   ├── buildings.json        # generated building reference (OSM Overpass) — don't hand-edit
-│   ├── building_aliases.json # manual alias overrides — the actual source of truth for aliases
-│   └── config.yaml
-├── frontend/                 # React + Vite app (Kakao Maps SDK)
-│   └── src/
-│       ├── components/
-│       │   ├── MapView.jsx          # S3 — map, prefetched markers, empty/error states
-│       │   ├── MarkerDetailSheet.jsx # S5 — marker detail bottom sheet
-│       │   ├── SearchPanel.jsx       # S4 — search bar + results
-│       │   └── InputScreen.jsx       # S1 — text/URL notice input, manual location fix
-│       ├── api.js            # backend client
-│       └── eventFormat.js    # shared date/location/directions-link formatting
-├── archive/legacy/           # pre-Day-1 experiments, superseded by core/ — reference only
-├── docs/PROJECT_LOG.md        # day-by-day history and design decisions
-├── requirements.txt
-└── README.md
-```
+The frontend needs `VITE_KAKAO_JS_KEY` in `frontend/.env`, and in the Kakao Developers console you must (1) issue a JS key, (2) enable the Kakao Map product, and (3) register `http://localhost:5173` as a Web platform origin. Missing any one of these blocks the map from rendering.
+
+Project layout: see [docs/IMPLEMENTATION.md §2](./docs/IMPLEMENTATION.md).
 
 ---
 
-## 8. Developer
+## 7. The LLM extractor (deferred)
+
+`EXTRACTOR_MODE=regex` is fixed for now. A billing/payment setup issue is still blocking the Anthropic API key; it is expected to resolve soon. `core/extractor_claude.py` already implements the same `extract_events(text) -> list[Event]` contract, so the switch is one line in `.env` once the key is available. The regex path is a deliberate stand-in, not the design target — the extraction-accuracy work (§8) assumes the Claude path will do better on titles and on telling a real venue from an incidental address.
+
+---
+
+## 8. Roadmap
+
+Year-long course project. The Aug 2026 sprint delivered a complete local demo; fall semester is field validation and generalization.
+
+| Phase | Period | Deliverables | Status |
+| --- | --- | --- | --- |
+| **1 · Foundation** | Apr – Aug 2026 | Regex pipeline, building dictionary, geocoder, TTL store, FastAPI backend | 🟢 Complete |
+| **2 · Integration** | Aug 2026 | React + Kakao Maps frontend, marker detail/search, E2E validation, pytest suite | 🟢 Complete |
+| **3 · Field validation** | Sep – Oct 2026 | First deployment; real-use validation at two campus events with a qualitative survey; extraction-accuracy measurement + revised targets ([docs/EVALUATION.md](./docs/EVALUATION.md)); Claude extractor once unblocked; pin-overlap handling | 🟡 In progress |
+| **4 · Generalization** | Nov – Dec 2026 | Fixed-vs-dynamic layer model, personalization, second environment experiment, generalized-engine docs | ⚪ Planned |
+
+Detailed plan: [docs/IMPLEMENTATION.md §4](./docs/IMPLEMENTATION.md).
+
+---
+
+## 9. Project info
 
 | | |
 | --- | --- |
-| **Developer** | Inji Jung |
+| **Developer** | Inji Jung ([@recogin](https://github.com/recogin)) |
 | **Affiliation** | KAIST |
-| **GitHub** | [@recogin](https://github.com/recogin) |
 | **Email** | <dlszing13@kaist.ac.kr> |
+| **License** | [MIT](./LICENSE) |
 
----
+Bug reports and adaptation questions welcome via [Issues](../../issues) — include the input used, expected vs. actual behavior, and your environment.
 
-## 9. Bug Reports
-
-If you encounter a bug, please open an [Issue](../../issues) with the following details:
-
-* Input used (URL or raw text)
-* Expected behavior vs. actual behavior
-* Error message or screenshot
-* Environment (OS, Python version)
-
----
-
-## 10. References
-
-* [Kakao Map API Documentation](https://apis.map.kakao.com)
-* [Anthropic Claude API Documentation](https://docs.anthropic.com)
-* [BeautifulSoup Documentation](https://www.crummy.com/software/BeautifulSoup/bs4/doc)
-
----
-
-## 11. Version History
+### Version history
 
 | Version | Date | Notes |
 | --- | --- | --- |
-| v0.1.0 | Aug 2026 | Regex-based pipeline: crawler + extractor + geocoder + TTL store + FastAPI backend (Day 1–5, KAIST) |
-| v0.2.0 | Aug 2026 | React + Kakao Maps frontend, marker detail/search UI, E2E validation with real notices, TTL/multi-day verification (Day 6–9) |
-| v0.2.1 | Aug 2026 | Local demo polish + semester handoff docs (Day 10) + pytest suite/Building Dictionary coverage (pre-semester) |
-| v1.0.0 (planned) | after Fall 2026 midterms | Live deployment |
-
----
-
-## 12. Contributing
-
-Solo project — contributions and feedback welcome via [Issues](../../issues).
-If you're interested in adapting Map-It for a different campus or environment, feel free to open a discussion.
-
----
-
-## 13. License
-
-[MIT License](./LICENSE)
+| v0.1.0 | Aug 2026 | Regex pipeline: crawler + extractor + geocoder + TTL store + FastAPI backend |
+| v0.2.0 | Aug 2026 | React + Kakao Maps frontend, marker detail/search, E2E + TTL/multi-day validation |
+| v0.2.1 | Aug 2026 | Local-demo polish, semester handoff docs, pytest suite, building-dictionary coverage |
+| v0.3.0 (in progress) | Fall 2026 | First deployment, field validation, extraction-accuracy measurement |
