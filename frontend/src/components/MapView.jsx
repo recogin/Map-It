@@ -34,18 +34,45 @@ function loadKakaoSdk(appKey) {
   return kakaoLoadPromise
 }
 
-function renderMarkers(map, kakao, events, onMarkerClick) {
-  return events
-    .filter((e) => e.lat != null && e.lng != null)
-    .map((e) => {
-      const marker = new kakao.maps.Marker({
-        map,
-        position: new kakao.maps.LatLng(e.lat, e.lng),
-        title: e.title,
-      })
-      kakao.maps.event.addListener(marker, 'click', () => onMarkerClick(e))
+// 같은 건물(같은 좌표)에서 여러 행사가 열리면 마커가 겹쳐서 뒤엣것만 보인다.
+// 좌표를 소수점 5자리(~1m)로 묶어서 한 위치의 행사들을 그룹으로 만든다.
+function groupEventsByLocation(events) {
+  const groups = new Map()
+  for (const e of events) {
+    if (e.lat == null || e.lng == null) continue
+    const key = `${e.lat.toFixed(5)},${e.lng.toFixed(5)}`
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(e)
+  }
+  return [...groups.values()]
+}
+
+function renderMarkerGroups(map, kakao, groups, onGroupClick) {
+  return groups.map((group) => {
+    const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
+
+    if (group.length === 1) {
+      const marker = new kakao.maps.Marker({ map, position, title: group[0].title })
+      kakao.maps.event.addListener(marker, 'click', () => onGroupClick(group))
       return marker
+    }
+
+    // 겹친 행사: 마커 대신 개수를 보여주는 뱃지 핀 하나로 묶는다.
+    const el = document.createElement('div')
+    el.className = 'cluster-pin'
+    el.textContent = String(group.length)
+    el.title = `이 위치의 행사 ${group.length}건`
+    el.addEventListener('click', () => onGroupClick(group))
+    return new kakao.maps.CustomOverlay({
+      map,
+      position,
+      content: el,
+      xAnchor: 0.5,
+      yAnchor: 0.5,
+      zIndex: 5,
+      clickable: true,
     })
+  })
 }
 
 export default function MapView({ onAddClick }) {
@@ -55,7 +82,8 @@ export default function MapView({ onAddClick }) {
   const [status, setStatus] = useState('loading') // loading | ready | error | no-key
   const [errorMessage, setErrorMessage] = useState('')
   const [markerCount, setMarkerCount] = useState(0)
-  const [selectedEvent, setSelectedEvent] = useState(null)
+  // 한 번에 하나의 위치를 연다. 그 위치에 행사가 1건이면 배열 길이 1, 겹쳐 있으면 N.
+  const [selectedGroup, setSelectedGroup] = useState(null)
   // 지도 SDK/초기화는 실패하면 지도 자체를 못 그리니 전체 화면을 막아야 하지만
   // (map-overlay, status==='error'), 마커 목록 fetch는 실패해도 지도는 이미
   // 멀쩡히 떠 있는 상태라 지도를 가리지 않고 토스트로만 알리는 게 맞아서
@@ -69,8 +97,9 @@ export default function MapView({ onAddClick }) {
     getMarkers()
       .then((events) => {
         markerInstancesRef.current.forEach((m) => m.setMap(null))
-        markerInstancesRef.current = renderMarkers(map, kakao, events, setSelectedEvent)
-        setMarkerCount(events.length)
+        const groups = groupEventsByLocation(events)
+        markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, setSelectedGroup)
+        setMarkerCount(events.filter((e) => e.lat != null && e.lng != null).length)
       })
       .catch((err) => setMarkersError(err.message))
       .finally(() => setMarkersLoading(false))
@@ -111,7 +140,7 @@ export default function MapView({ onAddClick }) {
   }, [])
 
   function handleSearchSelect(event) {
-    setSelectedEvent(event)
+    setSelectedGroup([event])
     if (mapObjRef.current && event.lat != null && event.lng != null) {
       mapObjRef.current.panTo(new window.kakao.maps.LatLng(event.lat, event.lng))
     }
@@ -175,7 +204,7 @@ export default function MapView({ onAddClick }) {
         + 공지 등록
       </button>
 
-      <MarkerDetailSheet event={selectedEvent} onClose={() => setSelectedEvent(null)} />
+      <MarkerDetailSheet group={selectedGroup} onClose={() => setSelectedGroup(null)} />
     </div>
   )
 }
