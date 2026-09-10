@@ -211,6 +211,11 @@ frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
 
+# Cloudflare Worker (deploy/worker/) — wrangler 로컬 상태·시크릿
+deploy/worker/node_modules/
+deploy/worker/.wrangler/
+deploy/worker/.dev.vars
+
 .claude/
 
 # Map-It — legacy/experimental code kept locally for reference, not on GitHub

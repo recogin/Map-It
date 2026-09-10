@@ -45,6 +45,7 @@ Worker로 이관.
 | `POST /markers/{id}/report` | 사용자 제보 — `{ kind, note? }` |
 | `POST /feedback` | 자유 의견 (운영자에게, 지도에 영향 없음) |
 | `POST /admin/ingest` | 로컬 `push_to_d1.py` 전용 — 마커 배열 업서트. `Authorization: Bearer <secret>` |
+| `GET /admin/reports`, `GET /admin/feedback` | 로컬 `pull_reports.py` 전용 — 현장 제보·의견 조회. Bearer |
 
 `report.kind`:
 

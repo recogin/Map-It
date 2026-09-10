@@ -1,0 +1,24 @@
+# Map-It — Cloudflare Worker (읽기 + 사용자 제보 API)
+# docs/DEPLOYMENT.md
+#
+# 최초 설정:
+#   npm i -g wrangler   (또는 npx wrangler ...)
+#   wrangler d1 create mapit                 # → database_id 를 아래에 채운다
+#   wrangler d1 execute mapit --remote --file=../schema.sql
+#   wrangler secret put INGEST_SECRET        # push_to_d1.py 가 쓸 임의의 긴 문자열
+#   wrangler deploy
+
+name = "mapit-api"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mapit"
+database_id = "PASTE_AFTER_d1_create"
+
+[vars]
+# Pages 배포 도메인. 콤마로 여러 개. 개발 중엔 "*" 로 열어도 됨.
+ALLOWED_ORIGIN = "*"
+# 종료 제보가 몇 건 모이면 마커를 자동 만료시킬지
+ENDED_THRESHOLD = "2"
