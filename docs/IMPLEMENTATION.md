@@ -188,19 +188,16 @@ Anthropic API 키를 아직 쓸 수 없어(결제 문제, 곧 해결 예정) LLM
 ### 4-1. 배포
 
 캠퍼스 이벤트 현장 검증(§4-6)을 하려면 공유 가능한 배포본이 필요합니다.
+첫 대상은 **카포전(2026-09-18~19) 현장 검증** — 상세 아키텍처와 체크리스트는
+[docs/DEPLOYMENT.md](./DEPLOYMENT.md).
 
-1. **배포 플랫폼 결정** — 후보: Render(무료 티어 Postgres 포함, 슬립 있음),
-   Fly.io(무료 티어 관대, CLI 설정), 프론트=Vercel + 백엔드=별도 조합. NFR-08(비용)
-   고려해 무료 티어로 시작.
-2. **SQLite → PostgreSQL 전환** — `requirements.txt`에 `psycopg2-binary` 추가,
-   `DATABASE_URL`을 Postgres 연결 문자열로. `core/db.py` 코드 변경 없음.
-   pytest 스위트를 Postgres 연결로도 돌려서 44개 통과 확인.
-3. **CORS** — `api/main.py`의 `allow_origins`에 프론트 배포 URL 추가.
-4. **Kakao Developers 배포 도메인 등록** — Web 플랫폼에 배포 URL 추가 (안 하면
-   `401 domain mismatched`로 지도가 안 뜸).
-5. **세미나 프리페치 운영** — 2FA 때문에 완전 자동화 불가. 배포 직후엔 사람이
-   주기적으로 직접 실행. 공개 게시판(`ingest_public_boards.py`)은 로그인 불필요라
-   cron으로 바로 자동화.
+- **아키텍처:** 프론트 = Cloudflare Pages / 읽기·제보 API = Cloudflare Worker /
+  DB = D1. 크롤러는 SSO 2FA라 서버에서 못 돌리므로, FastAPI + 정규식 파이프라인은
+  로컬에 두고 수집 후 D1로 push 하는 도구로 씁니다.
+- **카포전 스코프:** 공지 입력(`POST /analyze`) 없이 사전 수집한 부스·경기 장소만
+  깔아두고, 현장 쓰기는 "부스 조기 종료" 제보 하나(`POST /markers/{id}/report`) —
+  TTL 수정용. 나머지는 읽기 전용 지도.
+- **Kakao Developers** Web 플랫폼에 배포 도메인 등록 필수 (안 하면 401 domain mismatched).
 
 ### 4-2. 추출 정확도 측정 체계
 
