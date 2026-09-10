@@ -41,6 +41,7 @@ from dotenv import load_dotenv
 
 from core.crawler import crawl_portal_seminars, login_and_get_driver
 from core.extractor import extract_events
+from core.telemetry import record_extraction
 from core.ttl_manager import save_event
 
 load_dotenv()
@@ -100,11 +101,15 @@ def ingest_seminar_results(results: list[dict]) -> dict:
 
         if not events:
             failed.append(title)
+            record_extraction("ingest_seminars", text, [], error="no events extracted")
             continue
 
+        item_ids = []
         for event in events:
             event.id = save_event(event)
-            saved_ids.append(event.id)
+            item_ids.append(event.id)
+        saved_ids.extend(item_ids)
+        record_extraction("ingest_seminars", text, events, saved_ids=item_ids)
 
     return {"total": len(results), "saved": len(saved_ids), "failed": failed}
 

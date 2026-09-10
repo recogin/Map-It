@@ -19,6 +19,7 @@ subject+본문을 core.extractor.extract_events()에 그대로 태워 파싱 →
 
 from core.crawler import crawl_public_boards
 from core.extractor import extract_events
+from core.telemetry import record_extraction
 from core.ttl_manager import save_event
 
 
@@ -40,11 +41,15 @@ def ingest_board_candidates(candidates: list[dict]) -> dict:
 
         if not events:
             failed.append(subject)
+            record_extraction("ingest_public_boards", text, [], error="no events extracted")
             continue
 
+        item_ids = []
         for event in events:
             event.id = save_event(event)
-            saved_ids.append(event.id)
+            item_ids.append(event.id)
+        saved_ids.extend(item_ids)
+        record_extraction("ingest_public_boards", text, events, saved_ids=item_ids)
 
     return {"total": len(candidates), "saved": len(saved_ids), "failed": failed}
 

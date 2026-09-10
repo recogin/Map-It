@@ -40,8 +40,10 @@ from core.crawler import NoticeFetchError, fetch_notice_text
 from core.extractor import extract_events
 from core.geocoder import geocode_building_code, resolve_building
 from core.schema import Event
+from core.telemetry import configure_logging, record_extraction
 from core.ttl_manager import get_active_markers, save_event, update_marker_location
 
+configure_logging()
 logger = logging.getLogger("mapit.api")
 
 app = FastAPI(
@@ -209,18 +211,22 @@ def analyze(payload: AnalyzeRequest) -> list[Event]:
             # 확인해보게 유도.
             raise HTTPException(status_code=502, detail=str(e)) from e
 
+    src = "analyze_text" if payload.text else "analyze_url"
+
     try:
         events = extract_events(text, source_url=url_str)
     except Exception as e:
         # extractor/geocoder 내부에서 예상 못 한 예외 — 입력 자체는 유효했으니
         # 400계열이 아니라 500으로 분류하고, 원인은 로그에만 남긴다.
         logger.exception("POST /analyze — extract_events 실패")
+        record_extraction(src, text, None, error=f"extract: {e}", meta={"url": url_str})
         raise HTTPException(status_code=500, detail=f"엔티티 추출 중 오류가 발생했습니다: {e}") from e
 
     if not events:
         # date_start는 렌더링 엔진 필수 필드라, 날짜를 못 찾으면 애초에 마커를 못 만든다
         # (extractor_regex.extract_events_regex 참고). 이건 버그가 아니라 "이 텍스트엔
         # 우리가 인식할 수 있는 날짜 정보가 없었다"는 정상적인 처리 결과라 422로 분류.
+        record_extraction(src, text, [], error="no events extracted", meta={"url": url_str})
         raise HTTPException(
             status_code=422,
             detail="텍스트에서 행사 정보를 추출하지 못했습니다 (날짜 필드가 필수인데 찾지 못함).",
@@ -233,6 +239,10 @@ def analyze(payload: AnalyzeRequest) -> list[Event]:
             saved.append(event)
     except Exception as e:
         logger.exception("POST /analyze — save_event 실패")
+        record_extraction(src, text, events, error=f"save: {e}", meta={"url": url_str})
         raise HTTPException(status_code=500, detail=f"마커 저장 중 오류가 발생했습니다: {e}") from e
 
+    record_extraction(
+        src, text, saved, saved_ids=[e.id for e in saved], meta={"url": url_str}
+    )
     return saved

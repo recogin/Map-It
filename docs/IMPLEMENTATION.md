@@ -125,12 +125,14 @@ core/
   db.py               SQLAlchemy 모델 (DATABASE_URL로 SQLite/Postgres)
   ttl_manager.py      save_event() upsert, get_active_markers() TTL 필터
   schema.py           Event / EventList — 전 단계 공통 계약
+  telemetry.py        파이프라인 텔레메트리 — 공지 1건 처리마다 logs/pipeline.jsonl
 api/
   main.py             FastAPI 엔드포인트
 scripts/
   ingest_public_boards.py  공개 게시판 크롤 → 추출 → 저장 (완전 자동화 가능)
   ingest_seminars.py       SSO 로그인 → 크롤 → 합성 텍스트 → 추출 → 저장
   debug_db.py              TTL 필터 전 markers.db 원본 진단
+  telemetry_report.py      logs/pipeline.jsonl 요약 (소스별·실패·지오코딩 미스)
 maps/kaist/
   buildings.json           생성 파일 — 손대지 말 것
   building_aliases.json    수작업 별칭 — 별칭의 소스
@@ -211,6 +213,9 @@ PRD의 정확도 목표(NFR-01~03)에는 데이터셋·채점 방식이 정의�
 - 정규식 기준선 수치를 측정하고, 그 결과를 근거로 NFR 목표치를 확정.
 - 상세 설계는 [docs/EVALUATION.md](./EVALUATION.md). 문서(설계)가 먼저,
   스크립트 구현은 그다음.
+- 파이프라인 텔레메트리(`core/telemetry.py`)가 공지 1건 처리마다
+  `logs/pipeline.jsonl`에 추출 결과·지오코딩 미스·실패를 남기므로, 실사용 중
+  발생하는 실패 케이스가 골드셋 후보로 자동으로 모입니다.
 
 ### 4-3. Claude 추출기 전환 (API 결제 해결 시)
 
@@ -258,6 +263,14 @@ PRD의 정확도 목표(NFR-01~03)에는 데이터셋·채점 방식이 정의�
 시설/안전 담당 부서에서 출입문 번호 데이터를 받을 수 있으면
 `building_aliases.json` 수준의 오버라이드 레이어로 붙일 수 있습니다. 데이터 확보
 가능성부터 확인.
+
+### 4-9. 수집 소스 확대 (탐색)
+
+- **Dooray 채널** — 세미나 캘린더에 없는 공지가 KAIST Dooray 채널로 옵니다.
+  Dooray도 SSO라 직접 크롤은 어렵고, Dooray 메일을 개인 메일함으로 포워딩한 뒤
+  메일함에서 읽어 기존 `extract_events()` 파이프라인에 태우는 방식을 검토합니다.
+  구현 시점은 카포전 현장 검증 이후.
+- **인스타그램**(FR-10) — 기술 리스크가 커 11월 이후.
 
 ---
 

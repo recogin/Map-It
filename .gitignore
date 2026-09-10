@@ -244,3 +244,6 @@ for presentation/
 # 실행할 때마다 내용이 바뀌는 로컬 SQLite 마커 저장소 — 커밋 이력에 남길 필요 없음.
 # init_db()가 없으면 자동으로 새로 만들어주므로 클론 직후엔 빈 DB로 시작하면 됨.
 maps/kaist/markers.db
+
+# 파이프라인 텔레메트리 / 앱 로그 (core/telemetry.py) — 실행마다 쌓이는 런타임 데이터
+logs/
