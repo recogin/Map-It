@@ -111,14 +111,17 @@ CREATE TABLE feedback (
 
 ## 4. 배포 체크리스트
 
-- [ ] Cloudflare 계정 · Pages 프로젝트 · D1 인스턴스 생성 *(사용자)*
-- [ ] D1 스키마 (`deploy/schema.sql` — `markers` + `marker_reports` + `feedback`)
-- [ ] Worker (`deploy/worker/`) — 위 5개 엔드포인트, CORS(Pages 도메인), `INGEST_SECRET`
-- [ ] `scripts/push_to_d1.py` — 로컬 마커 → `POST /admin/ingest`
-- [ ] `scripts/pull_reports.py` — 현장 제보·의견 조회
-- [ ] 프론트 §6-1~6-3, Pages 배포 *(프론트 세션)*
+**Worker + D1 — 라이브 (2026-09-11):** `https://mapit-api.dlszing13.workers.dev`
+계정 `dlszing13@kaist.ac.kr`, D1 `mapit`(APAC, `824dfb86-…`). 6개 엔드포인트
+전부 배포본에서 검증 (ingest·markers·한글 search·report ended 임계 만료·moved·feedback·admin).
+
+- [x] Cloudflare 계정 · D1 `mapit` 생성 · 스키마 적용
+- [x] Worker 배포 · `INGEST_SECRET` 설정 (`.env` 에 `MAPIT_WORKER_URL`/`MAPIT_INGEST_SECRET`)
+- [x] `scripts/push_to_d1.py` / `pull_reports.py` — 검증 완료 (테스트 마커 12개 업로드됨)
+- [ ] 프론트 §6-1~6-3, Pages 배포 → URL 확보
+- [ ] `wrangler.jsonc` `ALLOWED_ORIGIN` 을 Pages 도메인으로 좁히기
 - [ ] **Kakao Developers → Web 플랫폼에 Pages 도메인 등록** (안 하면 401 domain mismatched) *(사용자)*
-- [ ] 카포전 부스·경기 장소 데이터 수집 → D1 push
+- [ ] D1 테스트 마커 비우고 카포전 부스·경기 장소 데이터 수집 → `push_to_d1`
 - [ ] 현장 리허설: 폰에서 열기 · 위치 · 제보 → 배지 · N≥2 만료 확인
 
 ---
