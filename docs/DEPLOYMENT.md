@@ -1,8 +1,13 @@
 # Map-It — 배포 아키텍처
 
-> 첫 실배포 대상: **카포전(KAIST–POSTECH 학생대제전) 2026-09-18~19 현장 검증.**
+> 첫 실배포 대상: **제23회 포스텍-카이스트 학생대제전(POKA 2026) 2026-09-18~19 현장 검증.**
 > 이슈 [#1](https://github.com/recogin/Map-It/issues/1), [#2](https://github.com/recogin/Map-It/issues/2),
 > [#3](https://github.com/recogin/Map-It/issues/3).
+>
+> **개최지는 POSTECH(포항).** Map-It 지오 자산(`maps/kaist/`)은 KAIST 전용이라, 카포전
+> 장소는 **손으로 큐레이션한 마커 세트**(경기장=공식 일정 텍스트, 부스=인스타 약도
+> 기준 추정 좌표)를 D1에 직접 올려서 쓴다. 크롤러·정규식 추출·지오코딩 파이프라인은
+> 이번 배포에서 전혀 타지 않는다. 프론트 구현 스펙: [`FRONTEND_POKA.md`](./FRONTEND_POKA.md).
 
 ---
 
@@ -30,11 +35,12 @@ Worker로 이관.
 
 ## 2. 카포전 스코프 (의도적으로 최소)
 
-부스·경기 장소는 이미 공개돼 있어 **사전에 수집해서 지도에 깔아둔다.** 현장에서
-공지를 새로 입력받을 일은 없다 → `POST /analyze`(붙여넣기)는 이번 배포에서 제외.
+부스·경기 장소는 공식 일정·인스타 약도로 공개돼 있어 **좌표를 수기로 찍어 마커
+세트를 만들고 지도에 깔아둔다** (10~30곳 고정 세트). 현장에서 공지를 새로
+입력받을 일은 없다 → `POST /analyze`(붙여넣기)는 이번 배포에서 제외.
 
 현장에서 필요한 유일한 쓰기: **부스가 재료 소진 등으로 일찍 끝나는 경우를 위한
-사용자 제보 창.**
+사용자 제보 창**, 그리고 **자유 의견 창**(지도 우하단 별도 버튼).
 
 ### 2.1 API (Worker)
 
@@ -49,8 +55,11 @@ Worker로 이관.
 
 `report.kind`:
 
-- `ended` — "여기 벌써 끝났어요". `marker_reports`에 기록 + 마커에 "⚠ 종료 제보 N건"
-  배지. **N ≥ 2면 `expires_at = now`로 자동 만료.**
+- `ended` — "여기 벌써 끝났어요". `marker_reports`에 기록. N < 2면 "⚠ 종료 제보 N건"
+  배지, **N ≥ 2면 마커를 회색 + "종료됨"으로 표시(지도에서 제거하지 않음).**
+  회색 전환은 프론트가 `ended_reports` 카운트로 판단한다 —
+  **Worker는 `expires_at`을 건드리지 않는다** (`postReport`의 자동 만료 블록 제거 대상,
+  [`FRONTEND_POKA.md`](./FRONTEND_POKA.md) §5). 마커는 실제 행사 종료 시각까지 유지.
 - `moved` — "위치가 바뀌었어요". `markers.location_changed = true`(기존 필드) →
   ⚠ 배지. 자동 숨김은 안 함(운영자 확인).
 - `wrong` — "정보가 틀려요". 운영자 검토용 플래그만.
@@ -81,20 +90,26 @@ CREATE TABLE feedback (
 );
 ```
 
-### 2.3 프론트엔드 요약 — 상세는 §6
+### 2.3 프론트엔드 요약
 
-- API BASE를 배포 Worker URL로 교체 (§6-1).
-- 제보 버튼 + "⚠ 종료 제보 N건" 배지, "의견 보내기" 입력.
-- **내 위치 표시 + 가까운 순 정렬** (이슈 #20, §6-3).
+구현 스펙은 **[`FRONTEND_POKA.md`](./FRONTEND_POKA.md)** (단계별 P0~P3, 컴포넌트 규격,
+환경변수, 백엔드 조율). 디자인: Figma `Map-It — 카포전 (POKA 2026)`
+<https://www.figma.com/design/C4leDQBwBYIQ4p9sIvJft3>. 요약:
+
+- API BASE → `VITE_API_BASE`(배포 Worker URL). 응답 형태는 FastAPI와 1:1.
+- 공지 등록(`POST /analyze`) 진입점은 배포판에서 **숨김**(`VITE_ENABLE_INPUT=false`).
+- 상세 시트 제보 버튼 2개 + 배지(⚠ 종료 제보 N건 / ⚠ 장소변경 / 종료됨).
+  N ≥ 2면 마커 회색 + "종료됨"(지도 유지).
+- **의견 보내기 = 지도 우하단 별도 버튼** → Feedback 바텀시트 → `POST /feedback`.
+- 내 위치 + 거리(haversine) + 가까운 순 (이슈 #20). 기본 지도 중심 = **POSTECH**.
 
 ---
 
 ## 3. 수집·배포 플로우
 
 ```text
-[로컬]  ingest_public_boards / ingest_seminars / 카포전 부스 데이터
-          → core 파이프라인 (추출 · 지오코딩 · TTL)
-          → scripts/push_to_d1.py  (D1 HTTP API 또는 Worker /admin/ingest, 시크릿 인증)
+[로컬]  카포전 장소 큐레이션 JSON (경기장·무대·부스 좌표 수기)
+          → scripts/push_to_d1.py  (Worker /admin/ingest, 시크릿 인증)
                                     │
                                     ▼
 [Cloudflare]  D1  ◀── Worker (GET /markers, /search, POST report/feedback)
@@ -103,7 +118,10 @@ CREATE TABLE feedback (
               Pages (프론트) ──▶ 사용자 (폰)
 ```
 
-- 수집은 사람이 로컬에서 실행(현행 그대로). 결과만 D1로 올라감.
+- 카포전엔 KAIST 수집 파이프라인(`ingest_public_boards` / `ingest_seminars` / core
+  추출·지오코딩)을 쓰지 않는다 — 장소는 수기 좌표. 파이프라인은 카포전 후 KAIST
+  상시 운영 때 복귀.
+- 수집(상시 운영 시)은 사람이 로컬에서 실행. 결과만 D1로 올라감.
 - `scripts/pull_reports.py`(신규)로 현장 제보·의견을 로컬에서 조회.
 - 파이프라인 텔레메트리(`logs/pipeline.jsonl`)는 로컬 수집 시점에 그대로 남음.
 
@@ -118,11 +136,12 @@ CREATE TABLE feedback (
 - [x] Cloudflare 계정 · D1 `mapit` 생성 · 스키마 적용
 - [x] Worker 배포 · `INGEST_SECRET` 설정 (`.env` 에 `MAPIT_WORKER_URL`/`MAPIT_INGEST_SECRET`)
 - [x] `scripts/push_to_d1.py` / `pull_reports.py` — 검증 완료 (테스트 마커 12개 업로드됨)
-- [ ] 프론트 §6-1~6-3, Pages 배포 → URL 확보
+- [ ] 프론트 [`FRONTEND_POKA.md`](./FRONTEND_POKA.md) P0, Pages 배포 → **라이브 URL 확보**
+- [ ] `postReport` 자동 만료 블록 제거 (종료 제보 → 회색, [`FRONTEND_POKA.md`](./FRONTEND_POKA.md) §5)
 - [ ] `wrangler.jsonc` `ALLOWED_ORIGIN` 을 Pages 도메인으로 좁히기
 - [ ] **Kakao Developers → Web 플랫폼에 Pages 도메인 등록** (안 하면 401 domain mismatched) *(사용자)*
-- [ ] D1 테스트 마커 비우고 카포전 부스·경기 장소 데이터 수집 → `push_to_d1`
-- [ ] 현장 리허설: 폰에서 열기 · 위치 · 제보 → 배지 · N≥2 만료 확인
+- [ ] D1 테스트 마커 비우고 카포전 장소 큐레이션 JSON(경기장=텍스트, 부스=인스타 약도 추정) → `push_to_d1`
+- [ ] 현장 리허설: 폰에서 열기 · 내 위치 · 제보 → 배지 · N≥2 회색 전환 확인
 
 ---
 
@@ -135,62 +154,41 @@ CREATE TABLE feedback (
 
 ---
 
-## 6. 프론트엔드 작업 목록 (카포전) — 프론트/Figma 세션용
+## 6. 프론트엔드 작업 — `FRONTEND_POKA.md`
 
-> 이 절만 보고 프론트 작업을 진행할 수 있게 정리한다. 현재 프론트 구조는
-> `docs/IMPLEMENTATION.md` §1-7, 코드는 `frontend/src/`.
+프론트 구현 스펙은 **[`docs/FRONTEND_POKA.md`](./FRONTEND_POKA.md)**로 이관했다
+(단계별 P0~P3, 컴포넌트 규격, 환경변수표, 백엔드 조율 항목). 디자인 시스템·화면
+목업은 Figma `Map-It — 카포전 (POKA 2026)`
+<https://www.figma.com/design/C4leDQBwBYIQ4p9sIvJft3> (Foundations / Components / Screens),
+토큰은 `frontend/src/styles/tokens.css`.
 
-### 6-1. API BASE 교체 (필수, 제일 먼저)
+핵심만:
 
-`frontend/src/api.js` 의 `const BASE = '/api'` 를 배포 Worker URL로.
+- **P0 = 1차 배포** — `api.js` BASE를 `VITE_API_BASE`로, 공지 등록 숨김 플래그,
+  `tokens.css` 연결, Pages 배포 → **라이브 URL**. Worker가 이미 라이브
+  (`https://mapit-api.dlszing13.workers.dev`)라 바로 붙일 수 있다.
+- **P1** 제보 버튼 2개 + `reportMarker` + `localStorage` 중복방지 / 배지(⚠ 종료 제보 N건 ·
+  ⚠ 장소변경 · 종료됨) / 의견 시트 + `sendFeedback`.
+- **P2** `geo.js`(haversine) / 내 위치 버튼 + 파란 점 / 지도 컨트롤 버튼 클러스터
+  (내 위치 · 의견 · [숨김]공지) / 거리 표시 + "가까운 순" 토글.
+- **P3** 마커를 전부 CustomOverlay 핀으로 통일 (활성 초록 / 종료 회색+"종료됨" /
+  선택 / 겹침) · 카포전 라벨 칩 · 반응형 · 빈 상태·토스트 폴리싱.
 
-- 로컬 개발: `import.meta.env.VITE_API_BASE ?? '/api'` (Vite proxy 유지)
-- 배포: Pages 환경변수 `VITE_API_BASE = https://<worker>.workers.dev`
-- 응답 형태는 기존 FastAPI와 동일하게 맞춘다 (`GET /markers` → `Event[]` 배열,
-  필드명 그대로). 프론트 코드 변경 최소화가 목표.
-
-### 6-2. 사용자 제보 UI (이슈 #19)
-
-`MarkerDetailSheet.jsx` 상세 뷰 하단에:
-
-- 버튼 2개 — **"여기 벌써 끝났어요"**(`kind: "ended"`), **"위치가 바뀌었어요"**(`kind: "moved"`)
-  → `POST {BASE}/markers/{id}/report` `{ kind }`
-- 제출 후: "제보 완료" 토스트, 버튼 비활성(로컬 `localStorage`로 중복 방지)
-- 마커에 `ended_reports >= 1` 이면 상세·목록에 **"⚠ 종료 제보 N건"** 배지
-  (`GET /markers` 응답에 `ended_reports` 카운트 포함됨)
-- `location_changed = true` 는 기존 "⚠ 장소변경" 배지 재활용
-
-푸터 또는 별도 화면에 **"의견 보내기"** — textarea + 전송 → `POST {BASE}/feedback` `{ message }`.
-
-### 6-3. 내 위치 + 가까운 순 (이슈 #20)
-
-- **"내 위치" 버튼** (지도 우하단, `+ 공지 등록` FAB 근처 또는 대체):
-  `navigator.geolocation.getCurrentPosition()` → Kakao `Map.setCenter` + 파란 점 마커
-  (커스텀 오버레이, 맥동 애니메이션 선택). one-shot, "새로고침" 재요청.
-- **거리 표시**: 내 위치가 있으면 마커 상세·검색 결과에 `haversine` 거리
-  (예: `240m`, `1.2km`).
-- **"가까운 순" 정렬**: 검색 패널 / 목록에 토글. 내 위치 없으면 비활성.
-- **권한 거부·미지원**: 버튼은 그대로, 누르면 "위치 권한이 필요해요" 토스트.
-  지도는 KAIST 중심 기본값 유지.
-- HTTPS 필요 → Cloudflare Pages 기본 충족. 로컬 `localhost`도 허용됨.
-
-### 6-4. 카포전 톤 (선택, 여유 시)
-
-- 지도 첫 화면에 "카포전 2026 · 9/18–19" 정도의 라벨.
-- 카테고리 색상은 아직 스키마에 없음 → 이번엔 단색 마커 유지. (고정/변동 분류 이후)
+마커 카테고리 색상은 아직 스키마에 없음 → 이번엔 활성/종료/겹침 3상태만, 단색.
 
 ---
 
 ## 7. 일정 (발표 전 사이트 완성 목표)
 
 3주차 발표 = 9/16(수) 추정, 카포전 = 9/18–19. **9/16까지 배포본이 살아 있어야 한다.**
+프론트 P0~P3는 [`FRONTEND_POKA.md`](./FRONTEND_POKA.md) 참조.
 
-| 날 | 백엔드·인프라 (이 세션) | 프론트 (별도 세션) |
-| --- | --- | --- |
-| 9/11 목 | ✅ 텔레메트리 · 이슈 · 배포 결정 문서 | — |
-| 9/12 금 | D1 스키마 · Worker 읽기 엔드포인트 · `push_to_d1.py` · Pages 스켈레톤 배포 | §6-1 API BASE 교체, 배포본에 붙여 확인 |
-| 9/13 토 | 제보/피드백 엔드포인트 + 집계 · `pull_reports.py` · Kakao 도메인 등록 | §6-2 제보 UI + 배지 |
-| 9/14 일 | 카포전 부스·경기 장소 데이터 수집 → D1 push | §6-3 내 위치 + 가까운 순 |
-| 9/15 월 | 통합 테스트 · geolocation·제보 E2E · 예비 | 폴리싱 · 반응형 확인 |
-| 9/16 화 | 현장 리허설 · 3주차 덱 데이터 갱신 | 리허설 |
-| 9/18–19 | **카포전 현장 검증 + 정성 설문** | |
+| 날 | 백엔드·인프라 | 프론트 (별도 세션) | 디자인 |
+| --- | --- | --- | --- |
+| 9/11 목 | ✅ Worker+D1 라이브 · 텔레메트리 · 이슈 | ✅ 빌드 스펙·토큰 이관 | ✅ 디자인 시스템 · 컴포넌트 · 화면 목업 |
+| 9/12 금 | `postReport` 자동만료 제거 · 장소 JSON 스키마 | **P0 — api.js BASE · 숨김 플래그 · Pages 배포 → 라이브 URL** | 화면 폴리싱 |
+| 9/13 토 | 카포전 장소 좌표 큐레이션(경기장·무대) | P1 — 제보 UI + 배지 + 의견 시트 | 폴리싱 마감 |
+| 9/14 일 | 부스 좌표(인스타 약도) → D1 push · 테스트 마커 제거 | P2 — 내 위치 + 거리 + 가까운 순 | — |
+| 9/15 월 | 통합 테스트 · geolocation·제보 E2E · Kakao 도메인 | P3 — 마커 회색 처리 · 반응형 · 폴리싱 | — |
+| 9/16 화 | 현장 리허설 · 3주차 덱 데이터 갱신 | 리허설 | 3주차 덱 |
+| 9/18–19 | **카포전(POSTECH·포항) 현장 검증 + 정성 설문** | | |
