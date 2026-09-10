@@ -1,0 +1,15 @@
+{
+  "name": "mapit-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "schema:local": "wrangler d1 execute mapit --local --file=../schema.sql",
+    "schema:remote": "wrangler d1 execute mapit --remote --file=../schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "4.131.0"
+  }
+}

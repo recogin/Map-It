@@ -1,0 +1,31 @@
+{
+  // Map-It — Cloudflare Worker (읽기 + 사용자 제보 API). docs/DEPLOYMENT.md
+  //
+  // 최초 설정:
+  //   npx wrangler login
+  //   npx wrangler d1 create mapit         → 출력된 database_id 를 아래 d1_databases.database_id 에 붙여넣기
+  //   npm run schema:remote                → D1 에 스키마 적용
+  //   printf '<임의의 긴 문자열>' | npx wrangler secret put INGEST_SECRET
+  //   npx wrangler deploy
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mapit-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "observability": { "enabled": true },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mapit",
+      "database_id": "PASTE_AFTER_d1_create"
+    }
+  ],
+
+  "vars": {
+    // Pages 배포 도메인. 콤마로 여러 개. 안정화 전까진 "*" 로 열어둬도 됨.
+    "ALLOWED_ORIGIN": "*",
+    // 종료 제보가 몇 건 모이면 마커를 자동 만료시킬지
+    "ENDED_THRESHOLD": "2"
+  }
+  // INGEST_SECRET 은 secret 으로 (wrangler secret put), vars 에 두지 말 것
+}

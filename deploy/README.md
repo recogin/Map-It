@@ -4,9 +4,10 @@
 
 ```
 deploy/
-  schema.sql        D1 스키마 (markers · marker_reports · feedback)
-  worker/           Cloudflare Worker — 읽기 API + 사용자 제보
-    wrangler.toml
+  schema.sql            D1 스키마 (markers · marker_reports · feedback)
+  worker/               Cloudflare Worker — 읽기 API + 사용자 제보
+    wrangler.jsonc      설정 (compat date, D1 바인딩, vars)
+    package.json        wrangler 4.131.0 고정 + npm 스크립트
     src/index.js
 ```
 
@@ -16,15 +17,34 @@ deploy/
 
 ```bash
 cd deploy/worker
-npx wrangler login
-npx wrangler d1 create mapit                     # 출력된 database_id 를 wrangler.toml 에 붙여넣기
-npx wrangler d1 execute mapit --remote --file=../schema.sql
-npx wrangler secret put INGEST_SECRET            # 임의의 긴 문자열 — .env 의 MAPIT_INGEST_SECRET 과 동일하게
-npx wrangler deploy                              # → https://mapit-api.<계정>.workers.dev
+npm install                                   # esbuild·workerd 네이티브 바이너리 받음
+npx wrangler login                            # 브라우저 OAuth — 사람이 한 번
+
+npx wrangler d1 create mapit                  # → 출력된 database_id 를 wrangler.jsonc 의
+                                              #   d1_databases[0].database_id 에 붙여넣기
+npm run schema:remote                         # D1 에 스키마 적용
+
+python - <<'PY'                               # 임의의 긴 시크릿 생성 (레포 루트 .env 에도 같은 값)
+import secrets; print(secrets.token_urlsafe(32))
+PY
+printf '<위에서 나온 값>' | npx wrangler secret put INGEST_SECRET
+
+npx wrangler deploy                           # → https://mapit-api.<계정>.workers.dev
 ```
 
-배포 URL을 레포 루트 `.env` 의 `MAPIT_WORKER_URL` 에 넣는다.
-`wrangler.toml` 의 `ALLOWED_ORIGIN` 을 Pages 도메인으로 좁힌다(배포 안정화 후).
+배포 URL을 레포 루트 `.env` 의 `MAPIT_WORKER_URL`, 방금 시크릿을 `MAPIT_INGEST_SECRET` 에 넣는다.
+안정화되면 `wrangler.jsonc` 의 `ALLOWED_ORIGIN` 을 Pages 도메인으로 좁힌다.
+
+> **compat date 주의:** `wrangler.jsonc` 의 `compatibility_date` 는 설치된 wrangler
+> 버전이 아는 날짜여야 한다(미래 날짜면 `unsupported` 에러). wrangler 업그레이드 시
+> 같이 올린다.
+
+## 로그인 없이 프로토타입 배포 (급할 때)
+
+```bash
+npx wrangler deploy --temporary   # 임시 계정 + workers.dev URL + 60분 내 claim URL
+```
+출력된 claim URL을 열어 자기 Cloudflare 계정으로 가져온다.
 
 ## 마커 올리기 / 제보 내려받기 (레포 루트에서)
 
@@ -34,10 +54,14 @@ python -m scripts.push_to_d1 --all    # 전부
 python -m scripts.pull_reports        # 현장 제보·의견 조회
 ```
 
-## 로컬에서 Worker 돌려보기
+## 로컬에서 돌려보기 (인증 불필요)
 
 ```bash
 cd deploy/worker
-echo 'INGEST_SECRET = "dev-secret"' > .dev.vars   # gitignore 됨
-npx wrangler dev --local                          # http://localhost:8787
+printf 'INGEST_SECRET = "dev-secret"\n' > .dev.vars   # gitignore 됨
+npm run schema:local                                  # 로컬 D1 에 스키마
+npm run dev                                            # http://127.0.0.1:8787
 ```
+
+로컬 검증 완료: ingest(인증)·GET /markers(+ended_reports)·search(한글 부분일치)·
+report(ended 2건 → 자동 만료)·feedback·admin/reports 전부 통과 (2026-09-11).
