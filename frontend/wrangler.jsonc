@@ -1,0 +1,12 @@
+{
+  // Map-It 프론트엔드 — Cloudflare 정적 자산 배포 (구 Pages).
+  // build: VITE_API_BASE / VITE_KAKAO_JS_KEY / VITE_ENABLE_INPUT 를 env 로 주고 `npm run build`,
+  // deploy: `npx wrangler deploy` (frontend/ 에서). SPA fallback 켜짐.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mapit",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

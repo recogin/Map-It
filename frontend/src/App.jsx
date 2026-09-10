@@ -5,6 +5,11 @@ import InputScreen from './components/InputScreen'
 
 // 첫 화면은 S3(지도) — 프리페치된 마커가 이미 깔린 상태로 시작한다.
 // S1(입력)은 지도 위 "+ 공지 등록" 버튼으로 들어가는 보조 화면.
+//
+// 카포전 배포판에는 POST /analyze 가 없어서(Worker 미구현) 입력 화면을 숨긴다.
+// 로컬 개발에서 쓰려면 frontend/.env 에 VITE_ENABLE_INPUT=true.
+const ENABLE_INPUT = import.meta.env.VITE_ENABLE_INPUT === 'true'
+
 function App() {
   const [screen, setScreen] = useState('map') // 'map' | 'input'
   // 새 마커가 저장된 뒤 지도로 돌아오면 MapView를 강제로 다시 마운트해서
@@ -25,7 +30,7 @@ function App() {
 
       <main className="app-main">
         {screen === 'map' ? (
-          <MapView key={mapKey} onAddClick={() => setScreen('input')} />
+          <MapView key={mapKey} onAddClick={ENABLE_INPUT ? () => setScreen('input') : undefined} />
         ) : (
           <InputScreen onBack={() => setScreen('map')} onAnalyzed={handleAnalyzed} />
         )}

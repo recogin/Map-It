@@ -22,10 +22,9 @@
   ],
 
   "vars": {
-    // Pages 배포 도메인. 콤마로 여러 개. 안정화 전까진 "*" 로 열어둬도 됨.
-    "ALLOWED_ORIGIN": "*",
-    // 종료 제보가 몇 건 모이면 마커를 자동 만료시킬지
-    "ENDED_THRESHOLD": "2"
+    // 프론트 배포 도메인. 로컬 개발(localhost:5173)도 같이.
+    "ALLOWED_ORIGIN": "https://mapit.dlszing13.workers.dev,http://localhost:5173"
+    // 종료 처리 임계값은 프론트(VITE_ENDED_THRESHOLD)에서 판단 — Worker는 카운트만 내려줌
   }
   // INGEST_SECRET 은 secret 으로 (wrangler secret put), vars 에 두지 말 것
 }

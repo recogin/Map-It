@@ -144,21 +144,16 @@ async function postReport(request, env, cors, markerId) {
     .prepare(`INSERT OR IGNORE INTO marker_reports (marker_id, kind, note, client_hash, created_at) VALUES (?1,?2,?3,?4,?5)`)
     .bind(markerId, kind, note, ch, now).run();
 
-  let expired = false;
   if (kind === "moved") {
     await env.DB.prepare(`UPDATE markers SET location_changed = 1, updated_at = ?2 WHERE id = ?1`).bind(markerId, now).run();
   }
   const endedCount = (await env.DB
     .prepare(`SELECT COUNT(*) AS n FROM marker_reports WHERE marker_id = ?1 AND kind = 'ended'`)
     .bind(markerId).first()).n;
-  if (kind === "ended") {
-    const threshold = Number(env.ENDED_THRESHOLD || "2");
-    if (endedCount >= threshold && marker.expires_at > now) {
-      await env.DB.prepare(`UPDATE markers SET expires_at = ?2, updated_at = ?2 WHERE id = ?1`).bind(markerId, now).run();
-      expired = true;
-    }
-  }
-  return json({ ok: true, ended_reports: endedCount, expired }, 200, cors);
+  // 종료 제보로 마커를 지도에서 없애지 않는다 — 프론트가 ended_reports 카운트로
+  // 회색("종료됨") 처리하고, 마커는 실제 TTL(행사 종료 시각)까지 유지한다
+  // (FRONTEND_POKA.md §5). expired 는 하위 호환용으로 항상 false.
+  return json({ ok: true, ended_reports: endedCount, expired: false }, 200, cors);
 }
 
 async function postFeedback(request, env, cors) {

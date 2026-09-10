@@ -1,10 +1,11 @@
 // frontend/src/api.js
-// Map-It 백엔드(api/main.py) 호출 클라이언트.
-// vite.config.js의 프록시로 /api → http://localhost:8000 이 연결되어 있어서
-// CORS 설정 없이 개발 가능. (백엔드 자체에도 localhost:5173 CORS 허용은 이미 돼있음
-// — 프록시를 안 거치고 직접 fetch해도 동작함.)
+// Map-It 백엔드 호출 클라이언트.
+// 로컬: VITE_API_BASE 없으면 '/api' → vite.config.js 프록시(→ FastAPI).
+// 배포(Pages): VITE_API_BASE = 배포된 Cloudflare Worker URL
+//   (deploy/worker/src/index.js — GET /markers, /search, POST report/feedback).
+//   응답 형태는 FastAPI와 1:1 (id, ended_reports 포함).
 
-const BASE = '/api'
+const BASE = import.meta.env.VITE_API_BASE ?? '/api'
 
 async function handle(res) {
   if (!res.ok) {

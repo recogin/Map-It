@@ -1,0 +1,101 @@
+/* Map-It — 카포전(POKA 2026) 디자인 토큰
+ * Figma "Map-It — 카포전 (POKA 2026)" 파일의 변수와 1:1.
+ *   https://www.figma.com/design/C4leDQBwBYIQ4p9sIvJft3
+ * 라이트 전용. 폰트는 Noto Sans KR 확정.
+ * main.jsx 에서 App.css 보다 먼저 import 할 것.
+ */
+
+:root {
+  /* ---- Primitives (직접 쓰지 말 것 — 시맨틱 토큰 경유) ---- */
+  --white: #ffffff;
+  --ink-900: #121417;
+  --ink-700: #373d47;
+  --ink-500: #676c73;
+  --green-700: #0b6b3a;
+  --green-600: #0e8a4c;
+  --green-100: #edf8f1;
+  --line-200: #d9d8d4;
+  --gray-600: #6b7178;
+  --gray-500: #9aa0a6;
+  --gray-100: #f1f2f3;
+  --amber-600: #b45309;
+  --amber-100: #fef3c7;
+  --red-600: #d14343;
+  --blue-600: #2563eb;
+  --blue-100: #dbeafe;
+
+  /* ---- Color (시맨틱) ---- */
+  --color-bg-canvas: var(--white);
+  --color-bg-surface: var(--white);
+  --color-bg-sunken: var(--gray-100);
+  --color-bg-mint: var(--green-100);
+  --color-bg-scrim: rgba(18, 20, 23, 0.45); /* ink-900 @ 45% — 바텀시트 뒤 딤 */
+
+  --color-text-primary: var(--ink-900);
+  --color-text-body: var(--ink-700);
+  --color-text-muted: var(--ink-500);
+  --color-text-on-accent: var(--white);
+
+  --color-border-default: var(--line-200);
+  --color-border-strong: var(--gray-500);
+
+  --color-accent: var(--green-600);
+  --color-accent-pressed: var(--green-700);
+
+  --color-marker-active: var(--green-600);
+  --color-marker-active-ring: var(--white);
+  --color-marker-ended: var(--gray-500);
+  --color-marker-ended-text: var(--gray-600);
+  --color-marker-cluster: var(--ink-900);
+
+  --color-status-warn-text: var(--amber-600);
+  --color-status-warn-bg: var(--amber-100);
+  --color-status-danger: var(--red-600);
+
+  --color-mylocation-dot: var(--blue-600);
+  --color-mylocation-halo: var(--blue-100);
+
+  /* ---- Spacing (4pt) ---- */
+  --spacing-2xs: 2px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-2xl: 24px;
+  --spacing-3xl: 32px;
+  --spacing-4xl: 40px;
+
+  /* ---- Radius ---- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Typography ---- */
+  --font-family-base: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  --font-size-display: 24px;
+  --font-size-title: 19px;
+  --font-size-heading: 17px;
+  --font-size-body: 15px;
+  --font-size-body-sm: 14px;
+  --font-size-caption: 13px;
+  --font-size-micro: 12px;
+
+  /* ---- Elevation ---- */
+  --shadow-card: 0 1px 3px rgba(18, 20, 23, 0.08), 0 6px 16px rgba(18, 20, 23, 0.06);
+  --shadow-sheet: 0 -2px 24px rgba(18, 20, 23, 0.14), 0 -8px 40px rgba(18, 20, 23, 0.08);
+  --shadow-fab: 0 2px 8px rgba(18, 20, 23, 0.16), 0 8px 24px rgba(18, 20, 23, 0.14);
+  --shadow-marker: 0 1px 2px rgba(18, 20, 23, 0.35), 0 2px 6px rgba(18, 20, 23, 0.18);
+}
+
+/* ---- 텍스트 스타일 유틸 (Figma 텍스트 스타일과 1:1) ---- */
+.t-display  { font: 700 var(--font-size-display)/1.32 var(--font-family-base); letter-spacing: -0.01em; }
+.t-title    { font: 700 var(--font-size-title)/1.40 var(--font-family-base); letter-spacing: -0.005em; }
+.t-heading  { font: 700 var(--font-size-heading)/1.44 var(--font-family-base); letter-spacing: -0.003em; }
+.t-body     { font: 400 var(--font-size-body)/1.62 var(--font-family-base); }
+.t-body-med { font: 500 var(--font-size-body)/1.50 var(--font-family-base); }
+.t-body-sm  { font: 400 var(--font-size-body-sm)/1.52 var(--font-family-base); }
+.t-button   { font: 500 var(--font-size-body)/1.20 var(--font-family-base); }
+.t-caption  { font: 500 var(--font-size-caption)/1.38 var(--font-family-base); }
+.t-badge    { font: 700 var(--font-size-micro)/1.28 var(--font-family-base); letter-spacing: 0.005em; }

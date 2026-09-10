@@ -200,9 +200,11 @@ export default function MapView({ onAddClick }) {
         </div>
       )}
 
-      <button className="map-fab" type="button" onClick={onAddClick}>
-        + 공지 등록
-      </button>
+      {onAddClick && (
+        <button className="map-fab" type="button" onClick={onAddClick}>
+          + 공지 등록
+        </button>
+      )}
 
       <MarkerDetailSheet group={selectedGroup} onClose={() => setSelectedGroup(null)} />
     </div>
