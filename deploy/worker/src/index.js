@@ -1,14 +1,20 @@
 /**
  * Map-It — Cloudflare Worker
- * 읽기 API + 카포전 현장 사용자 제보. Python/정규식 추출기는 로컬에 있고,
+ * 읽기 API + 카포전 현장 사용자 제보 + 관리 도구. Python/정규식 추출기는 로컬에 있고,
  * 여기는 D1에서 읽고 소량의 제보를 쓰기만 한다. docs/DEPLOYMENT.md
  *
- *   GET  /                       health
- *   GET  /markers                활성 마커 (+ ended_reports 카운트)
- *   GET  /markers/search?q=      부분 일치 검색
- *   POST /markers/:id/report     { kind: ended|moved|wrong, note? }
- *   POST /feedback               { message }
- *   POST /admin/ingest           Bearer INGEST_SECRET — 로컬 push_to_d1.py 전용
+ *   GET    /                          health
+ *   GET    /markers                   활성 마커 (+ ended_reports 카운트)
+ *   GET    /markers/search?q=         부분 일치 검색
+ *   POST   /markers/:id/report        { kind: ended|moved|wrong, note? }
+ *   POST   /feedback                  { message }
+ *   POST   /admin/ingest              Bearer INGEST_SECRET — 로컬 push_to_d1.py / push_kapo_venues.py 전용
+ *   GET    /admin/reports             Bearer — 현장 제보 조회 (pull_reports.py, /admin 페이지)
+ *   GET    /admin/feedback            Bearer — 의견 조회
+ *   POST   /admin/markers/:id/resolve Bearer — 그 마커의 제보 전부 삭제 + location_changed 해제
+ *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제
+ *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
+ *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
 const MARKER_COLS = [
@@ -29,6 +35,9 @@ export default {
     try {
       if (request.method === "GET" && pathname === "/") {
         return json({ status: "ok", service: "map-it-worker" }, 200, cors);
+      }
+      if (request.method === "GET" && pathname === "/admin") {
+        return new Response(ADMIN_HTML, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
       }
       if (request.method === "GET" && pathname === "/markers") {
         return await listMarkers(env, cors, null);
@@ -51,6 +60,18 @@ export default {
       if (request.method === "GET" && (pathname === "/admin/reports" || pathname === "/admin/feedback")) {
         return await adminRead(request, env, cors, pathname === "/admin/reports" ? "reports" : "feedback");
       }
+      const resolveMatch = pathname.match(/^\/admin\/markers\/(\d+)\/resolve$/);
+      if (request.method === "POST" && resolveMatch) {
+        return await adminResolveMarker(request, env, cors, Number(resolveMatch[1]));
+      }
+      const reportIdMatch = pathname.match(/^\/admin\/reports\/(\d+)$/);
+      if (request.method === "DELETE" && reportIdMatch) {
+        return await adminDeleteRow(request, env, cors, "marker_reports", Number(reportIdMatch[1]));
+      }
+      const feedbackIdMatch = pathname.match(/^\/admin\/feedback\/(\d+)$/);
+      if (request.method === "DELETE" && feedbackIdMatch) {
+        return await adminDeleteRow(request, env, cors, "feedback", Number(feedbackIdMatch[1]));
+      }
       return json({ detail: "not found" }, 404, cors);
     } catch (err) {
       return json({ detail: `서버 오류: ${err.message}` }, 500, cors);
@@ -66,7 +87,7 @@ function corsHeaders(request, env) {
   const allow = allowed.includes("*") ? "*" : (allowed.includes(origin) ? origin : allowed[0] || "*");
   return {
     "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin",
   };
@@ -77,6 +98,11 @@ function json(data, status, cors) {
     status,
     headers: { "Content-Type": "application/json; charset=utf-8", ...cors },
   });
+}
+
+function isAdmin(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  return Boolean(env.INGEST_SECRET) && auth === `Bearer ${env.INGEST_SECRET}`;
 }
 
 async function clientHash(request) {
@@ -168,10 +194,7 @@ async function postFeedback(request, env, cors) {
 }
 
 async function adminIngest(request, env, cors) {
-  const auth = request.headers.get("Authorization") || "";
-  if (!env.INGEST_SECRET || auth !== `Bearer ${env.INGEST_SECRET}`) {
-    return json({ detail: "unauthorized" }, 401, cors);
-  }
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
   const body = await request.json().catch(() => ({}));
   const markers = Array.isArray(body.markers) ? body.markers : [];
   if (!markers.length) return json({ detail: "markers 배열이 비어 있습니다." }, 400, cors);
@@ -197,13 +220,196 @@ async function adminIngest(request, env, cors) {
 }
 
 async function adminRead(request, env, cors, what) {
-  const auth = request.headers.get("Authorization") || "";
-  if (!env.INGEST_SECRET || auth !== `Bearer ${env.INGEST_SECRET}`) {
-    return json({ detail: "unauthorized" }, 401, cors);
-  }
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
   const sql = what === "reports"
     ? `SELECT r.*, m.title FROM marker_reports r LEFT JOIN markers m ON m.id = r.marker_id ORDER BY r.created_at DESC LIMIT 500`
     : `SELECT * FROM feedback ORDER BY created_at DESC LIMIT 500`;
   const { results } = await env.DB.prepare(sql).all();
   return json(results || [], 200, cors);
 }
+
+// 마커 하나에 쌓인 제보를 전부 정리 — 관리 페이지 "초기화" 버튼(§ 관리 도구).
+// 잘못 누른 테스트 제보, 처리 끝난 실제 제보를 지울 때 사용. marker_reports 삭제 +
+// location_changed 해제까지 한 번에 — ended_reports/⚠장소변경 배지가 다시 깨끗해진다.
+async function adminResolveMarker(request, env, cors, markerId) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const marker = await env.DB.prepare(`SELECT id FROM markers WHERE id = ?1`).bind(markerId).first();
+  if (!marker) return json({ detail: `id=${markerId} 마커 없음` }, 404, cors);
+
+  const now = new Date().toISOString();
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE markers SET location_changed = 0, updated_at = ?2 WHERE id = ?1`).bind(markerId, now),
+    env.DB.prepare(`DELETE FROM marker_reports WHERE marker_id = ?1`).bind(markerId),
+  ]);
+  return json({ ok: true }, 200, cors);
+}
+
+// 제보/의견 1건만 지울 때(예: ended는 남기고 moved만 취소, 의견 처리완료).
+async function adminDeleteRow(request, env, cors, table, id) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?1`).bind(id).run();
+  return json({ ok: true }, 200, cors);
+}
+
+/* ---------- 관리 페이지 (GET /admin) ---------- */
+// 페이지 자체는 인증 없이 뜬다(로그인 폼 같은 셸) — 데이터 호출마다 Bearer 시크릿을
+// 브라우저 localStorage에서 읽어 보낸다. 같은 Worker 오리진이라 CORS 문제 없음.
+const ADMIN_HTML = `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Map-It 관리</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Noto Sans KR", sans-serif; background:#F1F2F3; color:#121417; }
+  header { padding:16px 20px; background:#fff; border-bottom:1px solid #D9D8D4; position:sticky; top:0; }
+  header h1 { font-size:16px; margin:0 0 4px; }
+  header p { font-size:12px; color:#676C73; margin:0; }
+  main { padding:16px; max-width:640px; margin:0 auto; }
+  .auth-box { background:#fff; border-radius:12px; padding:12px; margin-bottom:16px; display:flex; gap:8px; box-shadow:0 1px 3px rgba(18,20,23,.08); }
+  .auth-box input { flex:1; min-width:0; padding:10px 12px; border:1px solid #D9D8D4; border-radius:8px; font-size:14px; }
+  button { font-family:inherit; font-size:13px; font-weight:600; padding:8px 14px; border:none; border-radius:8px; background:#0E8A4C; color:#fff; cursor:pointer; }
+  button:hover { opacity:.9; }
+  section { margin-bottom:24px; }
+  section h2 { font-size:14px; color:#373D47; margin:0 0 8px; }
+  .card { background:#fff; border-radius:12px; padding:14px 16px; margin-bottom:10px; box-shadow:0 1px 3px rgba(18,20,23,.08); }
+  .card-row { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .card-title { font-size:14px; font-weight:700; word-break:break-word; }
+  .card-meta { font-size:12px; color:#676C73; margin-top:4px; }
+  .badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#FEF3C7; color:#B45309; margin-right:6px; }
+  .badge--moved { background:#F1F2F3; color:#6B7178; }
+  .empty { font-size:13px; color:#676C73; text-align:center; padding:24px; }
+  .status { font-size:12px; color:#676C73; font-weight:400; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Map-It 관리</h1>
+  <p>카포전 현장 제보 · 의견 처리 — 개발자용, docs/DEPLOYMENT.md</p>
+</header>
+<main>
+  <div class="auth-box">
+    <input id="secret" type="password" placeholder="관리자 시크릿(INGEST_SECRET)" />
+    <button id="loadBtn">불러오기</button>
+  </div>
+  <section>
+    <h2>제보 <span id="reportCount" class="status"></span></h2>
+    <div id="reports"><p class="empty">시크릿을 입력하고 "불러오기"를 눌러주세요.</p></div>
+  </section>
+  <section>
+    <h2>의견 <span id="feedbackCount" class="status"></span></h2>
+    <div id="feedback"></div>
+  </section>
+</main>
+<script>
+  const LS_KEY = "mapit_admin_secret";
+
+  function authHeaders() {
+    return { Authorization: "Bearer " + (localStorage.getItem(LS_KEY) || "") };
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "";
+    return new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function groupByMarker(reports) {
+    const m = new Map();
+    reports.forEach(function (r) {
+      if (!m.has(r.marker_id)) m.set(r.marker_id, []);
+      m.get(r.marker_id).push(r);
+    });
+    return m;
+  }
+
+  async function loadAll() {
+    const secret = document.getElementById("secret").value.trim();
+    if (secret) localStorage.setItem(LS_KEY, secret);
+
+    const [reportsRes, feedbackRes] = await Promise.all([
+      fetch("/admin/reports", { headers: authHeaders() }),
+      fetch("/admin/feedback", { headers: authHeaders() }),
+    ]);
+    if (reportsRes.status === 401 || feedbackRes.status === 401) {
+      alert("시크릿이 틀렸거나 없어요.");
+      return;
+    }
+    renderReports(await reportsRes.json());
+    renderFeedback(await feedbackRes.json());
+  }
+
+  function renderReports(reports) {
+    const el = document.getElementById("reports");
+    document.getElementById("reportCount").textContent = reports.length ? "(" + reports.length + "건)" : "";
+    if (!reports.length) { el.innerHTML = '<p class="empty">제보 없음</p>'; return; }
+    const groups = groupByMarker(reports);
+    el.innerHTML = "";
+    groups.forEach(function (items, markerId) {
+      const title = items[0].title || ("#" + markerId);
+      const endedN = items.filter(function (r) { return r.kind === "ended"; }).length;
+      const movedN = items.filter(function (r) { return r.kind === "moved"; }).length;
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML =
+        '<div class="card-row"><div>' +
+        '<div class="card-title">' + escapeHtml(title) + "</div>" +
+        '<div class="card-meta">' +
+        (endedN ? '<span class="badge">종료 제보 ' + endedN + "건</span>" : "") +
+        (movedN ? '<span class="badge badge--moved">장소변경 ' + movedN + "건</span>" : "") +
+        "</div>" +
+        '<div class="card-meta">marker #' + markerId + " · 최근 " + formatTime(items[0].created_at) + "</div>" +
+        "</div><button>초기화</button></div>";
+      card.querySelector("button").addEventListener("click", function () { resolveMarker(markerId); });
+      el.appendChild(card);
+    });
+  }
+
+  function renderFeedback(items) {
+    const el = document.getElementById("feedback");
+    document.getElementById("feedbackCount").textContent = items.length ? "(" + items.length + "건)" : "";
+    if (!items.length) { el.innerHTML = '<p class="empty">의견 없음</p>'; return; }
+    el.innerHTML = "";
+    items.forEach(function (f) {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML =
+        '<div class="card-row"><div>' +
+        '<div class="card-title">' + escapeHtml(f.message) + "</div>" +
+        '<div class="card-meta">' + formatTime(f.created_at) + "</div>" +
+        "</div><button>처리완료</button></div>";
+      card.querySelector("button").addEventListener("click", function () { deleteFeedback(f.id); });
+      el.appendChild(card);
+    });
+  }
+
+  async function resolveMarker(markerId) {
+    if (!confirm("이 마커의 제보를 전부 초기화할까요? (장소변경 플래그도 해제)")) return;
+    const res = await fetch("/admin/markers/" + markerId + "/resolve", { method: "POST", headers: authHeaders() });
+    if (!res.ok) { alert("실패했어요."); return; }
+    loadAll();
+  }
+
+  async function deleteFeedback(id) {
+    const res = await fetch("/admin/feedback/" + id, { method: "DELETE", headers: authHeaders() });
+    if (!res.ok) { alert("실패했어요."); return; }
+    loadAll();
+  }
+
+  document.getElementById("loadBtn").addEventListener("click", loadAll);
+
+  var saved = localStorage.getItem(LS_KEY);
+  if (saved) {
+    document.getElementById("secret").value = saved;
+    loadAll();
+  }
+</script>
+</body>
+</html>`;
