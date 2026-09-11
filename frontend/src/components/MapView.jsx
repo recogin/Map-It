@@ -59,6 +59,18 @@ function isEnded(event, threshold) {
   return (event.ended_reports || 0) >= threshold
 }
 
+// 확대/축소할 때 핀 크기도 같이 바뀌게 — CustomOverlay는 화면 픽셀 고정이라
+// 기본적으로는 줌 레벨과 무관하게 항상 같은 크기로 보인다. level=4(기본값)를
+// 1.0배로 두고, 확대(level↓)하면 커지고 축소(level↑)하면 작아지되 너무
+// 크거나 작아지지 않게 clamp. .map-container 에 CSS 변수(--pin-scale)로
+// 꽂아두면 그 안의 모든 핀(.map-pin, .map-pin-me)에 상속돼서 개별 핀을
+// 순회할 필요가 없다.
+const PIN_BASE_LEVEL = 4
+function pinScaleForLevel(level) {
+  const scale = 1 + (PIN_BASE_LEVEL - level) * 0.15
+  return Math.min(1.4, Math.max(0.6, scale))
+}
+
 // 마커는 전부 CustomOverlay 핀으로 통일한다 — Kakao 기본 Marker는 이미지가 고정이라
 // 색을 못 바꾸는데, 활성/종료(회색)/겹침을 CSS로 제어하려면 통일이 필요하다(§3-1).
 function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
@@ -186,11 +198,17 @@ export default function MapView({ onAddClick }) {
         if (cancelled || !mapContainerRef.current) return
         const map = new kakao.maps.Map(mapContainerRef.current, {
           center: new kakao.maps.LatLng(MAP_CENTER.lat, MAP_CENTER.lng),
-          level: 4,
+          level: PIN_BASE_LEVEL,
         })
         mapObjRef.current = map
         setStatus('ready')
         fetchAndRenderMarkers(map, kakao)
+
+        const applyPinScale = () => {
+          mapContainerRef.current?.style.setProperty('--pin-scale', pinScaleForLevel(map.getLevel()))
+        }
+        applyPinScale()
+        kakao.maps.event.addListener(map, 'zoom_changed', applyPinScale)
       })
       .catch((err) => {
         if (cancelled) return

@@ -276,22 +276,26 @@
   background: var(--color-bg-sunken);
 }
 
-/* 마커 핀 — 전부 CustomOverlay로 통일(활성/종료/겹침). Figma Marker Pin 컴포넌트. */
+/* 마커 핀 — 전부 CustomOverlay로 통일(활성/종료/겹침). Figma Marker Pin 컴포넌트.
+   --pin-scale은 MapView.jsx가 줌 레벨에 맞춰 .map-container에 꽂아준다(상속됨) —
+   확대하면 커지고 축소하면 작아진다. transform-origin은 기본값(center)으로 충분. */
 .map-pin {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 3px solid var(--color-marker-active-ring);
+  border: 2.5px solid var(--color-marker-active-ring);
   box-shadow: var(--shadow-marker);
   cursor: pointer;
+  transform: scale(var(--pin-scale, 1));
+  transition: transform 0.15s ease-out;
 }
 
 .map-pin-dot {
-  width: 10px;
-  height: 10px;
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
   background: var(--color-marker-active-ring);
 }
@@ -309,8 +313,8 @@
 }
 
 .map-pin--cluster {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   background: var(--color-marker-cluster);
   color: var(--color-text-on-accent);
 }
@@ -318,11 +322,13 @@
 /* 내 위치 — 파란 점 + 맥동 halo */
 .map-pin-me {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform: scale(var(--pin-scale, 1));
+  transition: transform 0.15s ease-out;
 }
 
 .map-pin-me-halo {
@@ -335,11 +341,11 @@
 
 .map-pin-me-dot {
   position: relative;
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   border-radius: 999px;
   background: var(--color-mylocation-dot);
-  border: 3px solid var(--color-marker-active-ring);
+  border: 2.5px solid var(--color-marker-active-ring);
   box-shadow: var(--shadow-marker);
 }
 
