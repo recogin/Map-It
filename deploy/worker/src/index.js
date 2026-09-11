@@ -37,7 +37,14 @@ export default {
         return json({ status: "ok", service: "map-it-worker" }, 200, cors);
       }
       if (request.method === "GET" && pathname === "/admin") {
-        return new Response(ADMIN_HTML, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+        // no-store — 이 페이지는 자주 바뀌는 개발자 도구라, 캐시된 옛 버전이 뜨면
+        // (실제로 한 번 있었음: JS 문법 오류 고친 뒤에도 브라우저가 이전 버전을 계속
+        // 보여줘서 "백엔드만 되고 프론트는 안 됨"처럼 보이는 문제가 있었다) 바로
+        // 헷갈린다. 매번 최신 버전을 받게 강제한다.
+        return new Response(ADMIN_HTML, {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+        });
       }
       if (request.method === "GET" && pathname === "/markers") {
         return await listMarkers(env, cors, null);
@@ -395,7 +402,7 @@ const ADMIN_HTML = `<!doctype html>
         (movedN ? '<span class="badge badge--moved">장소변경 ' + movedN + "건</span>" : "") +
         "</div>" +
         '<div class="card-meta">marker #' + markerId + " · 최근 " + formatTime(items[0].created_at) + "</div>" +
-        "</div><button class=\"btn-secondary\">전체 초기화</button></div>" +
+        '</div><button class="btn-secondary">전체 초기화</button></div>' +
         '<ul class="report-list"></ul>';
       card.querySelector("button").addEventListener("click", function () { resolveMarker(markerId); });
       const list = card.querySelector(".report-list");
