@@ -1,9 +1,42 @@
 import { useEffect, useState } from 'react'
 import { formatDateRange, formatTimeRange, formatLocation, kakaoDirectionsUrl } from '../eventFormat'
+import { distanceTo, formatDistance } from '../geo'
+import { reportMarker } from '../api'
+
+const reportKey = (id, kind) => `mapit:reported:${id}:${kind}`
+
+function reportedLocally(id, kind) {
+  try {
+    return localStorage.getItem(reportKey(id, kind)) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markReportedLocally(id, kind) {
+  try {
+    localStorage.setItem(reportKey(id, kind), '1')
+  } catch {
+    // localStorage 막힌 환경(프라이빗 모드 등) — 중복 방지만 못 할 뿐 기능은 그대로 동작
+  }
+}
 
 // S5 — 지도 마커를 클릭했을 때 뜨는 하단 상세 시트.
 // group: 그 위치의 행사 배열. 1건이면 바로 상세, 2건 이상이면 목록 → 선택 → 상세.
-export default function MarkerDetailSheet({ group, onClose }) {
+//
+// me: 내 위치({lat,lng} | null) — 거리 표시(§2-4)에 사용.
+// endedThreshold: 종료 제보 몇 건부터 "종료됨" 회색 처리로 볼지(VITE_ENDED_THRESHOLD).
+// onReportSuccess/onReportError: 제보 결과 토스트를 부모(MapView)에 위임.
+// onRefreshMarkers: 제보 성공 후 지도 핀 색(회색 전환 등)을 조용히 갱신.
+export default function MarkerDetailSheet({
+  group,
+  onClose,
+  me,
+  endedThreshold = 2,
+  onReportSuccess,
+  onReportError,
+  onRefreshMarkers,
+}) {
   const [subIndex, setSubIndex] = useState(null)
 
   // 다른 위치를 열면 목록 화면으로 리셋한다.
@@ -24,11 +57,17 @@ export default function MarkerDetailSheet({ group, onClose }) {
         </button>
 
         {showList ? (
-          <SheetList group={group} onPick={setSubIndex} />
+          <SheetList group={group} me={me} endedThreshold={endedThreshold} onPick={setSubIndex} />
         ) : (
           <SheetDetail
+            key={event.id ?? event.title}
             event={event}
+            me={me}
+            endedThreshold={endedThreshold}
             onBack={group.length > 1 ? () => setSubIndex(null) : null}
+            onReportSuccess={onReportSuccess}
+            onReportError={onReportError}
+            onRefreshMarkers={onRefreshMarkers}
           />
         )}
       </div>
@@ -36,7 +75,7 @@ export default function MarkerDetailSheet({ group, onClose }) {
   )
 }
 
-function SheetList({ group, onPick }) {
+function SheetList({ group, me, endedThreshold, onPick }) {
   const place = formatLocation(group[0])
   return (
     <>
@@ -46,13 +85,19 @@ function SheetList({ group, onPick }) {
       <ul className="sheet-group-list">
         {group.map((e, i) => {
           const time = formatTimeRange(e)
+          const ended = (e.ended_reports || 0) >= endedThreshold
+          const dist = formatDistance(distanceTo(me, e))
           return (
             <li key={e.id ?? i}>
               <button className="sheet-group-item" type="button" onClick={() => onPick(i)}>
-                <span className="sheet-group-item-title">{e.title}</span>
+                <span className="sheet-group-item-title">
+                  {e.title}
+                  {ended && <span className="sheet-badge sheet-badge--ended sheet-badge--inline">종료됨</span>}
+                </span>
                 <span className="sheet-group-item-meta">
                   {formatDateRange(e)}
                   {time ? ` · ${time}` : ''}
+                  {dist ? ` · ${dist}` : ''}
                 </span>
               </button>
             </li>
@@ -63,11 +108,42 @@ function SheetList({ group, onPick }) {
   )
 }
 
-function SheetDetail({ event, onBack }) {
-  const dateRange = formatDateRange(event)
-  const timeRange = formatTimeRange(event)
-  const location = formatLocation(event)
-  const directionsUrl = kakaoDirectionsUrl(event)
+function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onReportError, onRefreshMarkers }) {
+  // 제보 성공 시 배지·버튼 상태를 즉시 반영하기 위한 로컬 사본(낙관적 업데이트).
+  // 서버 재조회 없이도 같은 시트를 계속 보고 있는 동안 상태가 맞게 보인다.
+  const [localEvent, setLocalEvent] = useState(event)
+  const [reporting, setReporting] = useState(null) // 'ended' | 'moved' | null
+
+  const dateRange = formatDateRange(localEvent)
+  const timeRange = formatTimeRange(localEvent)
+  const location = formatLocation(localEvent)
+  const directionsUrl = kakaoDirectionsUrl(localEvent)
+  const distanceLabel = formatDistance(distanceTo(me, localEvent))
+
+  const endedCount = localEvent.ended_reports || 0
+  const isEnded = endedCount >= endedThreshold
+  const reportedEnded = isEnded || reportedLocally(localEvent.id, 'ended')
+  const reportedMoved = localEvent.location_changed || reportedLocally(localEvent.id, 'moved')
+
+  function handleReport(kind) {
+    if (reporting) return
+    setReporting(kind)
+    reportMarker(localEvent.id, kind)
+      .then((res) => {
+        markReportedLocally(localEvent.id, kind)
+        setLocalEvent((prev) => ({
+          ...prev,
+          ended_reports: kind === 'ended' ? res.ended_reports ?? (prev.ended_reports || 0) + 1 : prev.ended_reports,
+          location_changed: kind === 'moved' ? true : prev.location_changed,
+        }))
+        onReportSuccess?.('제보 완료. 고마워요!')
+        onRefreshMarkers?.()
+      })
+      .catch((err) => onReportError?.(err.message))
+      .finally(() => setReporting(null))
+  }
+
+  const hasBadge = endedCount >= 1 || localEvent.location_changed
 
   return (
     <>
@@ -77,9 +153,15 @@ function SheetDetail({ event, onBack }) {
         </button>
       )}
 
-      {event.location_changed && <span className="sheet-badge">⚠ 장소변경</span>}
+      {hasBadge && (
+        <div className="sheet-badge-row">
+          {isEnded && <span className="sheet-badge sheet-badge--ended">종료됨</span>}
+          {!isEnded && endedCount >= 1 && <span className="sheet-badge">⚠ 종료 제보 {endedCount}건</span>}
+          {localEvent.location_changed && <span className="sheet-badge">⚠ 장소변경</span>}
+        </div>
+      )}
 
-      <h2 className="sheet-title">{event.title}</h2>
+      <h2 className="sheet-title">{localEvent.title}</h2>
 
       <dl className="sheet-info">
         {location && (
@@ -95,21 +177,41 @@ function SheetDetail({ event, onBack }) {
             {timeRange ? ` · ${timeRange}` : ''}
           </dd>
         </div>
-        {event.summary && (
+        {distanceLabel && (
+          <div className="sheet-info-row">
+            <dt>거리</dt>
+            <dd>내 위치에서 {distanceLabel}</dd>
+          </div>
+        )}
+        {localEvent.summary && (
           <div className="sheet-info-row">
             <dt>내용</dt>
-            <dd>{event.summary}</dd>
+            <dd>{localEvent.summary}</dd>
           </div>
         )}
       </dl>
 
-      {directionsUrl && (
-        <a
-          className="sheet-directions-btn"
-          href={directionsUrl}
-          target="_blank"
-          rel="noreferrer"
+      <div className="sheet-report-row">
+        <button
+          className="sheet-report-btn"
+          type="button"
+          disabled={reportedEnded || reporting === 'ended'}
+          onClick={() => handleReport('ended')}
         >
+          {reporting === 'ended' ? '제보 중...' : reportedEnded ? '제보했어요' : '여기 벌써 끝났어요'}
+        </button>
+        <button
+          className="sheet-report-btn"
+          type="button"
+          disabled={reportedMoved || reporting === 'moved'}
+          onClick={() => handleReport('moved')}
+        >
+          {reporting === 'moved' ? '제보 중...' : reportedMoved ? '제보했어요' : '위치가 바뀌었어요'}
+        </button>
+      </div>
+
+      {directionsUrl && (
+        <a className="sheet-directions-btn" href={directionsUrl} target="_blank" rel="noreferrer">
           길찾기
         </a>
       )}

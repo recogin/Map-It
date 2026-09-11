@@ -5,6 +5,6 @@
 }
 
 body {
-  background: #faf9f6;
+  background: var(--color-bg-canvas, #faf9f6);
   min-height: 100vh;
 }

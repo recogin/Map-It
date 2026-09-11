@@ -39,3 +39,21 @@ export function updateMarkerLocation(markerId, location) {
     body: JSON.stringify({ location }),
   }).then(handle)
 }
+
+// 카포전 현장 제보 — kind: "ended" | "moved". docs/FRONTEND_POKA.md §1-2.
+export function reportMarker(markerId, kind) {
+  return fetch(`${BASE}/markers/${markerId}/report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind }),
+  }).then(handle)
+}
+
+// 의견 보내기(지도 우하단 버튼). docs/FRONTEND_POKA.md §1-4.
+export function sendFeedback(message) {
+  return fetch(`${BASE}/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message }),
+  }).then(handle)
+}
