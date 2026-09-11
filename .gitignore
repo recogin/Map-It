@@ -246,6 +246,10 @@ maps/kaist/need_to_add.json
 # 봄·가을학기 발표 자료(pptx) 모음 — 로컬 참고용, 레포에는 안 올림.
 for presentation/
 
+# 카포전(POKA WAR) 참고 자료 원본(시간표 이미지, 링크 메모) — 로컬 전용.
+# 정제된 결과는 scripts/push_kapo_venues.py 에 코드로 반영됨.
+KAPO WAR/
+
 # 실행할 때마다 내용이 바뀌는 로컬 SQLite 마커 저장소 — 커밋 이력에 남길 필요 없음.
 # init_db()가 없으면 자동으로 새로 만들어주므로 클론 직후엔 빈 DB로 시작하면 됨.
 maps/kaist/markers.db
