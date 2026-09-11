@@ -12,7 +12,7 @@
  *   GET    /admin/reports             Bearer — 현장 제보 조회 (pull_reports.py, /admin 페이지)
  *   GET    /admin/feedback            Bearer — 의견 조회
  *   POST   /admin/markers/:id/resolve Bearer — 그 마커의 제보 전부 삭제 + location_changed 해제
- *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제
+ *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
@@ -66,7 +66,7 @@ export default {
       }
       const reportIdMatch = pathname.match(/^\/admin\/reports\/(\d+)$/);
       if (request.method === "DELETE" && reportIdMatch) {
-        return await adminDeleteRow(request, env, cors, "marker_reports", Number(reportIdMatch[1]));
+        return await adminDeleteReport(request, env, cors, Number(reportIdMatch[1]));
       }
       const feedbackIdMatch = pathname.match(/^\/admin\/feedback\/(\d+)$/);
       if (request.method === "DELETE" && feedbackIdMatch) {
@@ -244,7 +244,30 @@ async function adminResolveMarker(request, env, cors, markerId) {
   return json({ ok: true }, 200, cors);
 }
 
-// 제보/의견 1건만 지울 때(예: ended는 남기고 moved만 취소, 의견 처리완료).
+// 제보 1건만 취소(예: ended는 남기고 moved만 취소, 여러 ended 중 하나만).
+// moved 제보를 지워서 그 마커에 남은 moved 제보가 0건이 되면 location_changed도
+// 같이 해제한다 — 안 그러면 ⚠장소변경 배지가 원인(제보) 없이 계속 남는다.
+async function adminDeleteReport(request, env, cors, id) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const report = await env.DB.prepare(`SELECT marker_id, kind FROM marker_reports WHERE id = ?1`).bind(id).first();
+  if (!report) return json({ ok: true }, 200, cors); // 이미 없음 — 멱등하게 처리
+
+  await env.DB.prepare(`DELETE FROM marker_reports WHERE id = ?1`).bind(id).run();
+
+  if (report.kind === "moved") {
+    const remaining = (await env.DB
+      .prepare(`SELECT COUNT(*) AS n FROM marker_reports WHERE marker_id = ?1 AND kind = 'moved'`)
+      .bind(report.marker_id).first()).n;
+    if (remaining === 0) {
+      await env.DB
+        .prepare(`UPDATE markers SET location_changed = 0, updated_at = ?2 WHERE id = ?1`)
+        .bind(report.marker_id, new Date().toISOString()).run();
+    }
+  }
+  return json({ ok: true }, 200, cors);
+}
+
+// 의견 1건 삭제(처리완료).
 async function adminDeleteRow(request, env, cors, table, id) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
   await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?1`).bind(id).run();
@@ -282,6 +305,10 @@ const ADMIN_HTML = `<!doctype html>
   .badge--moved { background:#F1F2F3; color:#6B7178; }
   .empty { font-size:13px; color:#676C73; text-align:center; padding:24px; }
   .status { font-size:12px; color:#676C73; font-weight:400; }
+  .report-list { list-style:none; margin:10px 0 0; padding:10px 0 0; border-top:1px solid #EEEDE9; }
+  .report-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:4px 0; font-size:12px; }
+  .report-row .btn-cancel { background:none; color:#B42318; border:1px solid #F3D2CD; padding:3px 10px; font-size:11px; font-weight:600; }
+  .btn-secondary { background:#fff; color:#373D47; border:1px solid #D9D8D4; }
 </style>
 </head>
 <body>
@@ -330,6 +357,8 @@ const ADMIN_HTML = `<!doctype html>
     return m;
   }
 
+  const KIND_LABEL = { ended: "종료", moved: "장소변경", wrong: "정보오류" };
+
   async function loadAll() {
     const secret = document.getElementById("secret").value.trim();
     if (secret) localStorage.setItem(LS_KEY, secret);
@@ -366,8 +395,20 @@ const ADMIN_HTML = `<!doctype html>
         (movedN ? '<span class="badge badge--moved">장소변경 ' + movedN + "건</span>" : "") +
         "</div>" +
         '<div class="card-meta">marker #' + markerId + " · 최근 " + formatTime(items[0].created_at) + "</div>" +
-        "</div><button>초기화</button></div>";
+        "</div><button class=\"btn-secondary\">전체 초기화</button></div>" +
+        '<ul class="report-list"></ul>';
       card.querySelector("button").addEventListener("click", function () { resolveMarker(markerId); });
+      const list = card.querySelector(".report-list");
+      items.forEach(function (r) {
+        const row = document.createElement("li");
+        row.className = "report-row";
+        row.innerHTML =
+          "<span>" + (KIND_LABEL[r.kind] || r.kind) + (r.note ? " · " + escapeHtml(r.note) : "") +
+          " · " + formatTime(r.created_at) + "</span>" +
+          '<button class="btn-cancel">취소</button>';
+        row.querySelector("button").addEventListener("click", function () { cancelReport(r.id); });
+        list.appendChild(row);
+      });
       el.appendChild(card);
     });
   }
@@ -393,6 +434,13 @@ const ADMIN_HTML = `<!doctype html>
   async function resolveMarker(markerId) {
     if (!confirm("이 마커의 제보를 전부 초기화할까요? (장소변경 플래그도 해제)")) return;
     const res = await fetch("/admin/markers/" + markerId + "/resolve", { method: "POST", headers: authHeaders() });
+    if (!res.ok) { alert("실패했어요."); return; }
+    loadAll();
+  }
+
+  // 제보 1건만 취소(예: 종료는 남기고 잘못 눌린 장소변경만, 또는 여러 종료 제보 중 하나만).
+  async function cancelReport(id) {
+    const res = await fetch("/admin/reports/" + id, { method: "DELETE", headers: authHeaders() });
     if (!res.ok) { alert("실패했어요."); return; }
     loadAll();
   }

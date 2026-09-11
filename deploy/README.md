@@ -61,10 +61,12 @@ python -m scripts.pull_reports        # 현장 제보·의견 조회 (터미널 
 처리하는 웹 페이지. `INGEST_SECRET`을 입력하면 `localStorage`에 저장돼 다음에 또
 안 물어봄(기기별로 한 번씩).
 
-- **제보** — 마커별로 묶어서 종료 제보/장소변경 건수 표시. **"초기화"** 버튼 →
-  그 마커의 `marker_reports`를 전부 지우고 `location_changed`도 해제(잘못 누른
-  테스트 제보 정리용, `POST /admin/markers/:id/resolve`).
-  제보 1건만 지우고 싶으면 `DELETE /admin/reports/:id` 직접 호출.
+- **제보** — 마커별로 묶어서 종료 제보/장소변경 건수 표시. 각 제보 항목마다
+  **"취소"** 버튼 → 그 1건만 삭제(`DELETE /admin/reports/:id`) — 예: 종료 제보
+  여러 건 중 하나만 취소하거나, 장소변경만 취소하고 종료는 남기는 식. 카드
+  전체를 정리하려면 **"전체 초기화"** 버튼 → 그 마커의 `marker_reports`를
+  전부 지우고 `location_changed`도 해제(잘못 눌린 테스트 제보 뭉치 정리용,
+  `POST /admin/markers/:id/resolve`).
 - **의견** — "처리완료" 버튼 → 삭제(`DELETE /admin/feedback/:id`).
 - 데이터 호출만 Bearer 인증, 페이지 자체는 누구나 열림(로그인 폼 셸이라 문제 없음).
 
