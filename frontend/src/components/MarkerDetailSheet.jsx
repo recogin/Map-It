@@ -121,6 +121,10 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
   // 서버 재조회 없이도 같은 시트를 계속 보고 있는 동안 상태가 맞게 보인다.
   const [localEvent, setLocalEvent] = useState(event)
   const [reporting, setReporting] = useState(null) // 'ended' | 'moved' | null
+  // 현장에서 실수로 잘못 눌러 제보가 쌓이는 걸 막기 위한 확인 단계(2026-09-14,
+  // 카포전 현장 배포 전 요청) — 버튼을 눌러도 바로 제보되지 않고, 한 번 더
+  // "제보할게요"를 눌러야 실제로 reportMarker()가 호출된다.
+  const [confirmKind, setConfirmKind] = useState(null) // 'ended' | 'moved' | null
 
   const dateRange = formatDateRange(localEvent)
   const timeRange = formatTimeRange(localEvent)
@@ -161,6 +165,12 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
       })
       .catch((err) => onReportError?.(err.message))
       .finally(() => setReporting(null))
+  }
+
+  function handleConfirmReport() {
+    const kind = confirmKind
+    setConfirmKind(null)
+    handleReport(kind)
   }
 
   const hasBadge = endedCount >= 1 || localEvent.location_changed
@@ -211,24 +221,45 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
         )}
       </dl>
 
-      <div className="sheet-report-row">
-        <button
-          className="sheet-report-btn"
-          type="button"
-          disabled={reportedEnded || reporting === 'ended'}
-          onClick={() => handleReport('ended')}
-        >
-          {reporting === 'ended' ? '제보 중...' : reportedEnded ? '제보했어요' : '여기 벌써 끝났어요'}
-        </button>
-        <button
-          className="sheet-report-btn"
-          type="button"
-          disabled={reportedMoved || reporting === 'moved'}
-          onClick={() => handleReport('moved')}
-        >
-          {reporting === 'moved' ? '제보 중...' : reportedMoved ? '제보했어요' : '위치가 바뀌었어요'}
-        </button>
-      </div>
+      {confirmKind ? (
+        <div className="sheet-confirm">
+          <p className="sheet-confirm-text">
+            {confirmKind === 'ended' ? '여기가 벌써 끝났나요?' : '위치가 실제로 바뀌었나요?'}
+          </p>
+          <p className="sheet-confirm-hint">
+            {confirmKind === 'ended'
+              ? '다른 방문자에게 "종료됨"으로 표시될 수 있어요. 확실할 때만 제보해 주세요.'
+              : '다른 방문자에게 ⚠ 장소변경 배지가 표시돼요.'}
+          </p>
+          <div className="sheet-confirm-actions">
+            <button className="sheet-report-btn" type="button" onClick={() => setConfirmKind(null)}>
+              취소
+            </button>
+            <button className="sheet-directions-btn" type="button" onClick={handleConfirmReport}>
+              제보할게요
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="sheet-report-row">
+          <button
+            className="sheet-report-btn"
+            type="button"
+            disabled={reportedEnded || reporting === 'ended'}
+            onClick={() => setConfirmKind('ended')}
+          >
+            {reporting === 'ended' ? '제보 중...' : reportedEnded ? '제보했어요' : '여기 벌써 끝났어요'}
+          </button>
+          <button
+            className="sheet-report-btn"
+            type="button"
+            disabled={reportedMoved || reporting === 'moved'}
+            onClick={() => setConfirmKind('moved')}
+          >
+            {reporting === 'moved' ? '제보 중...' : reportedMoved ? '제보했어요' : '위치가 바뀌었어요'}
+          </button>
+        </div>
+      )}
 
       {directionsUrl && (
         <a className="sheet-directions-btn" href={directionsUrl} target="_blank" rel="noreferrer">
