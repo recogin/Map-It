@@ -21,6 +21,14 @@ function markReportedLocally(id, kind) {
   }
 }
 
+function clearReportedLocally(id, kind) {
+  try {
+    localStorage.removeItem(reportKey(id, kind))
+  } catch {
+    // no-op
+  }
+}
+
 // S5 — 지도 마커를 클릭했을 때 뜨는 하단 상세 시트.
 // group: 그 위치의 행사 배열. 1건이면 바로 상세, 2건 이상이면 목록 → 선택 → 상세.
 //
@@ -122,8 +130,20 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
 
   const endedCount = localEvent.ended_reports || 0
   const isEnded = endedCount >= endedThreshold
-  const reportedEnded = isEnded || reportedLocally(localEvent.id, 'ended')
-  const reportedMoved = localEvent.location_changed || reportedLocally(localEvent.id, 'moved')
+  // localStorage는 "같은 사람이 여러 번 안 누르게" 막는 용도일 뿐 — 서버가 진실.
+  // admin이 제보를 초기화하면 서버는 카운트를 0으로 돌려주는데, 예전 로컬 플래그가
+  // 남아있으면 그 기기에서만 버튼이 "제보했어요"로 영구 고정되는 버그가 있었다
+  // (2026-09-14, 백엔드 세션 진단) — endedCount로 로컬 플래그를 다시 검증한다.
+  const reportedEnded = isEnded || (endedCount >= 1 && reportedLocally(localEvent.id, 'ended'))
+  // location_changed는 마커 단위 사실(누가 제보했든 전역으로 하나)이라 서버 값만 믿으면
+  // 충분 — 로컬스토리지로 따로 기억하면 admin이 해제해도 그 기기에서만 안 풀리는
+  // 같은 버그가 재현된다.
+  const reportedMoved = localEvent.location_changed
+
+  // 서버가 0을 내려주면(제보가 없거나 admin이 정리함) 이 기기의 낡은 플래그도 지운다.
+  useEffect(() => {
+    if (endedCount === 0) clearReportedLocally(localEvent.id, 'ended')
+  }, [localEvent.id, endedCount])
 
   function handleReport(kind) {
     if (reporting) return

@@ -267,6 +267,17 @@ export default function MapView({ onAddClick }) {
     }
   }
 
+  // admin 페이지에서 제보를 정리하는 등 내가 아닌 곳에서 상태가 바뀔 수 있어서,
+  // 탭으로 돌아올 때마다(백그라운드 갔다 오거나, 폰 화면 껐다 켰을 때) 조용히
+  // 한 번 더 받아본다. 상시 폴링은 카포전 이틀짜리 이벤트엔 과함.
+  useEffect(() => {
+    function handleVisibility() {
+      if (document.visibilityState === 'visible') handleRefreshMarkersQuietly()
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
+  }, [])
+
   return (
     <div className="map-view">
       <div ref={mapContainerRef} className="map-container" />
