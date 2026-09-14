@@ -11,12 +11,17 @@
  *   POST   /admin/ingest              Bearer INGEST_SECRET — 로컬 push_to_d1.py / push_kapo_venues.py 전용
  *   GET    /admin/reports             Bearer — 현장 제보 조회 (pull_reports.py, /admin 페이지)
  *   GET    /admin/feedback            Bearer — 의견 조회
+ *   GET    /admin/markers             Bearer — 전체 마커 조회(만료 무관, 결과 입력용)
  *   POST   /admin/markers/:id/resolve Bearer — 그 마커의 제보 전부 삭제 + location_changed 해제
+ *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
+// 일부러 "result"는 안 넣는다 — 스케줄 재업로드(push_kapo_venues.py 재실행)가
+// 일어나도 admin이 넣어둔 경기 결과가 덮어써지지 않게, 그 컬럼은 /admin/markers/:id/result
+// 로만 건드린다(§경기 결과).
 const MARKER_COLS = [
   "natural_key", "title", "date_start", "date_end", "time_start", "time_end",
   "is_multiday", "building_code", "building_name", "room", "location_raw",
@@ -67,9 +72,16 @@ export default {
       if (request.method === "GET" && (pathname === "/admin/reports" || pathname === "/admin/feedback")) {
         return await adminRead(request, env, cors, pathname === "/admin/reports" ? "reports" : "feedback");
       }
+      if (request.method === "GET" && pathname === "/admin/markers") {
+        return await adminListMarkers(request, env, cors);
+      }
       const resolveMatch = pathname.match(/^\/admin\/markers\/(\d+)\/resolve$/);
       if (request.method === "POST" && resolveMatch) {
         return await adminResolveMarker(request, env, cors, Number(resolveMatch[1]));
+      }
+      const resultMatch = pathname.match(/^\/admin\/markers\/(\d+)\/result$/);
+      if (request.method === "POST" && resultMatch) {
+        return await adminSetResult(request, env, cors, Number(resultMatch[1]));
       }
       const reportIdMatch = pathname.match(/^\/admin\/reports\/(\d+)$/);
       if (request.method === "DELETE" && reportIdMatch) {
@@ -139,6 +151,7 @@ function rowToEvent(r) {
     geocode_source: r.geocode_source,
     source_url: r.source_url,
     ended_reports: r.ended_reports || 0,
+    result: r.result || null, // kaist | postech | null — admin에서만 설정(§경기 결과)
   };
 }
 
@@ -235,6 +248,30 @@ async function adminRead(request, env, cors, what) {
   return json(results || [], 200, cors);
 }
 
+// 결과 입력용 — 만료된 마커도 봐야 한다(경기가 끝나야 결과를 입력하니, 종료
+// 시각 직후엔 공개 GET /markers에서 이미 빠졌을 수 있음). rowToEvent 그대로 재사용.
+async function adminListMarkers(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const { results } = await env.DB
+    .prepare(`SELECT * FROM markers ORDER BY date_start, COALESCE(time_start, '99:99')`)
+    .all();
+  return json((results || []).map(rowToEvent), 200, cors);
+}
+
+// 경기 결과(카포전 깃발) 설정 — admin 페이지 "경기 결과" 섹션 전용.
+async function adminSetResult(request, env, cors, markerId) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const body = await request.json().catch(() => ({}));
+  const result = body.result === "kaist" || body.result === "postech" ? body.result : null;
+  const marker = await env.DB.prepare(`SELECT id FROM markers WHERE id = ?1`).bind(markerId).first();
+  if (!marker) return json({ detail: `id=${markerId} 마커 없음` }, 404, cors);
+
+  await env.DB
+    .prepare(`UPDATE markers SET result = ?2, updated_at = ?3 WHERE id = ?1`)
+    .bind(markerId, result, new Date().toISOString()).run();
+  return json({ ok: true, result }, 200, cors);
+}
+
 // 마커 하나에 쌓인 제보를 전부 정리 — 관리 페이지 "초기화" 버튼(§ 관리 도구).
 // 잘못 누른 테스트 제보, 처리 끝난 실제 제보를 지울 때 사용. marker_reports 삭제 +
 // location_changed 해제까지 한 번에 — ended_reports/⚠장소변경 배지가 다시 깨끗해진다.
@@ -316,6 +353,13 @@ const ADMIN_HTML = `<!doctype html>
   .report-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:4px 0; font-size:12px; }
   .report-row .btn-cancel { background:none; color:#B42318; border:1px solid #F3D2CD; padding:3px 10px; font-size:11px; font-weight:600; }
   .btn-secondary { background:#fff; color:#373D47; border:1px solid #D9D8D4; }
+  .result-row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .result-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .btn-kaist { background:#fff; color:#1D4ED8; border:1px solid #BFDBFE; }
+  .btn-kaist.active { background:#1D4ED8; color:#fff; border-color:#1D4ED8; }
+  .btn-postech { background:#fff; color:#B91C1C; border:1px solid #FECACA; }
+  .btn-postech.active { background:#B91C1C; color:#fff; border-color:#B91C1C; }
+  .btn-clear { background:none; color:#676C73; border:1px solid #D9D8D4; }
 </style>
 </head>
 <body>
@@ -335,6 +379,10 @@ const ADMIN_HTML = `<!doctype html>
   <section>
     <h2>의견 <span id="feedbackCount" class="status"></span></h2>
     <div id="feedback"></div>
+  </section>
+  <section>
+    <h2>경기 결과 <span class="status">— 제목에 종목명 들어간 마커만 표시</span></h2>
+    <div id="results"></div>
   </section>
 </main>
 <script>
@@ -365,21 +413,60 @@ const ADMIN_HTML = `<!doctype html>
   }
 
   const KIND_LABEL = { ended: "종료", moved: "장소변경", wrong: "정보오류" };
+  // 결과 입력 대상 — "경기"성 마커만 골라낸다(개막식·부스·공연엔 승패가 없음).
+  // 카테고리 컬럼이 따로 없어서 프론트 필터 칩과 같은 방식(제목 키워드)으로 추린다.
+  const GAME_TITLE_RE = /축구|야구|농구|e-Sports|과학퀴즈|해킹/i;
 
   async function loadAll() {
     const secret = document.getElementById("secret").value.trim();
     if (secret) localStorage.setItem(LS_KEY, secret);
 
-    const [reportsRes, feedbackRes] = await Promise.all([
+    const [reportsRes, feedbackRes, markersRes] = await Promise.all([
       fetch("/admin/reports", { headers: authHeaders() }),
       fetch("/admin/feedback", { headers: authHeaders() }),
+      fetch("/admin/markers", { headers: authHeaders() }),
     ]);
-    if (reportsRes.status === 401 || feedbackRes.status === 401) {
+    if (reportsRes.status === 401 || feedbackRes.status === 401 || markersRes.status === 401) {
       alert("시크릿이 틀렸거나 없어요.");
       return;
     }
     renderReports(await reportsRes.json());
     renderFeedback(await feedbackRes.json());
+    renderResults((await markersRes.json()).filter(function (m) { return GAME_TITLE_RE.test(m.title); }));
+  }
+
+  function renderResults(markers) {
+    const el = document.getElementById("results");
+    if (!markers.length) { el.innerHTML = '<p class="empty">경기 마커 없음</p>'; return; }
+    el.innerHTML = "";
+    markers.forEach(function (m) {
+      const card = document.createElement("div");
+      card.className = "card result-row";
+      const timeLabel = (m.date_start || "") + (m.time_start ? " " + m.time_start : "");
+      card.innerHTML =
+        '<div><div class="card-title">' + escapeHtml(m.title) + "</div>" +
+        '<div class="card-meta">' + escapeHtml(timeLabel) + "</div></div>" +
+        '<div class="result-actions">' +
+        '<button class="btn-kaist' + (m.result === "kaist" ? " active" : "") + '">카이스트 승리</button>' +
+        '<button class="btn-postech' + (m.result === "postech" ? " active" : "") + '">포스텍 승리</button>' +
+        '<button class="btn-clear">결과 없음</button>' +
+        "</div>";
+      const [kaistBtn, postechBtn, clearBtn] = card.querySelectorAll("button");
+      kaistBtn.addEventListener("click", function () { setResult(m.id, "kaist"); });
+      postechBtn.addEventListener("click", function () { setResult(m.id, "postech"); });
+      clearBtn.addEventListener("click", function () { setResult(m.id, null); });
+      el.appendChild(card);
+    });
+  }
+
+  async function setResult(markerId, result) {
+    const res = await fetch("/admin/markers/" + markerId + "/result", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
+      body: JSON.stringify({ result: result }),
+    });
+    if (!res.ok) { alert("실패했어요."); return; }
+    loadAll();
   }
 
   function renderReports(reports) {
