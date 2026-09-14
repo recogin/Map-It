@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatDateRange, formatTimeRange, formatLocation, kakaoDirectionsUrl } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
+import { categorize, categoryMeta } from '../categories'
 
 const reportKey = (id, kind) => `mapit:reported:${id}:${kind}`
 
@@ -95,6 +96,7 @@ function SheetList({ group, me, endedThreshold, onPick }) {
           const time = formatTimeRange(e)
           const ended = (e.ended_reports || 0) >= endedThreshold
           const dist = formatDistance(distanceTo(me, e))
+          const cat = categoryMeta(categorize(e.title))
           return (
             <li key={e.id ?? i}>
               <button className="sheet-group-item" type="button" onClick={() => onPick(i)}>
@@ -102,6 +104,14 @@ function SheetList({ group, me, endedThreshold, onPick }) {
                   {e.title}
                   {ended && <span className="sheet-badge sheet-badge--ended sheet-badge--inline">종료됨</span>}
                 </span>
+                {cat && (
+                  <span className="sheet-item-tag">
+                    <span className="sheet-item-tag-icon" aria-hidden="true">
+                      {cat.emoji}
+                    </span>
+                    {cat.label}
+                  </span>
+                )}
                 <span className="sheet-group-item-meta">
                   {formatDateRange(e)}
                   {time ? ` · ${time}` : ''}

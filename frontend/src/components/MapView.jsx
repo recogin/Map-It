@@ -24,7 +24,12 @@ const MAP_CENTER = { lat: 36.018, lng: 129.32 }
 // 다시 안으로 당겨오는 방식으로 구현한다. 전체 뷰포트가 아니라 "중심점" 기준 —
 // 줌아웃하면 캠퍼스 밖이 화면에 보이는 것 자체는 막을 수 없고(그럴 필요도 없음),
 // 드래그로 아예 캠퍼스 밖으로 떠나버리는 것만 막는다.
-const CAMPUS_BOUNDS = { swLat: 36.0076, swLng: 129.3103, neLat: 36.0284, neLng: 129.329 }
+//
+// 순수 캠퍼스 bbox(36.0076,129.3103,36.0284,129.3290)로는 야구 경기 장소(포항야구장,
+// 129.3593 — 캠퍼스에서 동쪽으로 약 2.7km 떨어진 실제 경기장)에 도달을 못 해서
+// (2026-09-14 실사용 피드백) 동쪽으로 크게 넓혔다. "캠퍼스만"이 아니라
+// "카포전 장소 전체 + 약간의 여유"로 범위를 다시 정의.
+const CAMPUS_BOUNDS = { swLat: 36.003, swLng: 129.308, neLat: 36.03, neLng: 129.362 }
 
 function clampCenterToCampus(kakao, map) {
   const center = map.getCenter()
@@ -96,8 +101,8 @@ function pinScaleForLevel(level) {
 // 마커는 전부 CustomOverlay 핀으로 통일한다 — Kakao 기본 Marker는 이미지가 고정이라
 // 색을 못 바꾸는데, 활성/종료(회색)/겹침을 CSS로 제어하려면 통일이 필요하다(§3-1).
 // 단일 마커는 종목 카테고리가 잡히면 아이콘(🎮❓⚽🎉)을, 안 잡히면 기존 흰 점을 보여준다
-// (docs/KAPOWAR_PLAN.md "바로 반영"). 경기 결과(event.result)가 있으면 깃발을 얹는다 —
-// 지금은 Worker가 이 필드를 안 내려줘서 항상 비활성 상태, 백엔드 반영되면 자동으로 켜진다.
+// (docs/KAPOWAR_PLAN.md "바로 반영"). 경기 결과(event.result: 'kaist'|'postech'|null,
+// admin 페이지에서 입력)가 있으면 깃발을 얹는다 — 자동 갱신은 아래 폴링 참고.
 function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
   return groups.map((group) => {
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
@@ -334,15 +339,26 @@ export default function MapView({ onAddClick }) {
     }
   }
 
-  // admin 페이지에서 제보를 정리하는 등 내가 아닌 곳에서 상태가 바뀔 수 있어서,
-  // 탭으로 돌아올 때마다(백그라운드 갔다 오거나, 폰 화면 껐다 켰을 때) 조용히
-  // 한 번 더 받아본다. 상시 폴링은 카포전 이틀짜리 이벤트엔 과함.
+  // admin에서 제보를 정리하거나 경기 결과(깃발)를 입력하는 등 내가 아닌 곳에서
+  // 상태가 바뀔 수 있다. 탭으로 돌아올 때마다(백그라운드 갔다 오거나, 폰 화면
+  // 껐다 켰을 때) 조용히 한 번 더 받아오는 것에 더해, 경기 결과는 "보고 있는
+  // 화면이 알아서 갱신되길" 기대하는 라이브성 기능이라 45초 폴링도 같이 켠다
+  // (2026-09-14 — 이전엔 상시 폴링이 과하다고 봤는데, 결과 반영이 안 되는
+  // 것처럼 보인다는 피드백으로 재검토함. 탭이 안 보일 땐 건너뛴다).
   useEffect(() => {
     function handleVisibility() {
       if (document.visibilityState === 'visible') handleRefreshMarkersQuietly()
     }
     document.addEventListener('visibilitychange', handleVisibility)
-    return () => document.removeEventListener('visibilitychange', handleVisibility)
+
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === 'visible') handleRefreshMarkersQuietly()
+    }, 45000)
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+      clearInterval(intervalId)
+    }
   }, [])
 
   return (
