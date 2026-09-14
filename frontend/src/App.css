@@ -148,7 +148,7 @@
 
 .map-status-badge {
   position: absolute;
-  top: 116px;
+  top: 156px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 4;
@@ -280,6 +280,7 @@
    --pin-scale은 MapView.jsx가 줌 레벨에 맞춰 .map-container에 꽂아준다(상속됨) —
    확대하면 커지고 축소하면 작아진다. transform-origin은 기본값(center)으로 충분. */
 .map-pin {
+  position: relative;
   width: 28px;
   height: 28px;
   border-radius: var(--radius-pill);
@@ -298,6 +299,15 @@
   height: 7px;
   border-radius: 999px;
   background: var(--color-marker-active-ring);
+}
+
+/* 종목 아이콘 — Noto Emoji(흑백 벡터, index.html에서 로드)라 일반 텍스트처럼
+   흰색으로 칠해진다. 카테고리가 안 잡히는 마커는 기존 .map-pin-dot로 폴백. */
+.map-pin-icon {
+  font-family: 'Noto Emoji', sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--color-marker-active-ring);
 }
 
 .map-pin--active {
@@ -363,15 +373,49 @@
   }
 }
 
-/* S4 — 검색 패널 */
-.search-panel {
+/* 경기 결과 깃발 — "땅 점령"처럼 핀 우상단에 꽂힌다. event.result가 kaist/postech일
+   때만(현재 Worker 응답엔 없는 필드라 백엔드 반영 전까지는 아무 데도 안 뜬다).
+   카이스트=파랑, 포스텍=빨강(placeholder — 공식 브랜드 hex 확인 전, tokens.css). */
+.map-pin-flag {
+  position: absolute;
+  top: -15px;
+  right: -3px;
+  width: 3px;
+  height: 20px;
+  background: var(--color-text-body);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.map-pin-flag::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 12px;
+  height: 9px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  background: var(--color-flag-kaist);
+}
+
+.map-pin-flag--postech::before {
+  background: var(--color-flag-postech);
+}
+
+/* 지도 상단 툴바 — 검색창 + 종목 필터를 한 세로 묶음으로. 모바일은 배경 없이
+   각 줄이 알아서 카드/필로 보이고, PC(미디어쿼리)에서는 통째로 중앙 카드가 된다. */
+.map-toolbar {
   position: absolute;
   top: 56px;
   left: 12px;
   right: 12px;
   z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
+/* S4 — 검색 패널 */
 .search-input-row {
   display: flex;
   gap: 8px;
@@ -464,6 +508,66 @@
 .search-result-meta {
   font-size: 12px;
   color: var(--color-text-muted);
+}
+
+/* 종목 필터 — 가로 스크롤 한 줄(docs/KAPOWAR_PLAN.md "바로 반영"). */
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.filter-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-text-body);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.filter-chip.is-active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font-weight: 700;
+}
+
+.filter-chip-icon {
+  font-family: 'Noto Emoji', sans-serif;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.filter-chip-icon--all {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 3px);
+  grid-template-rows: repeat(2, 3px);
+  gap: 2px;
+  width: 8px;
+  height: 8px;
+}
+
+.filter-chip-icon--all span {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: currentColor;
 }
 
 /* S5 — 마커 상세 바텀시트 */
@@ -875,4 +979,84 @@
 .location-fix-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* PC 화면 최적화(docs/KAPOWAR_PLAN.md "바로 반영") — 지도는 꽉 채우고, 검색·필터는
+   중앙 카드 하나로, 마커 상세는 엣지 없는 우측 플로팅 카드로. Figma Screens
+   "08 PC 레이아웃" 참고. 모바일 규칙은 그대로 두고 이 브레이크포인트에서만 덮어쓴다. */
+@media (min-width: 860px) {
+  .app-shell {
+    max-width: none;
+    height: 100vh;
+  }
+
+  .app-header {
+    display: none;
+  }
+
+  .app-main {
+    padding: 0;
+  }
+
+  .map-view {
+    border-radius: 0;
+    min-height: 100vh;
+  }
+
+  .map-date-chip {
+    top: 24px;
+    left: 24px;
+    right: auto;
+  }
+
+  .map-status-badge {
+    top: 88px;
+    left: 24px;
+    transform: none;
+  }
+
+  .map-toolbar {
+    top: 24px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(720px, calc(100vw - 48px));
+    background: var(--color-bg-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: var(--spacing-lg);
+  }
+
+  .search-input {
+    box-shadow: none;
+  }
+
+  .filter-chips {
+    box-shadow: none;
+  }
+
+  .filter-chip {
+    box-shadow: none;
+  }
+
+  .map-controls {
+    right: 32px;
+    bottom: 32px;
+  }
+
+  /* 상세 시트를 엣지 없는 우측 플로팅 카드로 — 배경 딤 없이, 카드만 pointer-events */
+  .sheet-backdrop {
+    background: transparent;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+
+  .sheet {
+    pointer-events: auto;
+    width: 400px;
+    max-height: 76vh;
+    border-radius: var(--radius-lg);
+    margin: 0 32px 0 0;
+  }
 }

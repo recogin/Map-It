@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { getMarkers } from '../api'
 import MarkerDetailSheet from './MarkerDetailSheet'
 import SearchPanel from './SearchPanel'
+import FilterChips from './FilterChips'
 import FeedbackSheet from './FeedbackSheet'
 import { LocationIcon, FeedbackIcon, AddIcon } from '../icons'
+import { categorize, categoryMeta } from '../categories'
 
 const KAKAO_APP_KEY = import.meta.env.VITE_KAKAO_JS_KEY
 
@@ -16,6 +18,26 @@ const ENDED_THRESHOLD = Number(import.meta.env.VITE_ENDED_THRESHOLD ?? '2')
 // (36.0076,129.3103,36.0284,129.3290, scripts/push_kapo_venues.py 참고) 중심점.
 // KAIST 캠퍼스로 돌아가려면 { lat: 36.369, lng: 127.3615 }.
 const MAP_CENTER = { lat: 36.018, lng: 129.32 }
+
+// 지도를 캠퍼스 밖으로 못 나가게(docs/KAPOWAR_PLAN.md "바로 반영") — Kakao Maps는
+// Google처럼 restriction 옵션이 없어서, 드래그가 끝날 때 중심 좌표가 bbox를 벗어나면
+// 다시 안으로 당겨오는 방식으로 구현한다. 전체 뷰포트가 아니라 "중심점" 기준 —
+// 줌아웃하면 캠퍼스 밖이 화면에 보이는 것 자체는 막을 수 없고(그럴 필요도 없음),
+// 드래그로 아예 캠퍼스 밖으로 떠나버리는 것만 막는다.
+const CAMPUS_BOUNDS = { swLat: 36.0076, swLng: 129.3103, neLat: 36.0284, neLng: 129.329 }
+
+function clampCenterToCampus(kakao, map) {
+  const center = map.getCenter()
+  const lat = center.getLat()
+  const lng = center.getLng()
+  const clampedLat = Math.min(Math.max(lat, CAMPUS_BOUNDS.swLat), CAMPUS_BOUNDS.neLat)
+  const clampedLng = Math.min(Math.max(lng, CAMPUS_BOUNDS.swLng), CAMPUS_BOUNDS.neLng)
+  if (clampedLat !== lat || clampedLng !== lng) {
+    map.panTo(new kakao.maps.LatLng(clampedLat, clampedLng))
+    return true
+  }
+  return false
+}
 
 // StrictMode(개발 모드)는 effect를 마운트→언마운트→마운트로 두 번 실행하는데,
 // <script> 태그를 그때마다 새로 추가하면 SDK가 중복 로드된다. 모듈 스코프에
@@ -73,6 +95,9 @@ function pinScaleForLevel(level) {
 
 // 마커는 전부 CustomOverlay 핀으로 통일한다 — Kakao 기본 Marker는 이미지가 고정이라
 // 색을 못 바꾸는데, 활성/종료(회색)/겹침을 CSS로 제어하려면 통일이 필요하다(§3-1).
+// 단일 마커는 종목 카테고리가 잡히면 아이콘(🎮❓⚽🎉)을, 안 잡히면 기존 흰 점을 보여준다
+// (docs/KAPOWAR_PLAN.md "바로 반영"). 경기 결과(event.result)가 있으면 깃발을 얹는다 —
+// 지금은 Worker가 이 필드를 안 내려줘서 항상 비활성 상태, 백엔드 반영되면 자동으로 켜진다.
 function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
   return groups.map((group) => {
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
@@ -87,10 +112,24 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
       el.textContent = String(group.length)
       el.title = `이 위치의 행사 ${group.length}건`
     } else {
-      el.title = group[0].title
-      const dot = document.createElement('span')
-      dot.className = 'map-pin-dot'
-      el.appendChild(dot)
+      const event = group[0]
+      el.title = event.title
+      const cat = categoryMeta(categorize(event.title))
+      if (cat) {
+        const icon = document.createElement('span')
+        icon.className = 'map-pin-icon'
+        icon.textContent = cat.emoji
+        el.appendChild(icon)
+      } else {
+        const dot = document.createElement('span')
+        dot.className = 'map-pin-dot'
+        el.appendChild(dot)
+      }
+      if (event.result === 'kaist' || event.result === 'postech') {
+        const flag = document.createElement('span')
+        flag.className = `map-pin-flag map-pin-flag--${event.result}`
+        el.appendChild(flag)
+      }
     }
     el.addEventListener('click', () => onGroupClick(group))
 
@@ -132,6 +171,8 @@ export default function MapView({ onAddClick }) {
   const markerInstancesRef = useRef([])
   const meOverlayRef = useRef(null)
   const toastTimerRef = useRef(null)
+  const allEventsRef = useRef([]) // 마지막으로 받아온 전체 목록 — 필터 바뀔 때 재조회 없이 재사용
+  const boundaryToastAtRef = useRef(0) // 캠퍼스 이탈 토스트 스팸 방지용 타임스탬프
 
   const [status, setStatus] = useState('loading') // loading | ready | error | no-key
   const [errorMessage, setErrorMessage] = useState('')
@@ -142,6 +183,7 @@ export default function MapView({ onAddClick }) {
   const [me, setMe] = useState(null) // { lat, lng } | null — 내 위치, one-shot
   const [locating, setLocating] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [activeCategory, setActiveCategory] = useState(null) // null=전체
   // 제보 완료/실패, 마커 로드 실패를 전부 이 토스트 하나로 처리한다.
   // { type: 'success' | 'error', message, actionLabel?, onAction? }
   const [toast, setToast] = useState(null)
@@ -149,11 +191,11 @@ export default function MapView({ onAddClick }) {
   function showToast(type, message, opts = {}) {
     clearTimeout(toastTimerRef.current)
     setToast({ type, message, ...opts })
-    if (type === 'success') {
+    // 액션 버튼(예: "다시 시도")이 있는 토스트만 사용자가 누르거나 다음 토스트가
+    // 뜰 때까지 유지하고, 그 외에는 짧게 보여주고 자동으로 닫는다.
+    if (!opts.actionLabel) {
       toastTimerRef.current = setTimeout(() => setToast(null), 2600)
     }
-    // error 토스트는 "다시 시도" 같은 액션이 있을 수 있어 자동으로 안 닫는다 —
-    // 다음 토스트가 뜨거나 사용자가 액션을 누를 때 닫힌다.
   }
 
   function dismissToast() {
@@ -161,15 +203,22 @@ export default function MapView({ onAddClick }) {
     setToast(null)
   }
 
+  // 캐시된 events에 현재 필터(activeCategory)를 적용해서 다시 그린다 — 네트워크 요청 없음.
+  function renderPins(map, kakao, events) {
+    const filtered = activeCategory ? events.filter((e) => categorize(e.title) === activeCategory) : events
+    markerInstancesRef.current.forEach((m) => m.setMap(null))
+    const groups = groupEventsByLocation(filtered)
+    markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, setSelectedGroup, ENDED_THRESHOLD)
+    setMarkerCount(filtered.filter((e) => e.lat != null && e.lng != null).length)
+  }
+
   // silent=true면 로딩/에러 UI 없이 조용히 재조회(제보 성공 후 핀 색 갱신용).
   function fetchAndRenderMarkers(map, kakao, { silent = false } = {}) {
     if (!silent) setMarkersLoading(true)
     getMarkers()
       .then((events) => {
-        markerInstancesRef.current.forEach((m) => m.setMap(null))
-        const groups = groupEventsByLocation(events)
-        markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, setSelectedGroup, ENDED_THRESHOLD)
-        setMarkerCount(events.filter((e) => e.lat != null && e.lng != null).length)
+        allEventsRef.current = events
+        renderPins(map, kakao, events)
         if (!silent) dismissToast()
       })
       .catch(() => {
@@ -209,6 +258,16 @@ export default function MapView({ onAddClick }) {
         }
         applyPinScale()
         kakao.maps.event.addListener(map, 'zoom_changed', applyPinScale)
+
+        kakao.maps.event.addListener(map, 'dragend', () => {
+          if (clampCenterToCampus(kakao, map)) {
+            const now = Date.now()
+            if (now - boundaryToastAtRef.current > 4000) {
+              boundaryToastAtRef.current = now
+              showToast('error', '캠퍼스 밖으로는 이동할 수 없어요.')
+            }
+          }
+        })
       })
       .catch((err) => {
         if (cancelled) return
@@ -220,6 +279,14 @@ export default function MapView({ onAddClick }) {
       cancelled = true
     }
   }, [])
+
+  // 필터 칩을 누르면 재조회 없이 캐시된 목록으로 다시 그린다.
+  useEffect(() => {
+    if (mapObjRef.current && window.kakao) {
+      renderPins(mapObjRef.current, window.kakao, allEventsRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCategory])
 
   function handleSearchSelect(event) {
     setSelectedGroup([event])
@@ -289,7 +356,12 @@ export default function MapView({ onAddClick }) {
         </div>
       )}
 
-      {status === 'ready' && <SearchPanel onSelect={handleSearchSelect} me={me} />}
+      {status === 'ready' && (
+        <div className="map-toolbar">
+          <SearchPanel onSelect={handleSearchSelect} me={me} />
+          <FilterChips active={activeCategory} onChange={setActiveCategory} />
+        </div>
+      )}
 
       {status === 'no-key' && (
         <div className="map-overlay">
@@ -339,8 +411,10 @@ export default function MapView({ onAddClick }) {
 
       {status === 'ready' && !markersLoading && !toast && markerCount === 0 && (
         <div className="map-empty-state">
-          <p>지금 표시할 행사가 없어요.</p>
-          <p className="map-empty-state-hint">다가오는 부스·경기가 등록되면 여기에 표시돼요.</p>
+          <p>{activeCategory ? '이 종목엔 표시할 행사가 없어요.' : '지금 표시할 행사가 없어요.'}</p>
+          <p className="map-empty-state-hint">
+            {activeCategory ? '다른 종목을 골라보세요.' : '다가오는 부스·경기가 등록되면 여기에 표시돼요.'}
+          </p>
         </div>
       )}
 

@@ -55,6 +55,10 @@
   --color-mylocation-dot: var(--blue-600);
   --color-mylocation-halo: var(--blue-100);
 
+  /* 경기 결과 깃발 — placeholder 근사치, 공식 브랜드 가이드 hex 확인 전(2026-09-14) */
+  --color-flag-kaist: #1b3e8c;
+  --color-flag-postech: #c8102e;
+
   /* ---- Spacing (4pt) ---- */
   --spacing-2xs: 2px;
   --spacing-xs: 4px;
