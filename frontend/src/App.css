@@ -303,19 +303,13 @@
 
 /* 종목 아이콘 — Noto Emoji(흑백 벡터, index.html에서 로드)라 일반 텍스트처럼
    흰색으로 칠해진다. 카테고리가 안 잡히는 마커는 기존 .map-pin-dot로 폴백.
-   글리프 자체의 상하 여백이 비대칭이라(이모지 폰트 흔한 특성) 부모 flex 중앙
-   정렬만으론 살짝 위로 치우쳐 보임 — 자체 박스 + 보정값으로 잡는다. */
+   (2026-09-14: 박스+translateY로 보정을 시도했다가 오히려 더 틀어져서 원복함 —
+   글리프별로 치우치는 방향이 달라서 일괄 보정으론 안 맞는 것 같다.) */
 .map-pin-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
   font-family: 'Noto Emoji', sans-serif;
   font-size: 13px;
   line-height: 1;
   color: var(--color-marker-active-ring);
-  transform: translateY(1.5px);
 }
 
 .map-pin--active {
@@ -557,11 +551,9 @@
 }
 
 .filter-chip-icon {
-  display: inline-block;
   font-family: 'Noto Emoji', sans-serif;
   font-size: 13px;
   line-height: 1;
-  transform: translateY(1.5px);
 }
 
 .filter-chip-icon--all {
@@ -837,11 +829,9 @@
 }
 
 .sheet-item-tag-icon {
-  display: inline-block;
   font-family: 'Noto Emoji', sans-serif;
   font-size: 11px;
   line-height: 1;
-  transform: translateY(1px);
 }
 
 .sheet-back {
