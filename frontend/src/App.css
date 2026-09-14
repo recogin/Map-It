@@ -331,6 +331,17 @@
   color: var(--color-text-on-accent);
 }
 
+/* 경기 결과 — 핀 색 자체를 학교색으로(오버레이 깃발 대신, 2026-09-14: 깃발이 안
+   예쁘다는 피드백 + 공식 브랜드 컬러 확정). event.result가 kaist/postech면
+   active/ended 대신 이 색이 우선한다 — 결과가 나온 경기는 곧 "끝난" 경기라서. */
+.map-pin--kaist {
+  background: var(--color-marker-kaist);
+}
+
+.map-pin--postech {
+  background: var(--color-marker-postech);
+}
+
 /* 내 위치 — 파란 점 + 맥동 halo */
 .map-pin-me {
   position: relative;
@@ -373,35 +384,6 @@
   100% {
     opacity: 0;
   }
-}
-
-/* 경기 결과 깃발 — "땅 점령"처럼 핀 우상단에 꽂힌다. event.result가 kaist/postech일
-   때만(현재 Worker 응답엔 없는 필드라 백엔드 반영 전까지는 아무 데도 안 뜬다).
-   카이스트=파랑, 포스텍=빨강(placeholder — 공식 브랜드 hex 확인 전, tokens.css). */
-.map-pin-flag {
-  position: absolute;
-  top: -15px;
-  right: -3px;
-  width: 3px;
-  height: 20px;
-  background: var(--color-text-body);
-  border-radius: 1px;
-  pointer-events: none;
-}
-
-.map-pin-flag::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 3px;
-  width: 12px;
-  height: 9px;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: var(--color-flag-kaist);
-}
-
-.map-pin-flag--postech::before {
-  background: var(--color-flag-postech);
 }
 
 /* 지도 상단 툴바 — 검색창 + 종목 필터를 한 세로 묶음으로. 모바일은 배경 없이

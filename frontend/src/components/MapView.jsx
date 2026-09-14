@@ -102,12 +102,21 @@ function pinScaleForLevel(level) {
 // 색을 못 바꾸는데, 활성/종료(회색)/겹침을 CSS로 제어하려면 통일이 필요하다(§3-1).
 // 단일 마커는 종목 카테고리가 잡히면 아이콘(🎮❓⚽🎉)을, 안 잡히면 기존 흰 점을 보여준다
 // (docs/KAPOWAR_PLAN.md "바로 반영"). 경기 결과(event.result: 'kaist'|'postech'|null,
-// admin 페이지에서 입력)가 있으면 깃발을 얹는다 — 자동 갱신은 아래 폴링 참고.
+// admin 페이지에서 입력)가 있으면 active/ended 대신 핀 색 자체가 학교색이 된다
+// (카이스트=파랑/포스텍=빨강, 공식 브랜드 컬러 — tokens.css. 처음엔 깃발 오버레이였는데
+// 안 예쁘다는 피드백으로 2026-09-14 리컬러 방식으로 교체). 자동 갱신은 아래 폴링 참고.
 function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
   return groups.map((group) => {
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
     const isCluster = group.length > 1
-    const kind = isCluster ? 'cluster' : isEnded(group[0], threshold) ? 'ended' : 'active'
+    const event = isCluster ? null : group[0]
+    const kind = isCluster
+      ? 'cluster'
+      : event.result === 'kaist' || event.result === 'postech'
+        ? event.result
+        : isEnded(event, threshold)
+          ? 'ended'
+          : 'active'
 
     const el = document.createElement('div')
     el.className = `map-pin map-pin--${kind}`
@@ -117,7 +126,6 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
       el.textContent = String(group.length)
       el.title = `이 위치의 행사 ${group.length}건`
     } else {
-      const event = group[0]
       el.title = event.title
       const cat = categoryMeta(categorize(event.title))
       if (cat) {
@@ -129,11 +137,6 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
         const dot = document.createElement('span')
         dot.className = 'map-pin-dot'
         el.appendChild(dot)
-      }
-      if (event.result === 'kaist' || event.result === 'postech') {
-        const flag = document.createElement('span')
-        flag.className = `map-pin-flag map-pin-flag--${event.result}`
-        el.appendChild(flag)
       }
     }
     el.addEventListener('click', () => onGroupClick(group))
