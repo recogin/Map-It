@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS markers (
   location_changed INTEGER NOT NULL DEFAULT 0,
   summary         TEXT,
 
+  result          TEXT,                  -- kaist | postech | NULL(미정) — 카포전 경기 결과, admin에서만 설정
+
   lat             REAL,
   lng             REAL,
   geocode_source  TEXT,
