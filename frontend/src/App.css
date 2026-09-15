@@ -612,13 +612,37 @@
 /* 마커 상세 시트 상단 장소 사진 — 장소당 1장 고정, 16:9 크롭(object-fit: cover).
    실사진 원본 비율이 3:2/16:9로 섞여 있어(카포전 6개 장소) 카드에서는 16:9로
    통일하기로 확정(2026-09-15, Figma 시안 컨펌). */
-.sheet-photo {
-  display: block;
+.sheet-photo-wrap {
+  position: relative;
   width: calc(100% + 40px);
   margin: -20px -20px 16px;
+}
+
+.sheet-photo {
+  display: block;
+  width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   background: var(--color-bg-sunken);
+}
+
+/* 사진 위 목록 복귀 버튼 — 원래 텍스트 링크가 사진 뒤에 가려지던 문제(2026-09-16
+   현장 피드백)를 Figma에서 close 버튼과 같은 원형 오버레이로 재설계해 해결. */
+.sheet-back--overlay {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  padding: 0;
 }
 
 .sheet-badge-row {

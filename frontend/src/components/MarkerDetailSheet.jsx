@@ -189,14 +189,21 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
 
   return (
     <>
-      {onBack && (
+      {onBack && !photoUrl && (
         <button className="sheet-back" type="button" onClick={onBack}>
           ← 목록
         </button>
       )}
 
       {photoUrl && (
-        <img className="sheet-photo" src={photoUrl} alt={localEvent.building_name || ''} loading="lazy" />
+        <div className="sheet-photo-wrap">
+          <img className="sheet-photo" src={photoUrl} alt={localEvent.building_name || ''} loading="lazy" />
+          {onBack && (
+            <button className="sheet-back sheet-back--overlay" type="button" onClick={onBack} aria-label="목록으로">
+              ←
+            </button>
+          )}
+        </div>
       )}
 
       {hasBadge && (
