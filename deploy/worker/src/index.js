@@ -16,6 +16,8 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
+ *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
+ *                                     구조 변경으로 natural_key가 아예 없어진 옛 마커 정리용
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
@@ -90,6 +92,10 @@ export default {
       const feedbackIdMatch = pathname.match(/^\/admin\/feedback\/(\d+)$/);
       if (request.method === "DELETE" && feedbackIdMatch) {
         return await adminDeleteRow(request, env, cors, "feedback", Number(feedbackIdMatch[1]));
+      }
+      const markerIdMatch = pathname.match(/^\/admin\/markers\/(\d+)$/);
+      if (request.method === "DELETE" && markerIdMatch) {
+        return await adminDeleteMarker(request, env, cors, Number(markerIdMatch[1]));
       }
       return json({ detail: "not found" }, 404, cors);
     } catch (err) {
@@ -315,6 +321,18 @@ async function adminDeleteReport(request, env, cors, id) {
 async function adminDeleteRow(request, env, cors, table, id) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
   await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?1`).bind(id).run();
+  return json({ ok: true }, 200, cors);
+}
+
+// 마커 자체를 완전히 지운다(제보 흔적까지) — natural_key 자체가 스케줄에서
+// 사라진 옛 마커 정리용. push_kapo_venues.py 재실행은 upsert만 하지 삭제는
+// 안 하므로, 구조가 바뀌어 통짜 마커를 세분화한 경우처럼 이 방법으로 치워야 한다.
+async function adminDeleteMarker(request, env, cors, id) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM marker_reports WHERE marker_id = ?1`).bind(id),
+    env.DB.prepare(`DELETE FROM markers WHERE id = ?1`).bind(id),
+  ]);
   return json({ ok: true }, 200, cors);
 }
 

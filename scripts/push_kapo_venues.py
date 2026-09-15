@@ -20,6 +20,45 @@ POSTECH은 Building Dictionary(maps/kaist/) 대상이 아니라서 크롤러·�
 같은 장소(POSPLEX 앞)에서 열리는 여러 행사는 natural_key만 다르고 좌표가 같아서
 Worker가 "핀 겹침" 처리(개수 뱃지 → 목록)로 자동 묶는다.
 
+2026-09-15 갱신: 사용자가 `KAPO WAR/`에 무대 시간표·부스 배치도·부스 상세 설명을
+채워 넣어서 반영. ①전야제(9/17, 대강당) 추가 ②개막식/교류공연/폐막식 요약에 세부
+라인업 추가 ③"학생 부스 (1일차/2일차)" 뭉뚱그린 마커 2개를 부스 6개 × 2일 = 12개
+개별 마커로 교체. 장소 사진(6장)은 프론트에서 building_name 매칭으로 반영 완료.
+
+2026-09-15 저녁 정정: 사용자가 부스는 마커를 따로 안 찍고, 핀 하나(마커 = 학생 부스
+당일치)를 눌렀을 때 6개 부스 내용이 한꺼번에 보이는 게 낫다고 판단 — 위 ③을 되돌려서
+다시 마커 2개로 합침(부스별 요약을 그 2개 마커의 summary에 다 넣음, 아래 BOOTHS/
+build_booth_summary 참고). 이미지도 장소 사진(POSPLEX) 대신 부스 배치도로 바꿔달라고
+해서, `KAPO WAR/카포전 부스 배치도.png`를 프론트에 전달 — 마커 판별은 building_name만
+으론 POSPLEX 공용 이벤트(개막식 등)와 안 구분되니 title에 "학생 부스" 들어간 것으로
+구분해달라고 요청함.
+
+2026-09-16 가독성 정정: " · "로 한 줄에 다 이어붙인 라인업/부스 요약이 폰에서 읽기
+힘들다는 피드백 — 줄바꿈("\n")을 실제 구분자로 바꿈. 라인업은 `_lineup()`으로
+"HH:MM 이벤트명" 형태를 한 줄씩(시간이 먼저 오게, 프론트에서 표처럼 정렬하기 쉽도록),
+부스는 카테고리 제목 한 줄 + 부스 각각 한 줄 + 그룹 사이 빈 줄로 KAPO WAR/카포전
+무대 시간표.txt·부스 상세 설명.txt 원본 레이아웃을 그대로 따라간다.
+
+2026-09-16 정정: 폐막식 구토스 시각을 20:45가 아니라 21:45로 잘못 옮겨적었던 오타
+발견(프론트 세션이 txt 재대조해서 잡아줌) — 20:45로 수정. 애초에 순서 문제가
+아니라 이 시각 하나가 틀렸던 것("오탈자로 보여서 재정렬" 했던 이전 판단은 틀림 —
+원본 txt 나열 순서 자체가 처음부터 시간순이었음).
+
+2026-09-16 경기별 설명 추가: `KAPO WAR/경기별 한줄 설명과 공식 사이트 링크
+정리본.txt`(사용자 제공) 반영 — DEFAULT_SUMMARY만 쓰던 경기 7개(해킹/e-Sports/
+AI e-Sports 결승/축구/야구/농구/과학퀴즈)에 한 줄 설명 + 경기별 공식 소개 페이지
+링크(`source_url`)를 넣음(`GAME_INFO`). 링크를 원문 URL 그대로 노출하지 않고
+"OO 소개 보기" 같은 라벨 텍스트로 걸어달라고 프론트에 요청함 — `source_url`
+필드 자체는 원래 있었지만(모든 마커가 카포전 홈페이지로 통일) 지금까지 화면에
+렌더링된 적은 없었음. 프론트가 반영 완료(sourceLinkLabel(), 6b259ac).
+
+2026-09-16 무대/부스 링크 추가: `KAPO WAR/부스 및 무대 인스타 링크들.txt`(사용자
+제공) 반영 — 무대 프로그램 4개(전야제/개막식/교류공연/폐막식)와 학생 부스 2개는
+경기가 아니라 GAME_INFO 대상이 아니었어서 지금까지 `source_url`이 카포전 홈페이지
+그대로였는데, 각각 인스타그램 게시물(무대 시간표, 부스 소개) 링크로 교체함
+(`STAGE_SOURCE_URL`/`BOOTH_SOURCE_URL`). summary는 안 건드림 — 이미 라인업/부스
+목록이 들어있어서.
+
 실행 (레포 루트, .env 에 MAPIT_WORKER_URL/MAPIT_INGEST_SECRET 필요):
   python -m scripts.push_kapo_venues
 """
@@ -33,37 +72,149 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# 장소: (표시 이름, 위치 상세, lat, lng) — 전부 카카오 로컬 API 좌표(2026-09-14 확정)
+# 장소: (표시 이름, 위치 상세, lat, lng) — 전부 카카오 로컬 API 좌표(2026-09-14 확정,
+# 대강당은 2026-09-15 추가 확정)
 POSPLEX = ("POSPLEX", None, 36.0192115, 129.3242901)
 ESPORTS = ("e-Sports COLOSSEUM", None, 36.0156900, 129.3227316)
 LIBRARY = ("박태준학술정보관 (T.J. Park Digital Library)", None, 36.0127974, 129.3251707)
 GYM = ("대학체육관 (POSTECH Gymnasium)", None, 36.0187932, 129.3231864)
 BASEBALL = ("포항야구장", None, 36.0077145, 129.3593577)
 FIELD = ("포항공과대학교 운동장", None, 36.0130063, 129.3194101)
+AUDITORIUM = ("포항공과대학교 대강당", None, 36.0114550, 129.3213519)
 
-# (제목, 날짜, 시작, 종료, 장소튜플, 세부위치)
+DEFAULT_SUMMARY = "제23회 포스텍-카이스트 학생대제전(POKA WAR 2026), POSTECH 개최"
+DEFAULT_SOURCE_URL = "https://pokawar.postech.ac.kr/pokawar/index.do"
+
+# 경기 제목(SCHEDULE의 title과 정확히 일치) → (한 줄 설명, 공식 경기 소개 페이지 URL).
+# KAPO WAR/경기별 한줄 설명과 공식 사이트 링크 정리본.txt(2026-09-16 사용자 제공).
+GAME_INFO: dict[str, tuple[str, str]] = {
+    "해킹": (
+        "CTF Jeopardy와 Live CTF 두 방식에서 획득한 점수를 합산",
+        "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=28732&article.offset=0&articleLimit=10",
+    ),
+    "e-Sports": (
+        "League of Legends(LoL) 3판 2선승제",
+        "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=28728&article.offset=0&articleLimit=10",
+    ),
+    "AI e-Sports 결승": (
+        "Mario Kart Wii(MKWii) 3판 2선승제",
+        "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=30130&article.offset=0&articleLimit=10",
+    ),
+    "축구": (
+        "11 대 11 정통 필드 축구 대결",
+        "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=28726&article.offset=0&articleLimit=10",
+    ),
+    "야구": (
+        "정규 이닝 야구 대결",
+        "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=28731&article.offset=0&articleLimit=10",
+    ),
+    "농구": (
+        "실내 정규 농구 대결",
+        "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=28730&article.offset=0&articleLimit=10",
+    ),
+    "과학퀴즈": (
+        "가위바위보 체스",
+        "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=28733&article.offset=0&articleLimit=10",
+    ),
+}
+
+# 무대 프로그램(전야제/개막식/교류공연/폐막식) 공통 소개 링크 — 인스타그램 무대
+# 시간표 게시물. KAPO WAR/부스 및 무대 인스타 링크들.txt(2026-09-16 사용자 제공).
+STAGE_SOURCE_URL = "https://www.instagram.com/p/Dc55jyGmQwh/?img_index=1"
+STAGE_TITLES = {"전야제", "개막식", "교류공연 및 영상제", "폐막식"}
+
+# 학생 부스 소개 링크 — 같은 파일의 "학생 부스" 행.
+BOOTH_SOURCE_URL = "https://www.instagram.com/p/Dc8Uhk_malF/?img_index=1"
+
+
+def _lineup(entries: list[tuple[str, str]]) -> str:
+    """[(시간, 이름), ...] → "HH:MM 이름"을 한 줄씩 — 시간이 먼저 오고 줄바꿈으로
+    나뉘어 있어야 프론트에서 표처럼(시간 칸 + 내용 칸) 정렬해서 보여줄 수 있다."""
+    return "\n".join(f"{t} {name}" for t, name in entries)
+
+
+# (제목, 날짜, 시작, 종료, 장소튜플, 세부위치, 요약(생략 시 DEFAULT_SUMMARY))
+# 시간대별 세부 라인업은 KAPO WAR/카포전 무대 시간표.txt(2026-09-15/16 사용자 제공) 반영.
 SCHEDULE = [
-    ("개막식", "2026-09-18", "12:00", "13:40", POSPLEX, "앞 무대"),
-    ("AI e-Sports 결승", "2026-09-18", "14:00", "15:00", ESPORTS, None),
-    ("해킹", "2026-09-18", "14:00", "22:00", LIBRARY, None),
-    ("e-Sports", "2026-09-18", "15:00", "17:30", ESPORTS, None),
-    ("학생 부스 (1일차)", "2026-09-18", "16:30", "21:30", POSPLEX, "앞 광장"),
-    ("교류공연 및 영상제", "2026-09-18", "18:15", "20:15", POSPLEX, "앞 무대"),
-    ("축구", "2026-09-18", "21:00", "23:00", FIELD, None),
-    ("야구", "2026-09-19", "10:00", "12:30", BASEBALL, None),
-    ("학생 부스 (2일차)", "2026-09-19", "12:00", "17:00", POSPLEX, "앞 광장"),
-    ("과학퀴즈", "2026-09-19", "14:00", "15:30", POSPLEX, "앞 무대"),
-    ("농구", "2026-09-19", "16:00", "18:00", GYM, None),
-    ("폐막식", "2026-09-19", "19:00", "22:00", POSPLEX, "앞 광장"),
+    ("전야제", "2026-09-17", "19:05", "23:00", AUDITORIUM, None, _lineup([
+        ("19:05", "축사"),
+        ("19:10", "선수단 소개"),
+        ("20:20", "전야제 이벤트"),
+        ("20:50", "CHEERO"),
+        ("22:15", "BLUE PEANUTS"),
+        ("22:40", "STEELER"),
+    ])),
+    ("개막식", "2026-09-18", "12:00", "13:40", POSPLEX, "앞 무대", _lineup([
+        ("12:00", "개막식"),
+        ("12:35", "응원제 (CHEERO & ELKA)"),
+    ])),
+    ("AI e-Sports 결승", "2026-09-18", "14:00", "15:00", ESPORTS, None, None),
+    ("해킹", "2026-09-18", "14:00", "22:00", LIBRARY, None, None),
+    ("e-Sports", "2026-09-18", "15:00", "17:30", ESPORTS, None, None),
+    ("교류공연 및 영상제", "2026-09-18", "18:15", "20:15", POSPLEX, "앞 무대", _lineup([
+        ("18:15", "영상제 1부 (PBS & VOK)"),
+        ("18:30", "종강 후 티타임"),
+        ("18:55", "강적"),
+        ("19:20", "영상제 2부 (PBS & VOK)"),
+        ("19:35", "CarpeDiem"),
+        ("20:00", "CTRL-D"),
+    ])),
+    ("축구", "2026-09-18", "21:00", "23:00", FIELD, None, None),
+    ("야구", "2026-09-19", "10:00", "12:30", BASEBALL, None, None),
+    ("과학퀴즈", "2026-09-19", "14:00", "15:30", POSPLEX, "앞 무대", None),
+    ("농구", "2026-09-19", "16:00", "18:00", GYM, None, None),
+    ("폐막식", "2026-09-19", "19:00", "22:00", POSPLEX, "앞 광장", _lineup([
+        ("19:00", "폐막식"),
+        ("19:35", "BREMEN"),
+        ("20:00", "Twenties Dream"),
+        ("20:25", "VOCES"),
+        ("20:45", "구토스"),
+        ("21:05", "P-FUNK"),
+        ("21:30", "연예인 공연"),
+    ])),
 ]
+
+# 학생 기획 부스 6개 — KAPO WAR/카포전 부스 상세 설명.txt(2026-09-15 사용자 제공).
+# 마커는 안 따로 찍고(사용자 판단, 2026-09-15 저녁) "학생 부스" 마커 하나의 summary에
+# 6개를 전부 담는다. 부스별 정확한 개별 좌표도 없어서(배치도 이미지는 있지만 GPS
+# 기준점이 없어 지도에 옮기면 없는 정밀도를 지어내는 꼴) 어차피 개별 마커는 못 찍음 —
+# OPEN_ITEMS 대운동장 추정 건과 같은 실수를 반복하지 않기 위함이기도 함.
+BOOTHS = [
+    ("카포LAB을 건설하LAB", "포스텍-카이스트 합동 기획 부스"),
+    ("메타 카멜레온 연구소 구출 작전", "포스텍-카이스트 합동 기획 부스"),
+    ("배틀 로드", "포스텍 기획 부스"),
+    ("소마큐브", "포스텍 기획 부스"),
+    ("납두기 햄부기", "포스텍 기획 부스"),
+    ("Code K: 카포전 테러 사건", "카이스트 기획 부스"),
+]
+BOOTH_DAYS = [
+    ("1일차", "2026-09-18", "16:30", "21:30"),
+    ("2일차", "2026-09-19", "12:00", "17:00"),
+]
+
+
+def build_booth_summary() -> str:
+    """KAPO WAR/카포전 부스 상세 설명.txt와 같은 레이아웃 — 카테고리 제목 한 줄,
+    그 아래 부스 하나씩 한 줄, 그룹 사이는 빈 줄로 띄운다(2026-09-16, 폰에서
+    한 줄로 길게 이어붙이면 읽기 힘들다는 피드백 반영)."""
+    groups: list[tuple[str, list[str]]] = []
+    for i, (name, category) in enumerate(BOOTHS, start=1):
+        label = f"[{i}] {name}"
+        if groups and groups[-1][0] == category:
+            groups[-1][1].append(label)
+        else:
+            groups.append((category, [label]))
+    blocks = [cat + "\n" + "\n".join(names) for cat, names in groups]
+    return "\n\n".join(blocks)
 
 
 def build_markers() -> list[dict]:
     now = datetime.utcnow().isoformat()
     markers = []
-    for title, date, t_start, t_end, (venue_name, venue_note, lat, lng), sub in SCHEDULE:
+    for title, date, t_start, t_end, (venue_name, venue_note, lat, lng), sub, summary in SCHEDULE:
         nk = f"kapowar-2026-{date}-{title}".replace(" ", "_")
         room = sub or venue_note
+        game = GAME_INFO.get(title)
         markers.append({
             "natural_key": nk,
             "title": f"[포카전] {title}",
@@ -77,12 +228,43 @@ def build_markers() -> list[dict]:
             "room": room,
             "location_raw": f"{venue_name}{(' · ' + room) if room else ''}",
             "location_changed": False,
-            "summary": "제23회 포스텍-카이스트 학생대제전(POKA WAR 2026), POSTECH 개최",
+            "summary": summary or (game[0] if game else DEFAULT_SUMMARY),
             "lat": lat,
             "lng": lng,
             "geocode_source": "kakao_local_20260914",
-            "source_url": "https://pokawar.postech.ac.kr/pokawar/index.do",
+            "source_url": (
+                game[1] if game
+                else STAGE_SOURCE_URL if title in STAGE_TITLES
+                else DEFAULT_SOURCE_URL
+            ),
             "expires_at": f"{date}T{t_end}:00",  # 로컬 파이프라인과 동일하게 naive 타임스탬프 (OPEN_ITEMS: KST/UTC 혼용 이슈)
+            "created_at": now,
+            "updated_at": now,
+        })
+
+    venue_name, _, lat, lng = POSPLEX
+    booth_summary = build_booth_summary()
+    for day_label, date, t_start, t_end in BOOTH_DAYS:
+        nk = f"kapowar-2026-{date}-학생_부스_({day_label})"
+        markers.append({
+            "natural_key": nk,
+            "title": f"[포카전] 학생 부스 ({day_label})",
+            "date_start": date,
+            "date_end": None,
+            "time_start": t_start,
+            "time_end": t_end,
+            "is_multiday": False,
+            "building_code": None,
+            "building_name": venue_name,
+            "room": "앞 광장",
+            "location_raw": f"{venue_name} · 앞 광장",
+            "location_changed": False,
+            "summary": booth_summary,
+            "lat": lat,
+            "lng": lng,
+            "geocode_source": "kakao_local_20260914",
+            "source_url": BOOTH_SOURCE_URL,
+            "expires_at": f"{date}T{t_end}:00",
             "created_at": now,
             "updated_at": now,
         })
