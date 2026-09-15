@@ -10,7 +10,7 @@ export const CATEGORIES = [
   { key: 'computer', label: 'IT 종목', emoji: '🎮', keywords: ['e-sports', 'e스포츠', 'ai', '해킹'] },
   { key: 'quiz', label: '퀴즈', emoji: '❓', keywords: ['퀴즈'] },
   { key: 'ball', label: '구기 종목', emoji: '⚽', keywords: ['축구', '야구', '농구'] },
-  { key: 'booth', label: '부스·공연', emoji: '🎉', keywords: ['부스', '공연', '영상제', '개막식', '폐막식'] },
+  { key: 'booth', label: '부스·공연', emoji: '🎉', keywords: ['부스', '공연', '영상제', '개막식', '폐막식', '전야제'] },
 ]
 
 export function categorize(title) {

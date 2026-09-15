@@ -59,6 +59,10 @@ AI e-Sports 결승/축구/야구/농구/과학퀴즈)에 한 줄 설명 + 경기
 (`STAGE_SOURCE_URL`/`BOOTH_SOURCE_URL`). summary는 안 건드림 — 이미 라인업/부스
 목록이 들어있어서.
 
+2026-09-16 밤 정정: `BOOTH_SOURCE_URL`을 인스타그램 링크에서 공식 사이트 프로그램
+소개 페이지(program-introduction.do)로 재교체(사용자가 파일 갱신). `STAGE_SOURCE_URL`
+(무대, 인스타그램)은 그대로.
+
 실행 (레포 루트, .env 에 MAPIT_WORKER_URL/MAPIT_INGEST_SECRET 필요):
   python -m scripts.push_kapo_venues
 """
@@ -124,7 +128,7 @@ STAGE_SOURCE_URL = "https://www.instagram.com/p/Dc55jyGmQwh/?img_index=1"
 STAGE_TITLES = {"전야제", "개막식", "교류공연 및 영상제", "폐막식"}
 
 # 학생 부스 소개 링크 — 같은 파일의 "학생 부스" 행.
-BOOTH_SOURCE_URL = "https://www.instagram.com/p/Dc8Uhk_malF/?img_index=1"
+BOOTH_SOURCE_URL = "https://pokawar.postech.ac.kr/pokawar/event/program-introduction.do"
 
 
 def _lineup(entries: list[tuple[str, str]]) -> str:
