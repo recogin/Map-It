@@ -3,7 +3,7 @@ import { formatDateRange, formatTimeRange, formatLocation, kakaoDirectionsUrl } 
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { categorize, categoryMeta } from '../categories'
-import { venuePhotoUrl } from '../venuePhotos'
+import { venuePhoto } from '../venuePhotos'
 
 const reportKey = (id, kind) => `mapit:reported:${id}:${kind}`
 
@@ -185,19 +185,24 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
   }
 
   const hasBadge = endedCount >= 1 || localEvent.location_changed
-  const photoUrl = venuePhotoUrl(localEvent)
+  const photo = venuePhoto(localEvent)
 
   return (
     <>
-      {onBack && !photoUrl && (
+      {onBack && !photo && (
         <button className="sheet-back" type="button" onClick={onBack}>
           ← 목록
         </button>
       )}
 
-      {photoUrl && (
+      {photo && (
         <div className="sheet-photo-wrap">
-          <img className="sheet-photo" src={photoUrl} alt={localEvent.building_name || ''} loading="lazy" />
+          <img
+            className={`sheet-photo${photo.fit === 'contain' ? ' sheet-photo--contain' : ''}`}
+            src={photo.url}
+            alt={localEvent.building_name || ''}
+            loading="lazy"
+          />
           {onBack && (
             <button className="sheet-back sheet-back--overlay" type="button" onClick={onBack} aria-label="목록으로">
               ←
@@ -239,7 +244,15 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
         {localEvent.summary && (
           <div className="sheet-info-row">
             <dt>내용</dt>
-            <dd>{localEvent.summary}</dd>
+            <dd>
+              {/* "·"로 묶은 여러 항목(부스 카테고리, 공연 라인업 등)을 한 줄씩
+                  나눠서 가독성 개선 (2026-09-16, 학생 부스 통합 마커 피드백). */}
+              {localEvent.summary.split(' · ').map((line, i) => (
+                <div key={i} className="sheet-summary-line">
+                  {line}
+                </div>
+              ))}
+            </dd>
           </div>
         )}
       </dl>

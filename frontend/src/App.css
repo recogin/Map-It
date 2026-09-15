@@ -626,6 +626,14 @@
   background: var(--color-bg-sunken);
 }
 
+/* 부스 배치도처럼 세로로 긴 다이어그램은 cover로 자르면 내용이 잘려나가서
+   contain으로 전체가 보이게(레터박스 허용, 2026-09-16). */
+.sheet-photo--contain {
+  object-fit: contain;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
 /* 사진 위 목록 복귀 버튼 — 원래 텍스트 링크가 사진 뒤에 가려지던 문제(2026-09-16
    현장 피드백)를 Figma에서 close 버튼과 같은 원형 오버레이로 재설계해 해결. */
 .sheet-back--overlay {
@@ -702,6 +710,10 @@
   flex: 1;
   color: var(--color-text-primary);
   line-height: 1.5;
+}
+
+.sheet-summary-line + .sheet-summary-line {
+  margin-top: 4px;
 }
 
 /* 사용자 제보 — "여기 벌써 끝났어요" / "위치가 바뀌었어요" */
