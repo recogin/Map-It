@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatDateRange, formatTimeRange, formatLocation, kakaoDirectionsUrl } from '../eventFormat'
+import { formatDateRange, formatTimeRange, formatLocation, kakaoDirectionsUrl, sourceLinkLabel } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { categorize, categoryMeta } from '../categories'
@@ -324,6 +324,12 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
             {reporting === 'moved' ? '제보 중...' : reportedMoved ? '제보했어요' : '위치가 바뀌었어요'}
           </button>
         </div>
+      )}
+
+      {localEvent.source_url && (
+        <a className="sheet-source-btn" href={localEvent.source_url} target="_blank" rel="noreferrer">
+          {sourceLinkLabel(localEvent)} ↗
+        </a>
       )}
 
       {directionsUrl && (

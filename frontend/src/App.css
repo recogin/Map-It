@@ -809,6 +809,27 @@
   margin: 0;
 }
 
+/* source_url — 원문 URL 노출 없이 "{제목} 소개 보기" 라벨 링크로(2026-09-16).
+   길찾기(강조 버튼)보다 낮은 위계라 Subtle 톤(bg-sunken)으로 구분. */
+.sheet-source-btn {
+  display: block;
+  text-align: center;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-body);
+  background: var(--color-bg-sunken);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-source-btn:hover {
+  background: var(--color-border-default);
+}
+
 .sheet-directions-btn {
   display: block;
   text-align: center;

@@ -13,8 +13,9 @@ const VENUE_PHOTOS = {
 
 // "학생 부스" 마커(building_name은 POSPLEX라 개막식/교류공연/폐막식과 구분이 안 됨)는
 // 장소 사진 대신 부스 배치도를 보여준다 — title로 먼저 분기(2026-09-16).
-// 배치도는 세로로 긴 이미지(844x1024)라 다른 사진들처럼 16:9로 cover하면 대부분
-// 잘려나가서, fit:'contain'으로 표시해 전체 내용이 보이게 한다.
+// fit:'contain' 유지(2026-09-16 교체본은 1139x641로 거의 16:9라 cover해도 큰 문제는
+// 없지만, cover는 이미지 어느 쪽이 잘릴지 예측이 안 돼서 배치도처럼 가장자리 내용도
+// 중요한 이미지엔 안전하게 contain을 그대로 씀).
 const BOOTH_LAYOUT = { url: '/venues/booth-layout.png', fit: 'contain' }
 
 export function venuePhoto(event) {
