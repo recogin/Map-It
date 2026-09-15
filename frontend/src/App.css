@@ -630,8 +630,8 @@
    현장 피드백)를 Figma에서 close 버튼과 같은 원형 오버레이로 재설계해 해결. */
 .sheet-back--overlay {
   position: absolute;
-  top: 12px;
-  left: 16px;
+  top: 16px;
+  left: 14px;
   width: 28px;
   height: 28px;
   display: flex;
