@@ -716,6 +716,37 @@
   margin-top: 4px;
 }
 
+/* 내용이 길어질 때(무대 시간표, 부스 요약 등) 시트 전체 높이가 카드마다 들쭉날쭉
+   늘어나지 않도록, 이 영역만 고정 높이로 자르고 안에서 스크롤한다(2026-09-16). */
+.sheet-summary-scroll {
+  max-height: 118px;
+  overflow-y: auto;
+}
+
+.sheet-summary-line--time {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet-summary-time {
+  flex: 0 0 38px;
+  font-weight: 700;
+  color: var(--color-accent-pressed);
+}
+
+.sheet-summary-line--header {
+  font-weight: 700;
+}
+
+.sheet-summary-line--item {
+  padding-left: 8px;
+  color: var(--color-text-body);
+}
+
+.sheet-summary-gap {
+  height: 6px;
+}
+
 /* 사용자 제보 — "여기 벌써 끝났어요" / "위치가 바뀌었어요" */
 .sheet-report-row {
   display: flex;

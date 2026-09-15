@@ -244,14 +244,36 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
         {localEvent.summary && (
           <div className="sheet-info-row">
             <dt>내용</dt>
-            <dd>
-              {/* "·"로 묶은 여러 항목(부스 카테고리, 공연 라인업 등)을 한 줄씩
-                  나눠서 가독성 개선 (2026-09-16, 학생 부스 통합 마커 피드백). */}
-              {localEvent.summary.split(' · ').map((line, i) => (
-                <div key={i} className="sheet-summary-line">
-                  {line}
-                </div>
-              ))}
+            <dd className="sheet-summary-scroll">
+              {/* 백엔드가 summary를 실제 줄바꿈("\n")으로 구조화(2026-09-16) —
+                  "HH:MM 내용"은 시간을 별도 칸으로 분리해 표처럼 정렬하고,
+                  "[n] ..." 부스 항목은 들여쓰기, 빈 줄은 그룹 사이 여백으로 렌더.
+                  Figma 시안(Bottom Sheet — 내용 예시) 컨펌 반영. 내용이 길면
+                  시트 전체가 늘어나지 않고 이 영역 안에서만 스크롤된다. */}
+              {localEvent.summary.split('\n').map((line, i) => {
+                if (line === '') return <div key={i} className="sheet-summary-gap" />
+                const timeMatch = line.match(/^(\d{2}:\d{2})\s(.+)$/)
+                if (timeMatch) {
+                  return (
+                    <div key={i} className="sheet-summary-line sheet-summary-line--time">
+                      <span className="sheet-summary-time">{timeMatch[1]}</span>
+                      <span>{timeMatch[2]}</span>
+                    </div>
+                  )
+                }
+                if (line.startsWith('[')) {
+                  return (
+                    <div key={i} className="sheet-summary-line sheet-summary-line--item">
+                      {line}
+                    </div>
+                  )
+                }
+                return (
+                  <div key={i} className="sheet-summary-line sheet-summary-line--header">
+                    {line}
+                  </div>
+                )
+              })}
             </dd>
           </div>
         )}
