@@ -594,12 +594,31 @@
   position: absolute;
   top: 12px;
   right: 16px;
-  background: none;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
   border: none;
+  border-radius: var(--radius-pill);
   font-size: 16px;
   color: var(--color-text-muted);
   cursor: pointer;
   padding: 4px;
+  z-index: 1;
+}
+
+/* 마커 상세 시트 상단 장소 사진 — 장소당 1장 고정, 16:9 크롭(object-fit: cover).
+   실사진 원본 비율이 3:2/16:9로 섞여 있어(카포전 6개 장소) 카드에서는 16:9로
+   통일하기로 확정(2026-09-15, Figma 시안 컨펌). */
+.sheet-photo {
+  display: block;
+  width: calc(100% + 40px);
+  margin: -20px -20px 16px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--color-bg-sunken);
 }
 
 .sheet-badge-row {

@@ -3,6 +3,7 @@ import { formatDateRange, formatTimeRange, formatLocation, kakaoDirectionsUrl } 
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { categorize, categoryMeta } from '../categories'
+import { venuePhotoUrl } from '../venuePhotos'
 
 const reportKey = (id, kind) => `mapit:reported:${id}:${kind}`
 
@@ -184,6 +185,7 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
   }
 
   const hasBadge = endedCount >= 1 || localEvent.location_changed
+  const photoUrl = venuePhotoUrl(localEvent)
 
   return (
     <>
@@ -191,6 +193,10 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
         <button className="sheet-back" type="button" onClick={onBack}>
           ← 목록
         </button>
+      )}
+
+      {photoUrl && (
+        <img className="sheet-photo" src={photoUrl} alt={localEvent.building_name || ''} loading="lazy" />
       )}
 
       {hasBadge && (
