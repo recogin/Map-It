@@ -561,7 +561,9 @@
   background: var(--color-bg-scrim);
   display: flex;
   align-items: flex-end;
-  z-index: 10;
+  /* agenda-panel(15)보다 위 — 일정 목록에서 항목을 눌러 상세 시트를 열면 시트가
+     일정 패널에 가려지지 않고 그 위에 떠야 한다(2026-09-16 확인). */
+  z-index: 20;
   animation: fade-in 0.15s ease-out;
 }
 
