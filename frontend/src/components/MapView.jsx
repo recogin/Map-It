@@ -8,6 +8,7 @@ import AgendaView from './AgendaView'
 import { LocationIcon, FeedbackIcon, AddIcon } from '../icons'
 import { categorize, categoryMeta } from '../categories'
 import { isLiveNow } from '../eventFormat'
+import { useOutsideClick } from '../useOutsideClick'
 
 // "지금 진행 중"(LIVE) 재계산 주기 — 데이터가 분(HH:MM) 단위라 1분이면 충분하고,
 // 45초 마커 폴링과 별개로 돈다(폴링 없이도 시간 경과만으로 LIVE 상태가 바뀌어야
@@ -215,6 +216,7 @@ export default function MapView({ onAddClick }) {
   const toastTimerRef = useRef(null)
   const allEventsRef = useRef([]) // 마지막으로 받아온 전체 목록 — 필터 바뀔 때 재조회 없이 재사용
   const boundaryToastAtRef = useRef(0) // 캠퍼스 이탈 토스트 스팸 방지용 타임스탬프
+  const agendaPanelRef = useRef(null)
 
   const [status, setStatus] = useState('loading') // loading | ready | error | no-key
   const [errorMessage, setErrorMessage] = useState('')
@@ -352,6 +354,10 @@ export default function MapView({ onAddClick }) {
     }
   }, [])
 
+  // PC는 일정 패널이 배경 딤 없이 지도 위에 떠서(계속 조작 가능하게) 바깥 클릭으로
+  // 안 닫혔다 — 별도로 감지(§useOutsideClick, 2026-09-16 사용자 버그 리포트).
+  useOutsideClick(agendaPanelRef, () => setActiveView('map'), activeView === 'agenda')
+
   function handleSearchSelect(event) {
     setSelectedGroup([event])
     if (mapObjRef.current && event.lat != null && event.lng != null) {
@@ -471,7 +477,7 @@ export default function MapView({ onAddClick }) {
       )}
 
       {status === 'ready' && activeView === 'agenda' && (
-        <div className="agenda-panel">
+        <div className="agenda-panel" ref={agendaPanelRef}>
           <div className="agenda-panel-header">
             <h2>카포전 일정</h2>
             <button

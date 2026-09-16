@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   formatDateRange,
   formatTimeRange,
@@ -11,6 +11,7 @@ import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { categorize, categoryMeta } from '../categories'
 import { venuePhoto } from '../venuePhotos'
+import { useOutsideClick } from '../useOutsideClick'
 
 const reportKey = (id, kind) => `mapit:reported:${id}:${kind}`
 
@@ -56,6 +57,10 @@ export default function MarkerDetailSheet({
   onRefreshMarkers,
 }) {
   const [subIndex, setSubIndex] = useState(null)
+  const sheetRef = useRef(null)
+  // PC는 배경 딤 없이 지도 위에 떠서(계속 조작 가능하게) backdrop onClick이 안
+  // 먹는다 — 바깥 클릭 시 닫히게 별도로 감지(§useOutsideClick, 2026-09-16).
+  useOutsideClick(sheetRef, onClose, Boolean(group && group.length > 0))
 
   // 다른 위치를 열면 목록 화면으로 리셋한다.
   useEffect(() => {
@@ -69,7 +74,7 @@ export default function MarkerDetailSheet({
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div ref={sheetRef} className="sheet" onClick={(e) => e.stopPropagation()}>
         <button className="sheet-close" type="button" onClick={onClose} aria-label="닫기">
           ✕
         </button>
