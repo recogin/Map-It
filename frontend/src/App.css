@@ -1325,10 +1325,12 @@
     bottom: 32px;
   }
 
-  /* 상세 시트를 엣지 없는 우측 플로팅 카드로 — 배경 딤 없이, 카드만 pointer-events */
+  /* 상세 시트를 엣지 없는 우측 플로팅 카드로 — 배경 딤 없이, 카드만 pointer-events.
+     위쪽 여백은 일정 팝업(agenda-panel)의 top:160px과 맞춰서 나란히 열렸을 때
+     상단선이 맞게(2026-09-16 피드백). */
   .sheet-backdrop {
     background: transparent;
-    align-items: center;
+    align-items: flex-start;
     justify-content: flex-end;
     pointer-events: none;
   }
@@ -1336,9 +1338,9 @@
   .sheet {
     pointer-events: auto;
     width: 400px;
-    max-height: 76vh;
+    max-height: calc(100% - 192px);
     border-radius: var(--radius-lg);
-    margin: 0 32px 0 0;
+    margin: 160px 32px 32px 0;
   }
 
   .view-toggle {
