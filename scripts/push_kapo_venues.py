@@ -63,6 +63,22 @@ AI e-Sports 결승/축구/야구/농구/과학퀴즈)에 한 줄 설명 + 경기
 소개 페이지(program-introduction.do)로 재교체(사용자가 파일 갱신). `STAGE_SOURCE_URL`
 (무대, 인스타그램)은 그대로.
 
+2026-09-16 밤 추가(프론트 세션 경유, 사용자 확정): 푸드트럭 마커 추가(9/18·9/19
+이틀 다 11:00–23:00, POSPLEX 앞 광장) — 학생 부스와 같은 패턴으로 날짜별 2개 마커.
+카테고리 키워드("푸드트럭")는 프론트 categories.js에 이미 반영·배포됨.
+
+같은 타이밍에 POSPLEX 앞 이벤트(개막식/교류공연/과학퀴즈/폐막식/푸드트럭/학생 부스)
+6종이 전부 정확히 같은 좌표라 지도에서 한 뭉치로 겹쳐 리스트가 길어지는 문제 —
+사용자가 "핀을 살짝 흩뿌리기"로 확정. **`POSPLEX_SCATTER`는 실제 정밀 위치가
+아니라 시각적으로 안 겹치게 하려는 근사치**다(대운동장 추정치 건과 같은 맥락 —
+정확도를 부풀리지 않으려고 명시). POSPLEX 중심에서 반경 ~18m 육각형 배치, 위도
+1도=111,320m·이 위도에서 경도 1도≈90,058m 기준으로 계산(프론트 세션 산출).
+
+2026-09-16 밤 추가: 교류공연·폐막식 라인업 팀 이름에 소속 캠퍼스 표기 추가(사용자가
+`KAPO WAR/카포전 무대 시간표.txt`에서 발견해서 알려줌) — "종강 후 티타임 (POSTECH)"
+식으로 이름 뒤에 괄호. 영상제 1부/2부(PBS & VOK 공동 진행)와 연예인 공연, 폐막식·
+개막식 본행사는 소속 정보가 따로 없어서 그대로 둠.
+
 실행 (레포 루트, .env 에 MAPIT_WORKER_URL/MAPIT_INGEST_SECRET 필요):
   python -m scripts.push_kapo_venues
 """
@@ -130,6 +146,25 @@ STAGE_TITLES = {"전야제", "개막식", "교류공연 및 영상제", "폐막�
 # 학생 부스 소개 링크 — 같은 파일의 "학생 부스" 행.
 BOOTH_SOURCE_URL = "https://pokawar.postech.ac.kr/pokawar/event/program-introduction.do"
 
+# POSPLEX 앞에 몰린 이벤트를 겹치지 않게 흩뿌리는 근사 좌표(§모듈 docstring 참고).
+# **실제 정밀 위치 아님** — 지도에서 핀이 안 겹치게 하려는 시각적 근사치일 뿐.
+# title이 정확히 일치하면(학생 부스는 "학생 부스"로 시작하는 것 전부) 이 좌표로
+# POSPLEX 중심 좌표를 덮어쓴다.
+#
+# 2026-09-16 밤 재조정: 6개 다 따로 흩뿌리는 대신 카테고리 성격으로 4그룹 —
+# 개막식/교류공연/폐막식(전부 "무대" 성격)은 한 좌표로 합쳐서 기존 핀 겹침
+# 클러스터링(N건 뱃지)으로 묶이게 하고, 과학퀴즈/푸드트럭/학생 부스는 계속 분리.
+# 프론트가 겹친 자리를 카테고리 이모지로 대표 표시하도록 바꿀 예정이라 이쪽이
+# 더 자연스러움(사용자 확정, 프론트 세션 경유).
+POSPLEX_SCATTER: dict[str, tuple[float, float]] = {
+    "개막식": (36.0193732, 129.3242901),
+    "교류공연 및 영상제": (36.0193732, 129.3242901),
+    "과학퀴즈": (36.0191306, 129.3244633),
+    "폐막식": (36.0193732, 129.3242901),
+    "푸드트럭": (36.0191306, 129.3241169),
+    "학생 부스": (36.0192924, 129.3241169),
+}
+
 
 def _lineup(entries: list[tuple[str, str]]) -> str:
     """[(시간, 이름), ...] → "HH:MM 이름"을 한 줄씩 — 시간이 먼저 오고 줄바꿈으로
@@ -157,23 +192,25 @@ SCHEDULE = [
     ("e-Sports", "2026-09-18", "15:00", "17:30", ESPORTS, None, None),
     ("교류공연 및 영상제", "2026-09-18", "18:15", "20:15", POSPLEX, "앞 무대", _lineup([
         ("18:15", "영상제 1부 (PBS & VOK)"),
-        ("18:30", "종강 후 티타임"),
-        ("18:55", "강적"),
+        ("18:30", "종강 후 티타임 (POSTECH)"),
+        ("18:55", "강적 (KAIST)"),
         ("19:20", "영상제 2부 (PBS & VOK)"),
-        ("19:35", "CarpeDiem"),
-        ("20:00", "CTRL-D"),
+        ("19:35", "CarpeDiem (KAIST)"),
+        ("20:00", "CTRL-D (POSTECH)"),
     ])),
+    ("푸드트럭", "2026-09-18", "11:00", "23:00", POSPLEX, "앞 광장", None),
+    ("푸드트럭", "2026-09-19", "11:00", "23:00", POSPLEX, "앞 광장", None),
     ("축구", "2026-09-18", "21:00", "23:00", FIELD, None, None),
     ("야구", "2026-09-19", "10:00", "12:30", BASEBALL, None, None),
     ("과학퀴즈", "2026-09-19", "14:00", "15:30", POSPLEX, "앞 무대", None),
     ("농구", "2026-09-19", "16:00", "18:00", GYM, None, None),
     ("폐막식", "2026-09-19", "19:00", "22:00", POSPLEX, "앞 광장", _lineup([
         ("19:00", "폐막식"),
-        ("19:35", "BREMEN"),
-        ("20:00", "Twenties Dream"),
-        ("20:25", "VOCES"),
-        ("20:45", "구토스"),
-        ("21:05", "P-FUNK"),
+        ("19:35", "BREMEN (POSTECH)"),
+        ("20:00", "Twenties Dream (KAIST)"),
+        ("20:25", "VOCES (POSTECH)"),
+        ("20:45", "구토스 (KAIST)"),
+        ("21:05", "P-FUNK (POSTECH)"),
         ("21:30", "연예인 공연"),
     ])),
 ]
@@ -219,6 +256,8 @@ def build_markers() -> list[dict]:
         nk = f"kapowar-2026-{date}-{title}".replace(" ", "_")
         room = sub or venue_note
         game = GAME_INFO.get(title)
+        if title in POSPLEX_SCATTER:
+            lat, lng = POSPLEX_SCATTER[title]
         markers.append({
             "natural_key": nk,
             "title": f"[포카전] {title}",
@@ -247,6 +286,7 @@ def build_markers() -> list[dict]:
         })
 
     venue_name, _, lat, lng = POSPLEX
+    lat, lng = POSPLEX_SCATTER["학생 부스"]
     booth_summary = build_booth_summary()
     for day_label, date, t_start, t_end in BOOTH_DAYS:
         nk = f"kapowar-2026-{date}-학생_부스_({day_label})"
