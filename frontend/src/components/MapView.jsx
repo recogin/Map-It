@@ -359,6 +359,17 @@ export default function MapView({ onAddClick }) {
     }
   }
 
+  // 일정 뷰에서 행사를 누르면: PC는 지도 위 좌측 팝업 옆에 상세 시트가 떠서 문제
+  // 없지만, 모바일은 화면이 좁아 전체화면 일정 패널 위에 시트가 또 겹쳐 뜨는 게
+  // 복잡해 보인다는 피드백(2026-09-16) — 화면이 좁을 때만 지도로 돌아가면서
+  // 그 위치로 이동한 상세 시트를 보여준다. 860px는 App.css PC 브레이크포인트와 동일.
+  function handleAgendaSelect(event) {
+    if (window.innerWidth < 860) {
+      setActiveView('map')
+    }
+    handleSearchSelect(event)
+  }
+
   // 내 위치 — one-shot. 버튼을 다시 누르면 재요청(§2-2).
   function handleLocateMe() {
     if (!navigator.geolocation) {
@@ -473,7 +484,7 @@ export default function MapView({ onAddClick }) {
             </button>
           </div>
           <div className="agenda-panel-scroll">
-            <AgendaView events={allEvents} now={now} onSelect={handleSearchSelect} />
+            <AgendaView events={allEvents} now={now} onSelect={handleAgendaSelect} />
           </div>
         </div>
       )}
