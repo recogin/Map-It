@@ -4,8 +4,15 @@ import MarkerDetailSheet from './MarkerDetailSheet'
 import SearchPanel from './SearchPanel'
 import FilterChips from './FilterChips'
 import FeedbackSheet from './FeedbackSheet'
+import AgendaView from './AgendaView'
 import { LocationIcon, FeedbackIcon, AddIcon } from '../icons'
 import { categorize, categoryMeta } from '../categories'
+import { isLiveNow } from '../eventFormat'
+
+// "지금 진행 중"(LIVE) 재계산 주기 — 데이터가 분(HH:MM) 단위라 1분이면 충분하고,
+// 45초 마커 폴링과 별개로 돈다(폴링 없이도 시간 경과만으로 LIVE 상태가 바뀌어야
+// 하므로). docs 백엔드 제안(2026-09-16): 서버 계산 대신 클라이언트 시각 기준.
+const LIVE_TICK_MS = 60000
 
 const KAKAO_APP_KEY = import.meta.env.VITE_KAKAO_JS_KEY
 
@@ -105,7 +112,7 @@ function pinScaleForLevel(level) {
 // admin 페이지에서 입력)가 있으면 active/ended 대신 핀 색 자체가 학교색이 된다
 // (카이스트=파랑/포스텍=빨강, 공식 브랜드 컬러 — tokens.css. 처음엔 깃발 오버레이였는데
 // 안 예쁘다는 피드백으로 2026-09-14 리컬러 방식으로 교체). 자동 갱신은 아래 폴링 참고.
-function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
+function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold, now) {
   return groups.map((group) => {
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
     const isCluster = group.length > 1
@@ -156,6 +163,16 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
         el.appendChild(dot)
       }
     }
+    // "지금 진행 중"(LIVE) — 그룹 안에 하나라도 지금 시간대에 걸치는 행사가 있으면
+    // 핀 모서리에 작은 빨간 점을 얹는다. 28px 핀에 "LIVE" 텍스트 배지는 너무 작아서
+    // 안 예뻐서(Figma 48px 시안 기준이었음), 지도 핀은 점으로만 표시하고 텍스트
+    // 배지는 상세 시트/아젠다 뷰에서 보여준다(2026-09-16 시안 확정).
+    if (group.some((e) => isLiveNow(e, now))) {
+      const live = document.createElement('span')
+      live.className = 'map-pin-live'
+      el.appendChild(live)
+    }
+
     el.addEventListener('click', () => onGroupClick(group))
 
     return new kakao.maps.CustomOverlay({
@@ -209,6 +226,12 @@ export default function MapView({ onAddClick }) {
   const [locating, setLocating] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState(null) // null=전체
+  // 지도/일정(아젠다) 뷰 전환 — 모바일은 전체화면 전환, PC는 지도 위 플로팅
+  // 패널(오버레이)로 표현만 다르고 상태는 하나(2026-09-16, 백엔드와 합의한 구조).
+  const [activeView, setActiveView] = useState('map') // 'map' | 'agenda'
+  // "지금 진행 중"(LIVE) 재계산용 시계 — 1분마다 갱신되면 핀/시트/아젠다가 같이 갱신된다.
+  const [now, setNow] = useState(() => new Date())
+  const [allEvents, setAllEvents] = useState([]) // 아젠다 뷰용(지도 핀은 ref+명령형 렌더 유지)
   // 제보 완료/실패, 마커 로드 실패를 전부 이 토스트 하나로 처리한다.
   // { type: 'success' | 'error', message, actionLabel?, onAction? }
   const [toast, setToast] = useState(null)
@@ -233,7 +256,7 @@ export default function MapView({ onAddClick }) {
     const filtered = activeCategory ? events.filter((e) => categorize(e.title) === activeCategory) : events
     markerInstancesRef.current.forEach((m) => m.setMap(null))
     const groups = groupEventsByLocation(filtered)
-    markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, setSelectedGroup, ENDED_THRESHOLD)
+    markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, setSelectedGroup, ENDED_THRESHOLD, now)
     setMarkerCount(filtered.filter((e) => e.lat != null && e.lng != null).length)
   }
 
@@ -243,6 +266,7 @@ export default function MapView({ onAddClick }) {
     getMarkers()
       .then((events) => {
         allEventsRef.current = events
+        setAllEvents(events) // 아젠다 뷰는 일반 React 렌더라 ref 대신 state로도 들고 있는다
         renderPins(map, kakao, events)
         if (!silent) dismissToast()
       })
@@ -305,13 +329,28 @@ export default function MapView({ onAddClick }) {
     }
   }, [])
 
-  // 필터 칩을 누르면 재조회 없이 캐시된 목록으로 다시 그린다.
+  // 필터 칩을 누르거나(재조회 없이 캐시로 다시 그림) 1분 시계가 틱할 때(LIVE 판정
+  // 갱신) 핀을 다시 그린다.
   useEffect(() => {
     if (mapObjRef.current && window.kakao) {
       renderPins(mapObjRef.current, window.kakao, allEventsRef.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCategory])
+  }, [activeCategory, now])
+
+  // "지금 진행 중"(LIVE) 갱신용 1분 시계. 탭이 안 보일 땐 굳이 돌릴 필요 없다(§2-4의
+  // 45초 폴링과 같은 절약 이유).
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === 'visible') setNow(new Date())
+    }
+    const intervalId = setInterval(tick, LIVE_TICK_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(intervalId)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [])
 
   function handleSearchSelect(event) {
     setSelectedGroup([event])
@@ -392,10 +431,50 @@ export default function MapView({ onAddClick }) {
         </div>
       )}
 
+      {/* 지도/일정 전환 — 상태는 activeView 하나, 모바일은 전체화면 전환·PC는 지도 위
+          플로팅 패널로 표현만 다르다(App.css 참고, 2026-09-16 확정). */}
+      {status === 'ready' && (
+        <div className="view-toggle">
+          <button
+            type="button"
+            className={`view-toggle-btn${activeView === 'map' ? ' view-toggle-btn--active' : ''}`}
+            onClick={() => setActiveView('map')}
+          >
+            지도
+          </button>
+          <button
+            type="button"
+            className={`view-toggle-btn${activeView === 'agenda' ? ' view-toggle-btn--active' : ''}`}
+            onClick={() => setActiveView('agenda')}
+          >
+            일정
+          </button>
+        </div>
+      )}
+
       {status === 'ready' && (
         <div className="map-toolbar">
           <SearchPanel onSelect={handleSearchSelect} me={me} />
           <FilterChips active={activeCategory} onChange={setActiveCategory} />
+        </div>
+      )}
+
+      {status === 'ready' && activeView === 'agenda' && (
+        <div className="agenda-panel">
+          <div className="agenda-panel-header">
+            <h2>카포전 일정</h2>
+            <button
+              type="button"
+              className="agenda-panel-close"
+              onClick={() => setActiveView('map')}
+              aria-label="닫기"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="agenda-panel-scroll">
+            <AgendaView events={allEvents} now={now} onSelect={handleSearchSelect} />
+          </div>
         </div>
       )}
 
@@ -493,6 +572,7 @@ export default function MapView({ onAddClick }) {
         group={selectedGroup}
         onClose={() => setSelectedGroup(null)}
         me={me}
+        now={now}
         endedThreshold={ENDED_THRESHOLD}
         onReportSuccess={(message) => showToast('success', message)}
         onReportError={(message) => showToast('error', message)}

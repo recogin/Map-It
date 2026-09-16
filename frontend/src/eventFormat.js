@@ -47,6 +47,20 @@ export function kakaoDirectionsUrl(event) {
   return `https://map.kakao.com/link/to/${name},${event.lat},${event.lng}`
 }
 
+// "지금 진행 중"(LIVE) 판정 — 클라이언트(KST) 시각 기준으로 date_start+time_start ~
+// time_end 사이인지 그냥 비교한다. 서버(Worker)에서 계산하면 UTC/KST 변환 버그
+// 위험이 또 생겨서(expires_at에서 이미 한 번 겪음) 클라이언트에서 계산하기로 확정
+// (2026-09-16, 백엔드 의견). 방문자는 실제로 캠퍼스 현장에 있어 브라우저가 이미
+// KST라고 가정해도 안전하다.
+export function isLiveNow(event, now = new Date()) {
+  if (!event.date_start || !event.time_start || !event.time_end) return false
+  const start = new Date(`${event.date_start}T${event.time_start}:00`)
+  const endDate = event.is_multiday && event.date_end ? event.date_end : event.date_start
+  const end = new Date(`${endDate}T${event.time_end}:00`)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return false
+  return now >= start && now <= end
+}
+
 // source_url 라벨 — 원문 URL을 그대로 노출하지 말고 "{제목} 소개 보기"로 표시해달라는
 // 요청(2026-09-16). title의 "[포카전] " 같은 대괄호 접두사는 라벨에서 떼어낸다.
 export function sourceLinkLabel(event) {

@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { formatDateRange, formatTimeRange, formatLocation, kakaoDirectionsUrl, sourceLinkLabel } from '../eventFormat'
+import {
+  formatDateRange,
+  formatTimeRange,
+  formatLocation,
+  kakaoDirectionsUrl,
+  sourceLinkLabel,
+  isLiveNow,
+} from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { categorize, categoryMeta } from '../categories'
@@ -42,6 +49,7 @@ export default function MarkerDetailSheet({
   group,
   onClose,
   me,
+  now,
   endedThreshold = 2,
   onReportSuccess,
   onReportError,
@@ -67,12 +75,13 @@ export default function MarkerDetailSheet({
         </button>
 
         {showList ? (
-          <SheetList group={group} me={me} endedThreshold={endedThreshold} onPick={setSubIndex} />
+          <SheetList group={group} me={me} now={now} endedThreshold={endedThreshold} onPick={setSubIndex} />
         ) : (
           <SheetDetail
             key={event.id ?? event.title}
             event={event}
             me={me}
+            now={now}
             endedThreshold={endedThreshold}
             onBack={group.length > 1 ? () => setSubIndex(null) : null}
             onReportSuccess={onReportSuccess}
@@ -85,7 +94,7 @@ export default function MarkerDetailSheet({
   )
 }
 
-function SheetList({ group, me, endedThreshold, onPick }) {
+function SheetList({ group, me, now, endedThreshold, onPick }) {
   const place = formatLocation(group[0])
   return (
     <>
@@ -96,6 +105,7 @@ function SheetList({ group, me, endedThreshold, onPick }) {
         {group.map((e, i) => {
           const time = formatTimeRange(e)
           const ended = (e.ended_reports || 0) >= endedThreshold
+          const live = isLiveNow(e, now)
           const dist = formatDistance(distanceTo(me, e))
           const cat = categoryMeta(categorize(e.title))
           return (
@@ -103,6 +113,7 @@ function SheetList({ group, me, endedThreshold, onPick }) {
               <button className="sheet-group-item" type="button" onClick={() => onPick(i)}>
                 <span className="sheet-group-item-title">
                   {e.title}
+                  {live && <span className="sheet-badge sheet-badge--live sheet-badge--inline">LIVE</span>}
                   {ended && <span className="sheet-badge sheet-badge--ended sheet-badge--inline">종료됨</span>}
                 </span>
                 {cat && (
@@ -127,7 +138,7 @@ function SheetList({ group, me, endedThreshold, onPick }) {
   )
 }
 
-function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onReportError, onRefreshMarkers }) {
+function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, onReportError, onRefreshMarkers }) {
   // 제보 성공 시 배지·버튼 상태를 즉시 반영하기 위한 로컬 사본(낙관적 업데이트).
   // 서버 재조회 없이도 같은 시트를 계속 보고 있는 동안 상태가 맞게 보인다.
   const [localEvent, setLocalEvent] = useState(event)
@@ -184,7 +195,8 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
     handleReport(kind)
   }
 
-  const hasBadge = endedCount >= 1 || localEvent.location_changed
+  const live = isLiveNow(localEvent, now)
+  const hasBadge = live || endedCount >= 1 || localEvent.location_changed
   const photo = venuePhoto(localEvent)
 
   return (
@@ -213,6 +225,7 @@ function SheetDetail({ event, me, endedThreshold, onBack, onReportSuccess, onRep
 
       {hasBadge && (
         <div className="sheet-badge-row">
+          {live && <span className="sheet-badge sheet-badge--live">🔴 지금 진행 중</span>}
           {isEnded && <span className="sheet-badge sheet-badge--ended">종료됨</span>}
           {!isEnded && endedCount >= 1 && <span className="sheet-badge">⚠ 종료 제보 {endedCount}건</span>}
           {localEvent.location_changed && <span className="sheet-badge">⚠ 장소변경</span>}

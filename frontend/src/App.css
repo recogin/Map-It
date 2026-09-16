@@ -676,6 +676,11 @@
   color: var(--color-marker-ended-text);
 }
 
+.sheet-badge--live {
+  background: #fbeaea;
+  color: #b32424;
+}
+
 .sheet-badge--inline {
   margin-left: 8px;
   vertical-align: middle;
@@ -1095,6 +1100,168 @@
   cursor: not-allowed;
 }
 
+/* "지금 진행 중"(LIVE) — 핀 모서리의 작은 빨간 점. 28px 핀엔 텍스트 배지가 너무
+   작아서(Figma는 48px 컴포넌트 기준 시안), 지도 핀은 점만, 텍스트 배지는 상세
+   시트/아젠다 뷰에서(2026-09-16). */
+.map-pin-live {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #d14343;
+  border: 1.5px solid var(--color-marker-active-ring);
+}
+
+/* 지도/일정 뷰 전환 — 상태는 activeView 하나, 모바일은 전체화면 전환·PC는 지도 위
+   플로팅 패널로 표현만 다르다(2026-09-16, 백엔드와 합의한 구조). */
+.view-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-card);
+}
+
+.view-toggle-btn {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.view-toggle-btn--active {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+/* 일정(아젠다) 패널 — 모바일 기본값은 지도 전체를 덮는 전체화면. PC 브레이크포인트
+   에서 지도 위 우측 플로팅 카드로 덮어쓴다(마커 상세 시트의 PC 패턴과 동일). */
+.agenda-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface);
+}
+
+.agenda-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 20px 12px calc(20px + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.agenda-panel-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.agenda-panel-close {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-sunken);
+  border: none;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.agenda-panel-scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.agenda-empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.agenda-date-header {
+  padding: 16px 20px 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.agenda-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 20px;
+  border: none;
+  border-bottom: 1px solid var(--color-border-default);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.agenda-row-time {
+  flex: 0 0 40px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.agenda-row-time--live {
+  color: var(--color-accent);
+}
+
+.agenda-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.agenda-row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agenda-row-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.agenda-live-badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #d14343;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.agenda-row-meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
 /* PC 화면 최적화(docs/KAPOWAR_PLAN.md "바로 반영") — 지도는 꽉 채우고, 검색·필터는
    중앙 카드 하나로, 마커 상세는 엣지 없는 우측 플로팅 카드로. Figma Screens
    "08 PC 레이아웃" 참고. 모바일 규칙은 그대로 두고 이 브레이크포인트에서만 덮어쓴다. */
@@ -1172,5 +1339,26 @@
     max-height: 76vh;
     border-radius: var(--radius-lg);
     margin: 0 32px 0 0;
+  }
+
+  .view-toggle {
+    top: 24px;
+    right: 32px;
+  }
+
+  /* 일정 패널을 전체화면 대신 지도 위 우측 플로팅 카드로 — 상세 시트의 PC 패턴과
+     동일(배경 딤 없이 지도는 계속 보이고 조작 가능, 카드만 떠 있음). */
+  .agenda-panel {
+    inset: auto;
+    top: 80px;
+    right: 32px;
+    bottom: 32px;
+    width: 420px;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .agenda-panel-header {
+    padding: 20px 20px 12px;
   }
 }
