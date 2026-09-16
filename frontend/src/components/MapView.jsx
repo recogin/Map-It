@@ -110,8 +110,18 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
     const isCluster = group.length > 1
     const event = isCluster ? null : group[0]
+    // 겹친 행사들이 전부 같은 카테고리면(예: 개막식/교류공연/폐막식 전부 부스·공연,
+    // AI e-Sports 결승/e-Sports 전부 IT 종목) 숫자 뱃지 대신 그 카테고리로 대표한다
+    // (2026-09-16 피드백 — "몇 개 겹친 것보다 카테고리로 대표하는 게 낫겠다").
+    const sharedCategory = isCluster
+      ? [...new Set(group.map((e) => categorize(e.title)))]
+      : null
+    const clusterCategory =
+      sharedCategory && sharedCategory.length === 1 && sharedCategory[0] ? sharedCategory[0] : null
     const kind = isCluster
-      ? 'cluster'
+      ? clusterCategory
+        ? 'active'
+        : 'cluster'
       : event.result === 'kaist' || event.result === 'postech'
         ? event.result
         : isEnded(event, threshold)
@@ -121,10 +131,17 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold) {
     const el = document.createElement('div')
     el.className = `map-pin map-pin--${kind}`
 
-    if (isCluster) {
+    if (isCluster && !clusterCategory) {
       el.classList.add('t-badge')
       el.textContent = String(group.length)
       el.title = `이 위치의 행사 ${group.length}건`
+    } else if (isCluster && clusterCategory) {
+      const cat = categoryMeta(clusterCategory)
+      el.title = `이 위치의 행사 ${group.length}건 · ${cat.label}`
+      const icon = document.createElement('span')
+      icon.className = 'map-pin-icon'
+      icon.textContent = cat.emoji
+      el.appendChild(icon)
     } else {
       el.title = event.title
       const cat = categoryMeta(categorize(event.title))
