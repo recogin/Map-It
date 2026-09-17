@@ -1368,3 +1368,138 @@
     padding: 20px 20px 12px;
   }
 }
+
+/* /survey — SUS 현장 설문. 지도 앱과 분리된 독립 페이지라 기존 토큰만 재사용해서
+   최소한으로(2026-09-17, 카포전 전날 급요청 — 디자인에 시간 안 씀). */
+.survey-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-bg-sunken);
+  display: flex;
+  justify-content: center;
+  padding: 32px 16px calc(48px + env(safe-area-inset-bottom));
+  font-family: var(--font-family-base);
+  color: var(--color-text-primary);
+}
+
+.survey-page--done {
+  align-items: center;
+}
+
+.survey-card {
+  width: 100%;
+  max-width: 480px;
+  height: fit-content;
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 28px 20px;
+}
+
+.survey-intro {
+  color: var(--color-text-muted);
+  margin: 8px 0 24px;
+}
+
+.survey-done-text {
+  color: var(--color-text-muted);
+  margin-top: 8px;
+}
+
+.survey-question {
+  margin-bottom: 22px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.survey-question:last-of-type {
+  border-bottom: none;
+}
+
+.survey-question-text {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.survey-scale {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.survey-scale-btn {
+  flex: 1;
+  max-width: 52px;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  color: var(--color-text-body);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.survey-scale-btn:hover {
+  border-color: var(--color-accent);
+}
+
+.survey-scale-btn--active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.survey-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.survey-comment {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border-default);
+  resize: vertical;
+}
+
+.survey-error {
+  color: var(--color-status-danger);
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.survey-submit-btn {
+  display: block;
+  width: 100%;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-on-accent);
+  background: var(--color-accent);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 14px;
+  cursor: pointer;
+}
+
+.survey-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.survey-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 10px;
+}
