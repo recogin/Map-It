@@ -55,3 +55,23 @@ CREATE TABLE IF NOT EXISTS feedback (
   client_hash  TEXT,
   created_at   TEXT NOT NULL
 );
+
+-- SUS(System Usability Scale, Brooke 1996) 10문항 응답. q1~q10은 1~5 Likert
+-- 원점수 그대로 저장(가공 안 함) — sus_score는 조회 시 계산(§Worker adminReadSus).
+-- 표준 도구 사용 요청(3주차 교수 피드백) 반영, docs/FIELD_SURVEY.md 참고.
+CREATE TABLE IF NOT EXISTS sus_responses (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  q1           INTEGER NOT NULL,
+  q2           INTEGER NOT NULL,
+  q3           INTEGER NOT NULL,
+  q4           INTEGER NOT NULL,
+  q5           INTEGER NOT NULL,
+  q6           INTEGER NOT NULL,
+  q7           INTEGER NOT NULL,
+  q8           INTEGER NOT NULL,
+  q9           INTEGER NOT NULL,
+  q10          INTEGER NOT NULL,
+  comment      TEXT,
+  client_hash  TEXT,
+  created_at   TEXT NOT NULL
+);

@@ -18,6 +18,9 @@
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
  *                                     구조 변경으로 natural_key가 아예 없어진 옛 마커 정리용
+ *   POST   /survey/sus                { q1..q10: 1-5, comment? } — SUS 표준 사용성 설문(익명, 인증 불필요)
+ *   GET    /admin/survey/sus          Bearer — SUS 원본 응답 + 평균 점수 조회
+ *   DELETE /admin/survey/sus/:id      Bearer — 잘못 들어온 응답(테스트 등) 1건 삭제
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
@@ -96,6 +99,16 @@ export default {
       const markerIdMatch = pathname.match(/^\/admin\/markers\/(\d+)$/);
       if (request.method === "DELETE" && markerIdMatch) {
         return await adminDeleteMarker(request, env, cors, Number(markerIdMatch[1]));
+      }
+      if (request.method === "POST" && pathname === "/survey/sus") {
+        return await postSusSurvey(request, env, cors);
+      }
+      if (request.method === "GET" && pathname === "/admin/survey/sus") {
+        return await adminReadSus(request, env, cors);
+      }
+      const susIdMatch = pathname.match(/^\/admin\/survey\/sus\/(\d+)$/);
+      if (request.method === "DELETE" && susIdMatch) {
+        return await adminDeleteRow(request, env, cors, "sus_responses", Number(susIdMatch[1]));
       }
       return json({ detail: "not found" }, 404, cors);
     } catch (err) {
@@ -217,6 +230,51 @@ async function postFeedback(request, env, cors) {
     .prepare(`INSERT INTO feedback (message, client_hash, created_at) VALUES (?1, ?2, ?3)`)
     .bind(message, ch, new Date().toISOString()).run();
   return json({ ok: true }, 200, cors);
+}
+
+// SUS(System Usability Scale) 10문항 제출 — 인증 불필요, 누구나(카포전 현장
+// 지인 등) 제출 가능. docs/FIELD_SURVEY.md 참고. 원점수만 저장하고, 점수 계산은
+// 조회 시점(adminReadSus)에 한다 — 계산식이 나중에 바뀌어도 원본 응답은 그대로 보존.
+async function postSusSurvey(request, env, cors) {
+  const body = await request.json().catch(() => ({}));
+  const answers = [];
+  for (let i = 1; i <= 10; i++) {
+    const v = Number(body[`q${i}`]);
+    if (!Number.isInteger(v) || v < 1 || v > 5) {
+      return json({ detail: `q${i}는 1~5 사이의 정수여야 합니다.` }, 400, cors);
+    }
+    answers.push(v);
+  }
+  const comment = body.comment ? String(body.comment).trim().slice(0, 1000) : null;
+  const ch = await clientHash(request);
+  await env.DB
+    .prepare(
+      `INSERT INTO sus_responses (q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,comment,client_hash,created_at)
+       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)`,
+    )
+    .bind(...answers, comment, ch, new Date().toISOString())
+    .run();
+  return json({ ok: true }, 200, cors);
+}
+
+// SUS 점수 계산: 홀수 문항(긍정형)은 (답-1), 짝수 문항(부정형)은 (5-답)을 더해서
+// 0~40 → ×2.5로 0~100 스케일. Brooke(1996) 원 채점법 그대로.
+function susScore(r) {
+  const odd = [r.q1, r.q3, r.q5, r.q7, r.q9].reduce((s, v) => s + (v - 1), 0);
+  const even = [r.q2, r.q4, r.q6, r.q8, r.q10].reduce((s, v) => s + (5 - v), 0);
+  return (odd + even) * 2.5;
+}
+
+async function adminReadSus(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const { results } = await env.DB
+    .prepare(`SELECT * FROM sus_responses ORDER BY created_at DESC LIMIT 500`)
+    .all();
+  const rows = (results || []).map((r) => ({ ...r, sus_score: susScore(r) }));
+  const average = rows.length
+    ? Math.round((rows.reduce((s, r) => s + r.sus_score, 0) / rows.length) * 10) / 10
+    : null;
+  return json({ count: rows.length, average_sus_score: average, responses: rows }, 200, cors);
 }
 
 async function adminIngest(request, env, cors) {
@@ -402,6 +460,10 @@ const ADMIN_HTML = `<!doctype html>
     <h2>경기 결과 <span class="status">— 제목에 종목명 들어간 마커만 표시</span></h2>
     <div id="results"></div>
   </section>
+  <section>
+    <h2>SUS 설문 <span id="susSummary" class="status"></span></h2>
+    <div id="sus"></div>
+  </section>
 </main>
 <script>
   const LS_KEY = "mapit_admin_secret";
@@ -439,18 +501,49 @@ const ADMIN_HTML = `<!doctype html>
     const secret = document.getElementById("secret").value.trim();
     if (secret) localStorage.setItem(LS_KEY, secret);
 
-    const [reportsRes, feedbackRes, markersRes] = await Promise.all([
+    const [reportsRes, feedbackRes, markersRes, susRes] = await Promise.all([
       fetch("/admin/reports", { headers: authHeaders() }),
       fetch("/admin/feedback", { headers: authHeaders() }),
       fetch("/admin/markers", { headers: authHeaders() }),
+      fetch("/admin/survey/sus", { headers: authHeaders() }),
     ]);
-    if (reportsRes.status === 401 || feedbackRes.status === 401 || markersRes.status === 401) {
+    if (reportsRes.status === 401 || feedbackRes.status === 401 || markersRes.status === 401 || susRes.status === 401) {
       alert("시크릿이 틀렸거나 없어요.");
       return;
     }
     renderReports(await reportsRes.json());
     renderFeedback(await feedbackRes.json());
     renderResults((await markersRes.json()).filter(function (m) { return GAME_TITLE_RE.test(m.title); }));
+    renderSus(await susRes.json());
+  }
+
+  function renderSus(data) {
+    const el = document.getElementById("sus");
+    document.getElementById("susSummary").textContent = data.count
+      ? "(" + data.count + "건, 평균 " + data.average_sus_score + "점/100)"
+      : "";
+    if (!data.count) { el.innerHTML = '<p class="empty">응답 없음</p>'; return; }
+    el.innerHTML = "";
+    data.responses.forEach(function (r) {
+      const card = document.createElement("div");
+      card.className = "card result-row";
+      card.innerHTML =
+        '<div><div class="card-title">SUS ' + r.sus_score + '점</div>' +
+        '<div class="card-meta">' +
+        [r.q1, r.q2, r.q3, r.q4, r.q5, r.q6, r.q7, r.q8, r.q9, r.q10].join(", ") +
+        (r.comment ? " · " + escapeHtml(r.comment) : "") +
+        "</div>" +
+        '<div class="card-meta">' + formatTime(r.created_at) + "</div></div>" +
+        '<button class="btn-clear">삭제</button>';
+      card.querySelector("button").addEventListener("click", function () { deleteSus(r.id); });
+      el.appendChild(card);
+    });
+  }
+
+  async function deleteSus(id) {
+    const res = await fetch("/admin/survey/sus/" + id, { method: "DELETE", headers: authHeaders() });
+    if (!res.ok) { alert("실패했어요."); return; }
+    loadAll();
   }
 
   function renderResults(markers) {
