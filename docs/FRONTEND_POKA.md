@@ -62,7 +62,7 @@ App.css는 이번 스프린트에 통째로 갈아엎지 말 것 — Phase별로
 
 ### 0-4. 잡정리
 
-- `frontend/index.html` `<title>` → `Map-It` (또는 `Map-It · 포카전`). `lang="ko"`.
+- `frontend/index.html` `<title>` → `Map-It` (또는 `Map-It · 카포전`). `lang="ko"`.
 - `frontend/.env.example`에 아래 추가:
   ```
   VITE_API_BASE=

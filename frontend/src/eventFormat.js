@@ -62,7 +62,7 @@ export function isLiveNow(event, now = new Date()) {
 }
 
 // source_url 라벨 — 원문 URL을 그대로 노출하지 말고 "{제목} 소개 보기"로 표시해달라는
-// 요청(2026-09-16). title의 "[포카전] " 같은 대괄호 접두사는 라벨에서 떼어낸다.
+// 요청(2026-09-16). title의 "[카포전] " 같은 대괄호 접두사는 라벨에서 떼어낸다.
 export function sourceLinkLabel(event) {
   const title = (event.title || '').replace(/^\[.*?\]\s*/, '')
   return `${title} 소개 보기`

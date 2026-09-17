@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { submitSusSurvey } from '../api'
 
 // /survey — SUS(System Usability Scale) 표준 10문항 현장 설문. 3주차 수업
@@ -28,6 +28,12 @@ export default function SurveyPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
+
+  // SPA 공통 index.html <title>("Map-It · 카포전")이 지도 화면이랑 똑같아서
+  // 헷갈린다는 피드백(2026-09-17) — 이 페이지에서만 탭 제목을 따로 바꾼다.
+  useEffect(() => {
+    document.title = '카포전 설문조사'
+  }, [])
 
   const allAnswered = answers.every((a) => a != null)
 
