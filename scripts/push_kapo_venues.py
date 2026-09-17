@@ -79,6 +79,11 @@ AI e-Sports 결승/축구/야구/농구/과학퀴즈)에 한 줄 설명 + 경기
 식으로 이름 뒤에 괄호. 영상제 1부/2부(PBS & VOK 공동 진행)와 연예인 공연, 폐막식·
 개막식 본행사는 소속 정보가 따로 없어서 그대로 둠.
 
+2026-09-17 명칭 정정: 마커 제목 접두사를 "[포카전]"에서 "[카포전]"으로 통일.
+올해는 POSTECH이 주최라 정식 명칭이 "카포전"(사용자 확인) — 각 학교가 자기
+쪽을 앞에 붙여 부르는 관례(`KAPO WAR/카포전 관련 링크들.txt` 참고)라 지금까지
+혼용돼 있었음.
+
 실행 (레포 루트, .env 에 MAPIT_WORKER_URL/MAPIT_INGEST_SECRET 필요):
   python -m scripts.push_kapo_venues
 """
@@ -260,7 +265,7 @@ def build_markers() -> list[dict]:
             lat, lng = POSPLEX_SCATTER[title]
         markers.append({
             "natural_key": nk,
-            "title": f"[포카전] {title}",
+            "title": f"[카포전] {title}",
             "date_start": date,
             "date_end": None,
             "time_start": t_start,
@@ -292,7 +297,7 @@ def build_markers() -> list[dict]:
         nk = f"kapowar-2026-{date}-학생_부스_({day_label})"
         markers.append({
             "natural_key": nk,
-            "title": f"[포카전] 학생 부스 ({day_label})",
+            "title": f"[카포전] 학생 부스 ({day_label})",
             "date_start": date,
             "date_end": None,
             "time_start": t_start,
