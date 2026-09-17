@@ -640,7 +640,7 @@ export default function MapView({ onAddClick }) {
         <div className="survey-banner-bar">
           <div className="survey-banner-text">
             <div className="survey-banner-title">설문 참여하고 카포전 즐기기</div>
-            <div className="survey-banner-sub">1분이면 끝나요</div>
+            <div className="survey-banner-sub">2~3분이면 끝나요</div>
           </div>
           <a className="survey-banner-go" href="/survey" target="_blank" rel="noreferrer">
             참여하기
