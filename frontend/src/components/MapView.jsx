@@ -228,11 +228,21 @@ export default function MapView({ onAddClick }) {
   const [locating, setLocating] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState(null) // null=전체
+  // 45초 폴링(아래)의 setInterval 콜백이 마운트 시점의 activeCategory(=null)에
+  // stale closure로 갇혀서, 필터를 바꿔도 폴링이 계속 "전체"로 렌더해버리던 버그
+  // (2026-09-17 사용자 리포트) — ref는 재렌더 없이 항상 최신값을 읽을 수 있어서
+  // 오래된 클로저에서 호출돼도 최신 필터를 본다.
+  const activeCategoryRef = useRef(activeCategory)
+  activeCategoryRef.current = activeCategory
   // 지도/일정(아젠다) 뷰 전환 — 모바일은 전체화면 전환, PC는 지도 위 플로팅
   // 패널(오버레이)로 표현만 다르고 상태는 하나(2026-09-16, 백엔드와 합의한 구조).
   const [activeView, setActiveView] = useState('map') // 'map' | 'agenda'
   // "지금 진행 중"(LIVE) 재계산용 시계 — 1분마다 갱신되면 핀/시트/아젠다가 같이 갱신된다.
   const [now, setNow] = useState(() => new Date())
+  // activeCategoryRef와 같은 이유로 — 45초 폴링의 stale closure가 마운트 시점의
+  // now(과거 시각)로 LIVE 판정을 되돌려버리지 않도록.
+  const nowRef = useRef(now)
+  nowRef.current = now
   const [allEvents, setAllEvents] = useState([]) // 아젠다 뷰용(지도 핀은 ref+명령형 렌더 유지)
   // 제보 완료/실패, 마커 로드 실패를 전부 이 토스트 하나로 처리한다.
   // { type: 'success' | 'error', message, actionLabel?, onAction? }
@@ -255,10 +265,18 @@ export default function MapView({ onAddClick }) {
 
   // 캐시된 events에 현재 필터(activeCategory)를 적용해서 다시 그린다 — 네트워크 요청 없음.
   function renderPins(map, kakao, events) {
-    const filtered = activeCategory ? events.filter((e) => categorize(e.title) === activeCategory) : events
+    const category = activeCategoryRef.current
+    const filtered = category ? events.filter((e) => categorize(e.title) === category) : events
     markerInstancesRef.current.forEach((m) => m.setMap(null))
     const groups = groupEventsByLocation(filtered)
-    markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, setSelectedGroup, ENDED_THRESHOLD, now)
+    markerInstancesRef.current = renderMarkerGroups(
+      map,
+      kakao,
+      groups,
+      setSelectedGroup,
+      ENDED_THRESHOLD,
+      nowRef.current,
+    )
     setMarkerCount(filtered.filter((e) => e.lat != null && e.lng != null).length)
   }
 
