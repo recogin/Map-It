@@ -18,8 +18,9 @@
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
  *                                     구조 변경으로 natural_key가 아예 없어진 옛 마커 정리용
- *   POST   /survey/sus                { q1..q10: 1-5, comment? } — SUS 표준 사용성 설문(익명, 인증 불필요)
- *   GET    /admin/survey/sus          Bearer — SUS 원본 응답 + 평균 점수 조회
+ *   POST   /survey/sus                { q1..q10: 1-5, affiliation, tlx_mental..tlx_frustration: 0-100, comment? }
+ *                                     — SUS + Raw NASA-TLX 통합 설문(익명, 인증 불필요). docs/SURVEY_INSTRUMENT.md 참고
+ *   GET    /admin/survey/sus          Bearer — SUS/TLX 원본 응답 + 평균 점수 조회
  *   DELETE /admin/survey/sus/:id      Bearer — 잘못 들어온 응답(테스트 등) 1건 삭제
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
@@ -232,11 +233,31 @@ async function postFeedback(request, env, cors) {
   return json({ ok: true }, 200, cors);
 }
 
-// SUS(System Usability Scale) 10문항 제출 — 인증 불필요, 누구나(카포전 현장
-// 지인 등) 제출 가능. docs/FIELD_SURVEY.md 참고. 원점수만 저장하고, 점수 계산은
-// 조회 시점(adminReadSus)에 한다 — 계산식이 나중에 바뀌어도 원본 응답은 그대로 보존.
+// v6: SUS 10문항 + 소속(세그멘테이션) + Raw NASA-TLX 6문항 + 코멘트, 단일
+// 제출. 인증 불필요, 누구나(카포전 현장 방문자 전원) 제출 가능. 근거는
+// docs/SURVEY_INSTRUMENT.md, 운영 스펙은 docs/FIELD_SURVEY.md v6 §2. 원점수만
+// 저장하고, 점수 계산은 조회 시점(adminReadSus)에 한다 — 계산식이 나중에
+// 바뀌어도 원본 응답은 그대로 보존.
+const AFFILIATIONS = [
+  "kaist_undergrad",
+  "kaist_grad",
+  "postech_undergrad",
+  "postech_grad",
+  "staff",
+  "visitor",
+];
+const TLX_FIELDS = [
+  "tlx_mental",
+  "tlx_physical",
+  "tlx_temporal",
+  "tlx_performance",
+  "tlx_effort",
+  "tlx_frustration",
+];
+
 async function postSusSurvey(request, env, cors) {
   const body = await request.json().catch(() => ({}));
+
   const answers = [];
   for (let i = 1; i <= 10; i++) {
     const v = Number(body[`q${i}`]);
@@ -245,14 +266,32 @@ async function postSusSurvey(request, env, cors) {
     }
     answers.push(v);
   }
+
+  const affiliation = String(body.affiliation || "");
+  if (!AFFILIATIONS.includes(affiliation)) {
+    return json({ detail: `affiliation은 ${AFFILIATIONS.join(", ")} 중 하나여야 합니다.` }, 400, cors);
+  }
+
+  const tlxValues = [];
+  for (const field of TLX_FIELDS) {
+    const v = Number(body[field]);
+    if (!Number.isInteger(v) || v < 0 || v > 100) {
+      return json({ detail: `${field}는 0~100 사이의 정수여야 합니다.` }, 400, cors);
+    }
+    tlxValues.push(v);
+  }
+
   const comment = body.comment ? String(body.comment).trim().slice(0, 1000) : null;
   const ch = await clientHash(request);
   await env.DB
     .prepare(
-      `INSERT INTO sus_responses (q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,comment,client_hash,created_at)
-       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)`,
+      `INSERT INTO sus_responses
+         (q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,affiliation,
+          tlx_mental,tlx_physical,tlx_temporal,tlx_performance,tlx_effort,tlx_frustration,
+          comment,client_hash,created_at)
+       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)`,
     )
-    .bind(...answers, comment, ch, new Date().toISOString())
+    .bind(...answers, affiliation, ...tlxValues, comment, ch, new Date().toISOString())
     .run();
   return json({ ok: true }, 200, cors);
 }
@@ -265,16 +304,35 @@ function susScore(r) {
   return (odd + even) * 2.5;
 }
 
+// Raw TLX 점수 계산: 6개 하위척도 단순 평균. Performance만 방향이 반대라서
+// (100-응답값)으로 뒤집은 뒤 나머지 5개와 함께 평균 — docs/SURVEY_INSTRUMENT.md §3.
+// 과거 SUS-only 응답(v6 이전, TLX 필드 null)은 null 반환.
+function tlxScore(r) {
+  if (TLX_FIELDS.some((f) => r[f] === null || r[f] === undefined)) return null;
+  const sum =
+    r.tlx_mental + r.tlx_physical + r.tlx_temporal +
+    (100 - r.tlx_performance) + r.tlx_effort + r.tlx_frustration;
+  return Math.round((sum / 6) * 10) / 10;
+}
+
 async function adminReadSus(request, env, cors) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
   const { results } = await env.DB
     .prepare(`SELECT * FROM sus_responses ORDER BY created_at DESC LIMIT 500`)
     .all();
-  const rows = (results || []).map((r) => ({ ...r, sus_score: susScore(r) }));
+  const rows = (results || []).map((r) => ({ ...r, sus_score: susScore(r), tlx_score: tlxScore(r) }));
   const average = rows.length
     ? Math.round((rows.reduce((s, r) => s + r.sus_score, 0) / rows.length) * 10) / 10
     : null;
-  return json({ count: rows.length, average_sus_score: average, responses: rows }, 200, cors);
+  const tlxRows = rows.filter((r) => r.tlx_score !== null);
+  const averageTlx = tlxRows.length
+    ? Math.round((tlxRows.reduce((s, r) => s + r.tlx_score, 0) / tlxRows.length) * 10) / 10
+    : null;
+  return json(
+    { count: rows.length, average_sus_score: average, average_tlx_score: averageTlx, responses: rows },
+    200,
+    cors,
+  );
 }
 
 async function adminIngest(request, env, cors) {
@@ -517,10 +575,20 @@ const ADMIN_HTML = `<!doctype html>
     renderSus(await susRes.json());
   }
 
+  var AFFILIATION_LABELS = {
+    kaist_undergrad: "KAIST 학부생",
+    kaist_grad: "KAIST 대학원생",
+    postech_undergrad: "POSTECH 학부생",
+    postech_grad: "POSTECH 대학원생",
+    staff: "교직원",
+    visitor: "기타 방문자",
+  };
+
   function renderSus(data) {
     const el = document.getElementById("sus");
     document.getElementById("susSummary").textContent = data.count
-      ? "(" + data.count + "건, 평균 " + data.average_sus_score + "점/100)"
+      ? "(" + data.count + "건, 평균 SUS " + data.average_sus_score + "점/100" +
+        (data.average_tlx_score != null ? ", 평균 TLX " + data.average_tlx_score + "점/100" : "") + ")"
       : "";
     if (!data.count) { el.innerHTML = '<p class="empty">응답 없음</p>'; return; }
     el.innerHTML = "";
@@ -528,7 +596,10 @@ const ADMIN_HTML = `<!doctype html>
       const card = document.createElement("div");
       card.className = "card result-row";
       card.innerHTML =
-        '<div><div class="card-title">SUS ' + r.sus_score + '점</div>' +
+        '<div><div class="card-title">SUS ' + r.sus_score + '점' +
+        (r.tlx_score != null ? " · TLX " + r.tlx_score + "점" : "") +
+        (r.affiliation ? " · " + (AFFILIATION_LABELS[r.affiliation] || r.affiliation) : "") +
+        '</div>' +
         '<div class="card-meta">' +
         [r.q1, r.q2, r.q3, r.q4, r.q5, r.q6, r.q7, r.q8, r.q9, r.q10].join(", ") +
         (r.comment ? " · " + escapeHtml(r.comment) : "") +
