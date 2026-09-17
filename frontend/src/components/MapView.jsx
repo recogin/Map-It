@@ -5,7 +5,7 @@ import SearchPanel from './SearchPanel'
 import FilterChips from './FilterChips'
 import FeedbackSheet from './FeedbackSheet'
 import AgendaView from './AgendaView'
-import { LocationIcon, FeedbackIcon, AddIcon } from '../icons'
+import { LocationIcon, FeedbackIcon, AddIcon, SurveyIcon } from '../icons'
 import { categorize, categoryMeta } from '../categories'
 import { isLiveNow } from '../eventFormat'
 import { useOutsideClick } from '../useOutsideClick'
@@ -227,6 +227,25 @@ export default function MapView({ onAddClick }) {
   const [me, setMe] = useState(null) // { lat, lng } | null — 내 위치, one-shot
   const [locating, setLocating] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  // 설문 배너(옵션 C 확정, 2026-09-17) — 닫으면 완전히 사라지지 않고 컨트롤 버튼
+  // 줄의 작은 버튼으로 접힌다. 닫은 상태는 기기에 저장해서 앱을 다시 열어도
+  // 안 뜬다(반복 노출로 거슬리지 않게, 그래도 참여율이 목표라 완전히 숨기진 않음).
+  const [surveyDismissed, setSurveyDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('mapit:surveyBannerDismissed') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  function dismissSurveyBanner() {
+    setSurveyDismissed(true)
+    try {
+      localStorage.setItem('mapit:surveyBannerDismissed', '1')
+    } catch {
+      // localStorage 막힌 환경 — 이번 세션에서만 접힌 채로 유지되고 기능은 그대로 동작
+    }
+  }
   const [activeCategory, setActiveCategory] = useState(null) // null=전체
   // 45초 폴링(아래)의 setInterval 콜백이 마운트 시점의 activeCategory(=null)에
   // stale closure로 갇혀서, 필터를 바꿔도 폴링이 계속 "전체"로 렌더해버리던 버그
@@ -569,7 +588,7 @@ export default function MapView({ onAddClick }) {
       )}
 
       {status === 'ready' && (
-        <div className="map-controls">
+        <div className={`map-controls${!surveyDismissed ? ' map-controls--banner-open' : ''}`}>
           <button
             type="button"
             className="map-ctl-btn map-ctl-btn--location"
@@ -600,6 +619,40 @@ export default function MapView({ onAddClick }) {
               <AddIcon />
             </button>
           )}
+          {surveyDismissed && (
+            <a
+              className="map-ctl-btn map-ctl-btn--survey"
+              href="/survey"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="설문 참여"
+              title="설문 참여"
+            >
+              <SurveyIcon />
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* 설문 참여 배너 — 옵션 C 확정(2026-09-17). X를 누르면 위 컨트롤 버튼 줄의
+          작은 초록 버튼으로 접힌다(완전히 숨기지 않음 — 참여율이 목표). */}
+      {status === 'ready' && !surveyDismissed && (
+        <div className="survey-banner-bar">
+          <div className="survey-banner-text">
+            <div className="survey-banner-title">설문 참여하고 카포전 즐기기</div>
+            <div className="survey-banner-sub">1분이면 끝나요</div>
+          </div>
+          <a className="survey-banner-go" href="/survey" target="_blank" rel="noreferrer">
+            참여하기
+          </a>
+          <button
+            type="button"
+            className="survey-banner-close"
+            onClick={dismissSurveyBanner}
+            aria-label="설문 배너 닫기"
+          >
+            ✕
+          </button>
         </div>
       )}
 
