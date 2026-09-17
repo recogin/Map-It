@@ -252,6 +252,10 @@ KAPO WAR/
 docs/KAPOWAR_PLAN.md
 docs/KAPOWAR_VENUES.md
 
+# 프론트 Figma 작업용 HTML 목업/시안 — Figma에 올린 뒤 로컬 사본은 지우는 게
+# 원칙(진실의 원천은 Figma 파일). 그래도 혹시 남아있을 걸 대비해 커밋 안 되게.
+design/
+
 # 실행할 때마다 내용이 바뀌는 로컬 SQLite 마커 저장소 — 커밋 이력에 남길 필요 없음.
 # init_db()가 없으면 자동으로 새로 만들어주므로 클론 직후엔 빈 DB로 시작하면 됨.
 maps/kaist/markers.db
