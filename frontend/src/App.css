@@ -1356,6 +1356,45 @@
   font-weight: 700;
 }
 
+/* 경기 결과 태그 — "카이스트 승"/"포스텍 승", 공식 브랜드 컬러로 꽉 채운 배지
+   (옵션 A 확정, 2026-09-18). 마커 핀 리컬러와 같은 색 토큰 사용. 쓰이는 자리마다
+   크기가 달라서 크기는 모디파이어로, 색은 학교 모디파이어로 따로 뗀다. */
+.result-badge {
+  display: inline-block;
+  flex: none;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.result-badge--kaist {
+  background: var(--color-marker-kaist);
+}
+
+.result-badge--postech {
+  background: var(--color-marker-postech);
+}
+
+.result-badge--sm {
+  padding: 1px 7px;
+  font-size: 10px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.result-badge--md {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.result-badge--lg {
+  padding: 3px 9px;
+  font-size: 12px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
 .agenda-row-meta {
   font-size: 12px;
   color: var(--color-text-muted);

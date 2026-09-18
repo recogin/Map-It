@@ -6,6 +6,7 @@ import {
   kakaoDirectionsUrl,
   sourceLinkLabel,
   isLiveNow,
+  resultLabel,
 } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
@@ -111,6 +112,7 @@ function SheetList({ group, me, now, endedThreshold, onPick }) {
           const time = formatTimeRange(e)
           const ended = (e.ended_reports || 0) >= endedThreshold
           const live = isLiveNow(e, now)
+          const result = resultLabel(e)
           const dist = formatDistance(distanceTo(me, e))
           const cat = categoryMeta(categorize(e.title))
           return (
@@ -120,6 +122,9 @@ function SheetList({ group, me, now, endedThreshold, onPick }) {
                   {e.title}
                   {live && <span className="sheet-badge sheet-badge--live sheet-badge--inline">LIVE</span>}
                   {ended && <span className="sheet-badge sheet-badge--ended sheet-badge--inline">종료됨</span>}
+                  {result && (
+                    <span className={`result-badge result-badge--sm result-badge--${e.result}`}>{result}</span>
+                  )}
                 </span>
                 {cat && (
                   <span className="sheet-item-tag">
@@ -201,6 +206,7 @@ function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, 
   }
 
   const live = isLiveNow(localEvent, now)
+  const result = resultLabel(localEvent)
   const hasBadge = live || endedCount >= 1 || localEvent.location_changed
   const photo = venuePhoto(localEvent)
 
@@ -237,7 +243,12 @@ function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, 
         </div>
       )}
 
-      <h2 className="sheet-title">{localEvent.title}</h2>
+      <h2 className="sheet-title">
+        {localEvent.title}
+        {result && (
+          <span className={`result-badge result-badge--lg result-badge--${localEvent.result}`}>{result}</span>
+        )}
+      </h2>
 
       <dl className="sheet-info">
         {location && (

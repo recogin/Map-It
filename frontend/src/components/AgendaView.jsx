@@ -1,4 +1,4 @@
-import { formatLocation, isLiveNow } from '../eventFormat'
+import { formatLocation, isLiveNow, resultLabel } from '../eventFormat'
 import { categorize, categoryMeta } from '../categories'
 
 // S? — "전체 일정 한눈에 보기" 아젠다/타임테이블 뷰. 지도 탭 옆에서 전체 마커를
@@ -29,6 +29,7 @@ function formatDateHeader(dateStr) {
 
 function AgendaRow({ event, now, onSelect }) {
   const live = isLiveNow(event, now)
+  const result = resultLabel(event)
   const cat = categoryMeta(categorize(event.title))
   const location = formatLocation(event)
 
@@ -39,6 +40,9 @@ function AgendaRow({ event, now, onSelect }) {
         <span className="agenda-row-title-line">
           <span className="agenda-row-title">{event.title.replace(/^\[.*?\]\s*/, '')}</span>
           {live && <span className="agenda-live-badge">LIVE</span>}
+          {result && (
+            <span className={`result-badge result-badge--md result-badge--${event.result}`}>{result}</span>
+          )}
         </span>
         <span className="agenda-row-meta">
           {cat ? cat.label : '기타'}
