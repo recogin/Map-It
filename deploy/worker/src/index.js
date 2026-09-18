@@ -553,7 +553,7 @@ const ADMIN_HTML = `<!doctype html>
   const KIND_LABEL = { ended: "종료", moved: "장소변경", wrong: "정보오류" };
   // 결과 입력 대상 — "경기"성 마커만 골라낸다(개막식·부스·공연엔 승패가 없음).
   // 카테고리 컬럼이 따로 없어서 프론트 필터 칩과 같은 방식(제목 키워드)으로 추린다.
-  const GAME_TITLE_RE = /축구|야구|농구|e-Sports|과학퀴즈|해킹/i;
+  const GAME_TITLE_RE = /축구|야구|농구|e-Sports|과학퀴즈|해킹|AI/i;
 
   async function loadAll() {
     const secret = document.getElementById("secret").value.trim();
