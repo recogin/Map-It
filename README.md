@@ -50,6 +50,8 @@ The user opens one map instead of running the four-step lookup.
 
 **Built to generalize.** The campus deployment is the first instance, not the boundary. A new environment is onboarded by swapping the building/geocoding reference and the crawler targets — the extraction and TTL pipeline is unchanged. See [docs/IMPLEMENTATION.md](./docs/IMPLEMENTATION.md).
 
+**Community layer (planned, added 2026-09-18).** Beyond automated crawling, users will be able to confirm, flag, or retract existing markers ("still here," "gone," "location wrong"), with accumulated reports surfacing a trust badge — a location- and time-scoped alternative to an anonymous discussion board, one that self-cleans via the same TTL mechanism instead of accumulating stale posts. A self-report congestion signal ("busy / quiet" at a dining hall or library) and a location-anchored lost-and-found pin follow the same pattern. As with the geocoding layer, the report schema and TTL linkage are domain-agnostic engine logic, while identity verification and moderation policy are deployment-specific configuration (`IDENTITY_MODE`, mirroring `EXTRACTOR_MODE`) — see [docs/Map-It_PRD.md §4.1](./Map-It_PRD.md).
+
 ---
 
 ## 4. Results so far
@@ -180,8 +182,8 @@ Year-long course project. The Aug 2026 sprint delivered a complete local demo; f
 | --- | --- | --- | --- |
 | **1 · Foundation** | Apr – Aug 2026 | Regex pipeline, building dictionary, geocoder, TTL store, FastAPI backend | 🟢 Complete |
 | **2 · Integration** | Aug 2026 | React + Kakao Maps frontend, marker detail/search, E2E validation, pytest suite | 🟢 Complete |
-| **3 · Field validation** | Sep – Oct 2026 | First deployment; real-use validation at two campus events with a qualitative survey; extraction-accuracy measurement + revised targets ([docs/EVALUATION.md](./docs/EVALUATION.md)); Claude extractor once unblocked; pin-overlap handling | 🟡 In progress |
-| **4 · Generalization** | Nov – Dec 2026 | Fixed-vs-dynamic layer model, personalization, second environment experiment, generalized-engine docs | ⚪ Planned |
+| **3 · Field validation** | Sep – Oct 2026 | First deployment; real-use validation at two campus events with a qualitative survey; extraction-accuracy measurement + revised targets ([docs/EVALUATION.md](./docs/EVALUATION.md)); Claude extractor once unblocked; pin-overlap handling; crowd verification (confirm/flag), congestion self-report, and lost-and-found pilot | 🟡 In progress |
+| **4 · Generalization** | Nov – Dec 2026 | Fixed-vs-dynamic layer model, personalization, second environment experiment, generalized-engine docs, community-layer config abstraction (`IDENTITY_MODE`) | ⚪ Planned |
 
 Detailed plan: [docs/IMPLEMENTATION.md §4](./docs/IMPLEMENTATION.md).
 
