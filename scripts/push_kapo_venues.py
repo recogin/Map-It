@@ -44,6 +44,14 @@ build_booth_summary 참고). 이미지도 장소 사진(POSPLEX) 대신 부스 �
 아니라 이 시각 하나가 틀렸던 것("오탈자로 보여서 재정렬" 했던 이전 판단은 틀림 —
 원본 txt 나열 순서 자체가 처음부터 시간순이었음).
 
+2026-09-19 정정: "경기"(GAME_INFO 대상, 결과 태그가 붙는 마커)는 예정 시간이
+지나도 지도에서 사라지지 않게 함(GAME_EXPIRES_AT="2026-10-01"로 만료 연장) —
+AI가 종료 시각을 넘겨 지도에서 빠진 걸 사용자가 발견, "경기는 끝나도 결과를
+계속 보여주고 싶다"는 요청 반영. 무대 행사(개막식 등)·부스·푸드트럭은 기존대로
+시간 지나면 사라짐(대상 아님). expires_at만 바꾼 거라 hasEnded()(프론트,
+date_end/time_end 기준)는 그대로 동작 — "종료된 행사에요" 안내는 계속 뜨고,
+지도/일정/검색에서 안 사라지기만 함.
+
 2026-09-18 오후 정정: POSPLEX 앞 행사들이 실제로는 건물 안이 아니라 "앞 무대"와
 "앞 광장" 두 별도 공간에서 열린다는 장소변경 제보(학생 부스, id 71)가 들어와서
 사용자가 실측 GPS 2개를 현장에서 따서 줌 — 앞 무대 (36.0187379, 129.3244406),
@@ -127,6 +135,12 @@ GYM = ("대학체육관 (POSTECH Gymnasium)", None, 36.0187932, 129.3231864)
 BASEBALL = ("포항야구장", None, 36.0077145, 129.3593577)
 FIELD = ("포항공과대학교 운동장", None, 36.0130063, 129.3194101)
 AUDITORIUM = ("포항공과대학교 대강당", None, 36.0114550, 129.3213519)
+
+# 경기(GAME_INFO에 있는 것들: 해킹/e-Sports/AI/축구/야구/농구/과학퀴즈)는 예정
+# 시간이 지나도 지도에서 안 사라지게 — 최종 결과 태그(카이스트 승/포스텍 승)를
+# 카포전 기간 내내 볼 수 있어야 한다는 요청(2026-09-19). 다른 마커(무대 행사·
+# 부스·푸드트럭)는 기존대로 시간이 지나면 사라짐 — "경기"만 예외.
+GAME_EXPIRES_AT = "2026-10-01T00:00:00"
 
 DEFAULT_SUMMARY = "제23회 포스텍-카이스트 학생대제전(POKA WAR 2026), POSTECH 개최"
 DEFAULT_SOURCE_URL = "https://pokawar.postech.ac.kr/pokawar/index.do"
@@ -317,7 +331,9 @@ def build_markers() -> list[dict]:
                 else STAGE_SOURCE_URL if title in STAGE_TITLES
                 else DEFAULT_SOURCE_URL
             ),
-            "expires_at": f"{date}T{t_end}:00",  # 로컬 파이프라인과 동일하게 naive 타임스탬프 (OPEN_ITEMS: KST/UTC 혼용 이슈)
+            # 경기는 종료 후에도 결과 태그를 계속 보여주려고 만료를 멀리 미룸(§GAME_EXPIRES_AT).
+            # naive 타임스탬프인 건 기존과 동일(OPEN_ITEMS: KST/UTC 혼용 이슈).
+            "expires_at": GAME_EXPIRES_AT if game else f"{date}T{t_end}:00",
             "created_at": now,
             "updated_at": now,
         })
