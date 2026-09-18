@@ -481,7 +481,7 @@ export default function MapView({ onAddClick }) {
       {status === 'ready' && (
         <div className="map-date-chip">
           <span className="chip-dot" />
-          포스텍·카이스트 학생대제전 · 9/18–19
+          카포전 · 9/18–19
         </div>
       )}
 
