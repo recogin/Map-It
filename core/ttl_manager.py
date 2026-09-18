@@ -67,22 +67,10 @@ def save_event(event: Event) -> int:
             record = MarkerRecord()
             session.add(record)
 
-        record.title = event.title
-        record.date_start = event.date_start
-        record.date_end = event.date_end
-        record.time_start = event.time_start
-        record.time_end = event.time_end
-        record.is_multiday = event.is_multiday
-        record.building_code = event.building_code
-        record.building_name = event.building_name
-        record.room = event.room
-        record.location_raw = event.location_raw
-        record.location_changed = event.location_changed
-        record.summary = event.summary
-        record.lat = event.lat
-        record.lng = event.lng
-        record.geocode_source = event.geocode_source
-        record.source_url = event.source_url
+        # Event와 MarkerRecord는 id를 빼면 필드명이 1:1로 대응(§schema.py 주석)이라
+        # 그대로 복사만 하면 된다 — 하나씩 나열하는 대신 Event 쪽 필드를 그대로 돈다.
+        for field, value in event.model_dump(exclude={"id"}).items():
+            setattr(record, field, value)
         record.expires_at = expires_at
 
         session.commit()
@@ -91,25 +79,10 @@ def save_event(event: Event) -> int:
 
 
 def _record_to_event(record: MarkerRecord) -> Event:
-    return Event(
-        id=record.id,
-        title=record.title,
-        date_start=record.date_start,
-        date_end=record.date_end,
-        time_start=record.time_start,
-        time_end=record.time_end,
-        is_multiday=record.is_multiday,
-        building_code=record.building_code,
-        building_name=record.building_name,
-        room=record.room,
-        location_raw=record.location_raw,
-        location_changed=record.location_changed,
-        summary=record.summary,
-        lat=record.lat,
-        lng=record.lng,
-        geocode_source=record.geocode_source,
-        source_url=record.source_url,
-    )
+    # MarkerRecord의 여분 컬럼(expires_at 등)은 Event에 없는 필드라 자동으로
+    # 무시된다 — pydantic의 ORM 연동 기능(from_attributes)이 정확히 이 매핑을
+    # 위해 있는 것이라 손으로 필드를 나열할 필요가 없다.
+    return Event.model_validate(record, from_attributes=True)
 
 
 def update_marker_location(
