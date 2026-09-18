@@ -61,6 +61,15 @@ export function isLiveNow(event, now = new Date()) {
   return now >= start && now <= end
 }
 
+// 예정 종료 시각(date_end/time_end)이 지났는지 — 크라우드 제보(ended_reports)와는
+// 별개로, 하단 제보 버튼을 숨길지 판단하는 데 쓴다(2026-09-18).
+export function hasEnded(event, now = new Date()) {
+  if (!event.date_start || !event.time_end) return false
+  const endDate = event.is_multiday && event.date_end ? event.date_end : event.date_start
+  const end = new Date(`${endDate}T${event.time_end}:00`)
+  return !Number.isNaN(end.getTime()) && now > end
+}
+
 // source_url 라벨 — 원문 URL을 그대로 노출하지 말고 "{제목} 소개 보기"로 표시해달라는
 // 요청(2026-09-16). title의 "[카포전] " 같은 대괄호 접두사는 라벨에서 떼어낸다.
 export function sourceLinkLabel(event) {

@@ -6,6 +6,7 @@ import {
   kakaoDirectionsUrl,
   sourceLinkLabel,
   isLiveNow,
+  hasEnded,
   resultLabel,
 } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
@@ -206,6 +207,7 @@ function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, 
   }
 
   const live = isLiveNow(localEvent, now)
+  const ended = hasEnded(localEvent, now)
   const result = resultLabel(localEvent)
   const hasBadge = live || endedCount >= 1 || localEvent.location_changed
   const photo = venuePhoto(localEvent)
@@ -315,7 +317,9 @@ function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, 
         )}
       </dl>
 
-      {confirmKind ? (
+      {ended ? (
+        <p className="sheet-confirm-hint">종료된 행사에요.</p>
+      ) : confirmKind ? (
         <div className="sheet-confirm">
           <p className="sheet-confirm-text">
             {confirmKind === 'ended' ? '여기가 벌써 끝났나요?' : '위치가 실제로 바뀌었나요?'}
