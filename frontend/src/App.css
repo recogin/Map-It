@@ -158,13 +158,17 @@
   color: var(--color-text-on-accent);
 }
 
+/* 하단 설문 배너·컨트롤 버튼과 겹치지 않게 토스트는 화면 상단 중앙에 띄운다
+   (2026-09-18 — 캠퍼스 경계 알림이 설문 배너에 가려서 안 보인다는 피드백). */
 .map-toast {
   position: absolute;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  left: 12px;
-  right: 84px;
-  z-index: 6;
-  animation: toast-slide-up 0.2s ease-out;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(360px, calc(100% - 24px));
+  z-index: 8;
+  animation: toast-slide-down 0.2s ease-out;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -209,6 +213,17 @@
   from {
     transform: translateY(8px);
     opacity: 0;
+  }
+}
+
+@keyframes toast-slide-down {
+  from {
+    transform: translateX(-50%) translateY(-8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%);
+    opacity: 1;
   }
 }
 
@@ -1378,6 +1393,11 @@
     top: 88px;
     left: 24px;
     transform: none;
+  }
+
+  /* 데스크톱은 중앙 상단에 검색·필터 카드가 있어서 토스트는 그 아래로 */
+  .map-toast {
+    top: 168px;
   }
 
   .map-toolbar {
