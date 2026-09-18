@@ -95,3 +95,12 @@ CREATE TABLE IF NOT EXISTS active_sessions (
   client_hash TEXT PRIMARY KEY,
   last_seen   TEXT NOT NULL
 );
+
+-- 시간대별 방문자 그래프용(관리자 요청, 2026-09-18). client_hash가 그 시간(KST)
+-- 안에 처음 왔을 때만 한 행 기록되고(hour_bucket까지 PK), 같은 시간 안 재폴링은
+-- 안 쌓인다 — "그 시간에 다녀간 순유입자 수"라 하루치 데이터가 작게 유지된다.
+CREATE TABLE IF NOT EXISTS visit_log (
+  client_hash TEXT NOT NULL,
+  hour_bucket TEXT NOT NULL,
+  PRIMARY KEY (client_hash, hour_bucket)
+);

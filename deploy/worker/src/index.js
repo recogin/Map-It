@@ -23,6 +23,7 @@
  *   GET    /admin/survey/sus          Bearer — SUS/TLX 원본 응답 + 평균 점수 조회
  *   DELETE /admin/survey/sus/:id      Bearer — 잘못 들어온 응답(테스트 등) 1건 삭제
  *   GET    /admin/active-users        Bearer — 최근 90초 내 GET /markers를 부른 client_hash 수(현재 접속자 근사치)
+ *   GET    /admin/hourly-visits       Bearer — KST 시간대별 순방문자 수(그래프용)
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
@@ -67,6 +68,9 @@ export default {
       }
       if (request.method === "GET" && pathname === "/admin/active-users") {
         return await adminActiveUsers(request, env, cors);
+      }
+      if (request.method === "GET" && pathname === "/admin/hourly-visits") {
+        return await adminHourlyVisits(request, env, cors);
       }
       if (request.method === "GET" && pathname === "/markers/search") {
         const q = (url.searchParams.get("q") || "").trim();
@@ -159,15 +163,31 @@ async function clientHash(request) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
+// "YYYY-MM-DDTHH" — KST(UTC+9) 기준 시간대 버킷. 방문자가 현장(한국)에 있다고
+// 가정하고 사람이 읽는 시간대 그래프가 되게 UTC 대신 KST로 자른다.
+function kstHourBucket(date) {
+  return new Date(date.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 13);
+}
+
 async function recordHeartbeat(env, request) {
   const ch = await clientHash(request);
-  await env.DB
-    .prepare(
-      `INSERT INTO active_sessions (client_hash, last_seen) VALUES (?1, ?2)
-       ON CONFLICT(client_hash) DO UPDATE SET last_seen = excluded.last_seen`,
-    )
-    .bind(ch, new Date().toISOString())
-    .run();
+  const now = new Date();
+  await Promise.all([
+    env.DB
+      .prepare(
+        `INSERT INTO active_sessions (client_hash, last_seen) VALUES (?1, ?2)
+         ON CONFLICT(client_hash) DO UPDATE SET last_seen = excluded.last_seen`,
+      )
+      .bind(ch, now.toISOString())
+      .run(),
+    env.DB
+      .prepare(
+        `INSERT INTO visit_log (client_hash, hour_bucket) VALUES (?1, ?2)
+         ON CONFLICT DO NOTHING`,
+      )
+      .bind(ch, kstHourBucket(now))
+      .run(),
+  ]);
 }
 
 // 폴링 주기(45초)의 2배 — 한 번 놓쳐도 "아직 접속 중"으로 침.
@@ -181,6 +201,14 @@ async function adminActiveUsers(request, env, cors) {
     .bind(cutoff)
     .all();
   return json({ count: results[0].n, window_seconds: ACTIVE_WINDOW_SEC }, 200, cors);
+}
+
+async function adminHourlyVisits(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const { results } = await env.DB
+    .prepare(`SELECT hour_bucket, COUNT(*) AS n FROM visit_log GROUP BY hour_bucket ORDER BY hour_bucket`)
+    .all();
+  return json({ hours: results || [] }, 200, cors);
 }
 
 function rowToEvent(r) {
@@ -526,6 +554,10 @@ const ADMIN_HTML = `<!doctype html>
   .btn-postech { background:#fff; color:#B91C1C; border:1px solid #FECACA; }
   .btn-postech.active { background:#B91C1C; color:#fff; border-color:#B91C1C; }
   .btn-clear { background:none; color:#676C73; border:1px solid #D9D8D4; }
+  .hourly-chart { display:flex; align-items:flex-end; gap:3px; height:120px; margin-top:20px; }
+  .hourly-bar { flex:1; min-height:2px; background:#1D4ED8; border-radius:3px 3px 0 0; position:relative; }
+  .hourly-bar-count { position:absolute; top:-16px; left:0; right:0; text-align:center; font-size:10px; color:#121417; }
+  .hourly-bar-label { position:absolute; bottom:-18px; left:0; right:0; text-align:center; font-size:9px; color:#676C73; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -554,6 +586,10 @@ const ADMIN_HTML = `<!doctype html>
   <section>
     <h2>SUS 설문 <span id="susSummary" class="status"></span></h2>
     <div id="sus"></div>
+  </section>
+  <section>
+    <h2>시간대별 방문자 <span id="hourlySummary" class="status"></span></h2>
+    <div id="hourlyChart" class="hourly-chart"></div>
   </section>
 </main>
 <script>
@@ -592,13 +628,14 @@ const ADMIN_HTML = `<!doctype html>
     const secret = document.getElementById("secret").value.trim();
     if (secret) localStorage.setItem(LS_KEY, secret);
 
-    const [reportsRes, feedbackRes, markersRes, susRes] = await Promise.all([
+    const [reportsRes, feedbackRes, markersRes, susRes, hourlyRes] = await Promise.all([
       fetch("/admin/reports", { headers: authHeaders() }),
       fetch("/admin/feedback", { headers: authHeaders() }),
       fetch("/admin/markers", { headers: authHeaders() }),
       fetch("/admin/survey/sus", { headers: authHeaders() }),
+      fetch("/admin/hourly-visits", { headers: authHeaders() }),
     ]);
-    if (reportsRes.status === 401 || feedbackRes.status === 401 || markersRes.status === 401 || susRes.status === 401) {
+    if ([reportsRes, feedbackRes, markersRes, susRes, hourlyRes].some(function (r) { return r.status === 401; })) {
       alert("시크릿이 틀렸거나 없어요.");
       return;
     }
@@ -606,7 +643,29 @@ const ADMIN_HTML = `<!doctype html>
     renderFeedback(await feedbackRes.json());
     renderResults((await markersRes.json()).filter(function (m) { return GAME_TITLE_RE.test(m.title); }));
     renderSus(await susRes.json());
+    renderHourly(await hourlyRes.json());
     loadActiveUsers();
+  }
+
+  function renderHourly(data) {
+    const el = document.getElementById("hourlyChart");
+    const hours = data.hours || [];
+    document.getElementById("hourlySummary").textContent = hours.length
+      ? "(누적 " + hours.reduce(function (s, h) { return s + h.n; }, 0) + "명·시간대)"
+      : "";
+    if (!hours.length) { el.innerHTML = '<p class="empty">데이터 없음</p>'; return; }
+    const max = Math.max.apply(null, hours.map(function (h) { return h.n; }));
+    el.innerHTML = "";
+    hours.forEach(function (h) {
+      const bar = document.createElement("div");
+      bar.className = "hourly-bar";
+      bar.style.height = Math.max(2, (h.n / max) * 100) + "%";
+      const label = h.hour_bucket.slice(8, 10) + "일 " + h.hour_bucket.slice(11, 13) + "시";
+      bar.innerHTML =
+        '<span class="hourly-bar-count">' + h.n + '</span>' +
+        '<span class="hourly-bar-label">' + label + '</span>';
+      el.appendChild(bar);
+    });
   }
 
   async function loadActiveUsers() {
