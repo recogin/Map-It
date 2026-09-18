@@ -22,6 +22,7 @@
  *                                     — SUS + Raw NASA-TLX 통합 설문(익명, 인증 불필요). docs/SURVEY_INSTRUMENT.md 참고
  *   GET    /admin/survey/sus          Bearer — SUS/TLX 원본 응답 + 평균 점수 조회
  *   DELETE /admin/survey/sus/:id      Bearer — 잘못 들어온 응답(테스트 등) 1건 삭제
+ *   GET    /admin/active-users        Bearer — 최근 90초 내 GET /markers를 부른 client_hash 수(현재 접속자 근사치)
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
@@ -36,7 +37,7 @@ const MARKER_COLS = [
 ];
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
     const cors = corsHeaders(request, env);
@@ -58,7 +59,14 @@ export default {
         });
       }
       if (request.method === "GET" && pathname === "/markers") {
+        // 프론트가 이미 45초마다 이 엔드포인트를 폴링 중이라, 그 트래픽에 얹어서
+        // "현재 접속자" 하트비트를 기록한다(§adminActiveUsers). 응답 지연 없이
+        // 백그라운드로 — waitUntil이라 실패해도 /markers 응답엔 영향 없음.
+        ctx.waitUntil(recordHeartbeat(env, request));
         return await listMarkers(env, cors, null);
+      }
+      if (request.method === "GET" && pathname === "/admin/active-users") {
+        return await adminActiveUsers(request, env, cors);
       }
       if (request.method === "GET" && pathname === "/markers/search") {
         const q = (url.searchParams.get("q") || "").trim();
@@ -149,6 +157,30 @@ async function clientHash(request) {
   const ua = request.headers.get("User-Agent") || "";
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + "|" + ua));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+
+async function recordHeartbeat(env, request) {
+  const ch = await clientHash(request);
+  await env.DB
+    .prepare(
+      `INSERT INTO active_sessions (client_hash, last_seen) VALUES (?1, ?2)
+       ON CONFLICT(client_hash) DO UPDATE SET last_seen = excluded.last_seen`,
+    )
+    .bind(ch, new Date().toISOString())
+    .run();
+}
+
+// 폴링 주기(45초)의 2배 — 한 번 놓쳐도 "아직 접속 중"으로 침.
+const ACTIVE_WINDOW_SEC = 90;
+
+async function adminActiveUsers(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const cutoff = new Date(Date.now() - ACTIVE_WINDOW_SEC * 1000).toISOString();
+  const { results } = await env.DB
+    .prepare(`SELECT COUNT(*) AS n FROM active_sessions WHERE last_seen > ?1`)
+    .bind(cutoff)
+    .all();
+  return json({ count: results[0].n, window_seconds: ACTIVE_WINDOW_SEC }, 200, cors);
 }
 
 function rowToEvent(r) {
@@ -500,6 +532,7 @@ const ADMIN_HTML = `<!doctype html>
 <header>
   <h1>Map-It 관리</h1>
   <p>카포전 현장 제보 · 의견 처리 — 개발자용, docs/DEPLOYMENT.md</p>
+  <p>현재 접속자 <strong id="activeUsers">-</strong>명</p>
 </header>
 <main>
   <div class="auth-box">
@@ -573,7 +606,20 @@ const ADMIN_HTML = `<!doctype html>
     renderFeedback(await feedbackRes.json());
     renderResults((await markersRes.json()).filter(function (m) { return GAME_TITLE_RE.test(m.title); }));
     renderSus(await susRes.json());
+    loadActiveUsers();
   }
+
+  async function loadActiveUsers() {
+    const res = await fetch("/admin/active-users", { headers: authHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById("activeUsers").textContent = data.count;
+  }
+
+  // 수동 새로고침 없이도 살아있게 — 시크릿이 저장돼 있을 때만 조용히 갱신.
+  setInterval(function () {
+    if (localStorage.getItem(LS_KEY)) loadActiveUsers();
+  }, 20000);
 
   var AFFILIATION_LABELS = {
     kaist_undergrad: "KAIST 학부생",

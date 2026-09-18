@@ -86,3 +86,12 @@ CREATE TABLE IF NOT EXISTS sus_responses (
   client_hash     TEXT,
   created_at      TEXT NOT NULL
 );
+
+-- "현재 접속자" 근사치용 하트비트. 새 폴링을 추가한 게 아니라, 프론트가 이미
+-- 45초마다 부르는 GET /markers에 얹어서 client_hash의 last_seen만 갱신한다
+-- (Worker recordHeartbeat()). client_hash가 PK라 행 수는 "지금까지 다녀간
+-- 순유입자 수" 수준으로만 늘어나고, 요청 수만큼 늘진 않는다.
+CREATE TABLE IF NOT EXISTS active_sessions (
+  client_hash TEXT PRIMARY KEY,
+  last_seen   TEXT NOT NULL
+);
