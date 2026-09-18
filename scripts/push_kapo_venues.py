@@ -44,9 +44,15 @@ build_booth_summary 참고). 이미지도 장소 사진(POSPLEX) 대신 부스 �
 아니라 이 시각 하나가 틀렸던 것("오탈자로 보여서 재정렬" 했던 이전 판단은 틀림 —
 원본 txt 나열 순서 자체가 처음부터 시간순이었음).
 
+2026-09-18 정정: "AI e-Sports 결승"은 정식 명칭이 아니었음(사용자 확인, 경기
+이미 종료된 뒤 발견) — 정식 명칭 "AI"로 수정. natural_key가 title을 그대로
+포함하는 구조라, 스케줄 재업로드 전에 D1에서 기존 행(id 14)의 natural_key·title을
+새 값에 맞게 먼저 손으로 맞춰서 재업로드가 새 행을 만들지 않고 기존 행(이미
+admin이 설정해둔 result="kaist" 포함)을 그대로 갱신하게 함.
+
 2026-09-16 경기별 설명 추가: `KAPO WAR/경기별 한줄 설명과 공식 사이트 링크
 정리본.txt`(사용자 제공) 반영 — DEFAULT_SUMMARY만 쓰던 경기 7개(해킹/e-Sports/
-AI e-Sports 결승/축구/야구/농구/과학퀴즈)에 한 줄 설명 + 경기별 공식 소개 페이지
+AI/축구/야구/농구/과학퀴즈)에 한 줄 설명 + 경기별 공식 소개 페이지
 링크(`source_url`)를 넣음(`GAME_INFO`). 링크를 원문 URL 그대로 노출하지 않고
 "OO 소개 보기" 같은 라벨 텍스트로 걸어달라고 프론트에 요청함 — `source_url`
 필드 자체는 원래 있었지만(모든 마커가 카포전 홈페이지로 통일) 지금까지 화면에
@@ -121,7 +127,7 @@ GAME_INFO: dict[str, tuple[str, str]] = {
         "League of Legends(LoL) 3판 2선승제",
         "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=28728&article.offset=0&articleLimit=10",
     ),
-    "AI e-Sports 결승": (
+    "AI": (
         "Mario Kart Wii(MKWii) 3판 2선승제",
         "https://pokawar.postech.ac.kr/pokawar/game/match-introduction.do?mode=view&articleNo=30130&article.offset=0&articleLimit=10",
     ),
@@ -192,7 +198,7 @@ SCHEDULE = [
         ("12:00", "개막식"),
         ("12:35", "응원제 (CHEERO & ELKA)"),
     ])),
-    ("AI e-Sports 결승", "2026-09-18", "14:00", "15:00", ESPORTS, None, None),
+    ("AI", "2026-09-18", "14:00", "15:00", ESPORTS, None, None),
     ("해킹", "2026-09-18", "14:00", "22:00", LIBRARY, None, None),
     ("e-Sports", "2026-09-18", "15:00", "17:30", ESPORTS, None, None),
     ("교류공연 및 영상제", "2026-09-18", "18:15", "20:15", POSPLEX, "앞 무대", _lineup([
