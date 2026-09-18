@@ -44,6 +44,18 @@ build_booth_summary 참고). 이미지도 장소 사진(POSPLEX) 대신 부스 �
 아니라 이 시각 하나가 틀렸던 것("오탈자로 보여서 재정렬" 했던 이전 판단은 틀림 —
 원본 txt 나열 순서 자체가 처음부터 시간순이었음).
 
+2026-09-19 밤 버그 수정: 9/18 푸드트럭(경기 아님, 정상 만료 대상)이 자정 넘어서도
+지도에서 안 사라진다는 제보 — OPEN_ITEMS에 "문제 없음"으로 적어뒀던 KST/UTC
+naive 타임스탬프 문제가 실제로 터진 사례. expires_at을 `f"{date}T{t_end}:00"`
+(KST 벽시계 시간을 UTC인 척 저장)으로 만들던 걸, `to_utc_iso()`로 실제 UTC
+인스턴트로 변환해서 저장하도록 고침 — Worker의 `now = new Date().toISOString()`
+과 같은 기준(UTC)이라야 `WHERE expires_at > now` 비교가 문자열 비교로도 맞게
+나온다. 원인: naive 문자열은 우연히 같은 날짜 안에서는 시(時) 자릿수 비교만으로
+맞는 것처럼 보이다가(예: AI 15:00 종료 판정은 우연히 맞았음), 자정을 넘기는
+순간(day-1 23:00 KST = day-1 14:00 UTC인데, 그 시각 이후~자정 전 UTC 시각과
+비교하면 "23" > "1X~"로 아직 안 끝난 것처럼 보임) 실제로 9시간 늦게 만료돼서
+드러남.
+
 2026-09-19 정정: "경기"(GAME_INFO 대상, 결과 태그가 붙는 마커)는 예정 시간이
 지나도 지도에서 사라지지 않게 함(GAME_EXPIRES_AT="2026-10-01"로 만료 연장) —
 AI가 종료 시각을 넘겨 지도에서 빠진 걸 사용자가 발견, "경기는 끝나도 결과를
@@ -119,7 +131,7 @@ AI/축구/야구/농구/과학퀴즈)에 한 줄 설명 + 경기별 공식 소�
 
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import requests
 from dotenv import load_dotenv
@@ -141,6 +153,18 @@ AUDITORIUM = ("포항공과대학교 대강당", None, 36.0114550, 129.3213519)
 # 카포전 기간 내내 볼 수 있어야 한다는 요청(2026-09-19). 다른 마커(무대 행사·
 # 부스·푸드트럭)는 기존대로 시간이 지나면 사라짐 — "경기"만 예외.
 GAME_EXPIRES_AT = "2026-10-01T00:00:00"
+
+KST = timezone(timedelta(hours=9))
+
+
+def to_utc_iso(date: str, hhmm: str) -> str:
+    """KST 벽시계 시간(date="YYYY-MM-DD", hhmm="HH:MM")을 실제 UTC ISO 문자열로
+    변환. Worker가 만료 판정에 쓰는 `new Date().toISOString()`(UTC)과 같은
+    인스턴트를 가리켜야 `WHERE expires_at > now` 문자열 비교가 맞게 나온다 —
+    naive 타임스탬프를 그대로 쓰면 9시간 늦게 만료되는 버그가 있었다(위 2026-09-19
+    밤 버그 수정 참고)."""
+    naive = datetime.strptime(f"{date}T{hhmm}", "%Y-%m-%dT%H:%M").replace(tzinfo=KST)
+    return naive.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 DEFAULT_SUMMARY = "제23회 포스텍-카이스트 학생대제전(POKA WAR 2026), POSTECH 개최"
 DEFAULT_SOURCE_URL = "https://pokawar.postech.ac.kr/pokawar/index.do"
@@ -332,8 +356,8 @@ def build_markers() -> list[dict]:
                 else DEFAULT_SOURCE_URL
             ),
             # 경기는 종료 후에도 결과 태그를 계속 보여주려고 만료를 멀리 미룸(§GAME_EXPIRES_AT).
-            # naive 타임스탬프인 건 기존과 동일(OPEN_ITEMS: KST/UTC 혼용 이슈).
-            "expires_at": GAME_EXPIRES_AT if game else f"{date}T{t_end}:00",
+            # 그 외엔 to_utc_iso()로 실제 UTC 인스턴트 저장(§2026-09-19 밤 버그 수정).
+            "expires_at": GAME_EXPIRES_AT if game else to_utc_iso(date, t_end),
             "created_at": now,
             "updated_at": now,
         })
@@ -361,7 +385,7 @@ def build_markers() -> list[dict]:
             "lng": lng,
             "geocode_source": "kakao_local_20260914",
             "source_url": BOOTH_SOURCE_URL,
-            "expires_at": f"{date}T{t_end}:00",
+            "expires_at": to_utc_iso(date, t_end),
             "created_at": now,
             "updated_at": now,
         })
