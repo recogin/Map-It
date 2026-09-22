@@ -51,9 +51,12 @@ npx wrangler deploy --temporary   # 임시 계정 + workers.dev URL + 60분 내 
 ```bash
 python -m scripts.push_to_d1          # 로컬 markers.db → D1 (만료 안 된 것)
 python -m scripts.push_to_d1 --all    # 전부
-python -m scripts.push_kapo_venues    # 카포전 손 큐레이션 장소 12건 (POSPLEX 등)
 python -m scripts.pull_reports        # 현장 제보·의견 조회 (터미널 — Windows에서 한글 깨지면 admin 페이지 쓸 것)
 ```
+
+카포전 같은 단발성 캠퍼스 이벤트용 손 큐레이션 스크립트는 `archive/events/`에
+템플릿으로 보관돼 있음(`archive/events/README.md` 참고) — 다음 이벤트 때 그
+패턴을 참고해서 새로 짜면 됨.
 
 ## 관리 페이지 — `/admin`
 
