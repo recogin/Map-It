@@ -5,7 +5,7 @@ import SearchPanel from './SearchPanel'
 import FilterChips from './FilterChips'
 import FeedbackSheet from './FeedbackSheet'
 import AgendaView from './AgendaView'
-import { LocationIcon, FeedbackIcon, AddIcon, SurveyIcon } from '../icons'
+import { LocationIcon, FeedbackIcon, AddIcon } from '../icons'
 import { categorize, categoryMeta } from '../categories'
 import { isLiveNow } from '../eventFormat'
 import { useOutsideClick } from '../useOutsideClick'
@@ -22,22 +22,19 @@ const KAKAO_APP_KEY = import.meta.env.VITE_KAKAO_JS_KEY
 // 카운트만 내려주므로, 회색 전환 판단은 여기(프론트)에서 한다.
 const ENDED_THRESHOLD = Number(import.meta.env.VITE_ENDED_THRESHOLD ?? '2')
 
-// 카포전(POKA WAR 2026, POSTECH 개최) 배포판 기본 중심 — POSTECH 캠퍼스 bbox
-// (36.0076,129.3103,36.0284,129.3290, scripts/push_kapo_venues.py 참고) 중심점.
-// KAIST 캠퍼스로 돌아가려면 { lat: 36.369, lng: 127.3615 }.
-const MAP_CENTER = { lat: 36.018, lng: 129.32 }
+// KAIST 캠퍼스 중심(카포전 대응으로 POSTECH로 바꿨다가 2026-09-22 복원).
+const MAP_CENTER = { lat: 36.369, lng: 127.3615 }
 
-// 지도를 캠퍼스 밖으로 못 나가게(docs/KAPOWAR_PLAN.md "바로 반영") — Kakao Maps는
-// Google처럼 restriction 옵션이 없어서, 드래그가 끝날 때 중심 좌표가 bbox를 벗어나면
-// 다시 안으로 당겨오는 방식으로 구현한다. 전체 뷰포트가 아니라 "중심점" 기준 —
-// 줌아웃하면 캠퍼스 밖이 화면에 보이는 것 자체는 막을 수 없고(그럴 필요도 없음),
-// 드래그로 아예 캠퍼스 밖으로 떠나버리는 것만 막는다.
+// 지도를 캠퍼스 밖으로 못 나가게 — Kakao Maps는 Google처럼 restriction 옵션이
+// 없어서, 드래그가 끝날 때 중심 좌표가 bbox를 벗어나면 다시 안으로 당겨오는
+// 방식으로 구현한다. 전체 뷰포트가 아니라 "중심점" 기준 — 줌아웃하면 캠퍼스
+// 밖이 화면에 보이는 것 자체는 막을 수 없고(그럴 필요도 없음), 드래그로 아예
+// 캠퍼스 밖으로 떠나버리는 것만 막는다.
 //
-// 순수 캠퍼스 bbox(36.0076,129.3103,36.0284,129.3290)로는 야구 경기 장소(포항야구장,
-// 129.3593 — 캠퍼스에서 동쪽으로 약 2.7km 떨어진 실제 경기장)에 도달을 못 해서
-// (2026-09-14 실사용 피드백) 동쪽으로 크게 넓혔다. "캠퍼스만"이 아니라
-// "카포전 장소 전체 + 약간의 여유"로 범위를 다시 정의.
-const CAMPUS_BOUNDS = { swLat: 36.003, swLng: 129.308, neLat: 36.03, neLng: 129.362 }
+// maps/kaist/buildings.json 전체 entrance 좌표 범위(lat 36.363968~36.377825,
+// lon 127.355481~127.369689)에 여유를 두고 잡음(카포전 때 POSTECH bbox로
+// 바꿨다가 2026-09-22 KAIST로 복원).
+const CAMPUS_BOUNDS = { swLat: 36.36, swLng: 127.352, neLat: 36.381, neLng: 127.373 }
 
 function clampCenterToCampus(kakao, map) {
   const center = map.getCenter()
@@ -227,25 +224,6 @@ export default function MapView({ onAddClick }) {
   const [me, setMe] = useState(null) // { lat, lng } | null — 내 위치, one-shot
   const [locating, setLocating] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
-  // 설문 배너(옵션 C 확정, 2026-09-17) — 닫으면 완전히 사라지지 않고 컨트롤 버튼
-  // 줄의 작은 버튼으로 접힌다. 닫은 상태는 기기에 저장해서 앱을 다시 열어도
-  // 안 뜬다(반복 노출로 거슬리지 않게, 그래도 참여율이 목표라 완전히 숨기진 않음).
-  const [surveyDismissed, setSurveyDismissed] = useState(() => {
-    try {
-      return localStorage.getItem('mapit:surveyBannerDismissed') === '1'
-    } catch {
-      return false
-    }
-  })
-
-  function dismissSurveyBanner() {
-    setSurveyDismissed(true)
-    try {
-      localStorage.setItem('mapit:surveyBannerDismissed', '1')
-    } catch {
-      // localStorage 막힌 환경 — 이번 세션에서만 접힌 채로 유지되고 기능은 그대로 동작
-    }
-  }
   const [activeCategory, setActiveCategory] = useState(null) // null=전체
   // 45초 폴링(아래)의 setInterval 콜백이 마운트 시점의 activeCategory(=null)에
   // stale closure로 갇혀서, 필터를 바꿔도 폴링이 계속 "전체"로 렌더해버리던 버그
@@ -478,13 +456,6 @@ export default function MapView({ onAddClick }) {
     <div className="map-view">
       <div ref={mapContainerRef} className="map-container" />
 
-      {status === 'ready' && (
-        <div className="map-date-chip">
-          <span className="chip-dot" />
-          카포전 · 9/18–19
-        </div>
-      )}
-
       {/* 지도/일정 전환 — 상태는 activeView 하나, 모바일은 전체화면 전환·PC는 지도 위
           플로팅 패널로 표현만 다르다(App.css 참고, 2026-09-16 확정). */}
       {status === 'ready' && (
@@ -588,7 +559,7 @@ export default function MapView({ onAddClick }) {
       )}
 
       {status === 'ready' && (
-        <div className={`map-controls${!surveyDismissed ? ' map-controls--banner-open' : ''}`}>
+        <div className="map-controls">
           <button
             type="button"
             className="map-ctl-btn map-ctl-btn--location"
@@ -619,40 +590,6 @@ export default function MapView({ onAddClick }) {
               <AddIcon />
             </button>
           )}
-          {surveyDismissed && (
-            <a
-              className="map-ctl-btn map-ctl-btn--survey"
-              href="/survey"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="설문 참여"
-              title="설문 참여"
-            >
-              <SurveyIcon />
-            </a>
-          )}
-        </div>
-      )}
-
-      {/* 설문 참여 배너 — 옵션 C 확정(2026-09-17). X를 누르면 위 컨트롤 버튼 줄의
-          작은 초록 버튼으로 접힌다(완전히 숨기지 않음 — 참여율이 목표). */}
-      {status === 'ready' && !surveyDismissed && (
-        <div className="survey-banner-bar">
-          <div className="survey-banner-text">
-            <div className="survey-banner-title">설문 참여하고 카포전 즐기기</div>
-            <div className="survey-banner-sub">2~3분이면 끝나요</div>
-          </div>
-          <a className="survey-banner-go" href="/survey" target="_blank" rel="noreferrer">
-            참여하기
-          </a>
-          <button
-            type="button"
-            className="survey-banner-close"
-            onClick={dismissSurveyBanner}
-            aria-label="설문 배너 닫기"
-          >
-            ✕
-          </button>
         </div>
       )}
 

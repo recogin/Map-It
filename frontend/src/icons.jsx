@@ -35,14 +35,3 @@ export function AddIcon() {
     </svg>
   )
 }
-
-export function SurveyIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M9 2.5 h6 a1 1 0 0 1 1 1 v1 h-8 v-1 a1 1 0 0 1 1 -1 Z" fill="currentColor" />
-      <line x1="8" y1="11" x2="16" y2="11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <line x1="8" y1="15" x2="13" y2="15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}

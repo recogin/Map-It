@@ -57,13 +57,3 @@ export function sendFeedback(message) {
     body: JSON.stringify({ message }),
   }).then(handle)
 }
-
-// SUS(System Usability Scale) 현장 설문 — /survey 페이지. 인증 불필요, 카포전
-// 카톡 링크로 배포(2026-09-17, 백엔드 요청).
-export function submitSusSurvey(payload) {
-  return fetch(`${BASE}/survey/sus`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  }).then(handle)
-}
