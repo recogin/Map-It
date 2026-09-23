@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { getMarkers } from '../api'
 import MarkerDetailSheet from './MarkerDetailSheet'
 import SearchPanel from './SearchPanel'
-import FilterChips from './FilterChips'
 import FeedbackSheet from './FeedbackSheet'
 import AgendaView from './AgendaView'
 import { LocationIcon, FeedbackIcon, AddIcon } from '../icons'
-import { categorize, categoryMeta } from '../categories'
 import { isLiveNow } from '../eventFormat'
 import { useOutsideClick } from '../useOutsideClick'
 
@@ -105,61 +103,25 @@ function pinScaleForLevel(level) {
 
 // 마커는 전부 CustomOverlay 핀으로 통일한다 — Kakao 기본 Marker는 이미지가 고정이라
 // 색을 못 바꾸는데, 활성/종료(회색)/겹침을 CSS로 제어하려면 통일이 필요하다(§3-1).
-// 단일 마커는 종목 카테고리가 잡히면 아이콘(🎮❓⚽🎉)을, 안 잡히면 기존 흰 점을 보여준다
-// (docs/KAPOWAR_PLAN.md "바로 반영"). 경기 결과(event.result: 'kaist'|'postech'|null,
-// admin 페이지에서 입력)가 있으면 active/ended 대신 핀 색 자체가 학교색이 된다
-// (카이스트=파랑/포스텍=빨강, 공식 브랜드 컬러 — tokens.css. 처음엔 깃발 오버레이였는데
-// 안 예쁘다는 피드백으로 2026-09-14 리컬러 방식으로 교체). 자동 갱신은 아래 폴링 참고.
 function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold, now) {
   return groups.map((group) => {
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
     const isCluster = group.length > 1
     const event = isCluster ? null : group[0]
-    // 겹친 행사들이 전부 같은 카테고리면(예: 개막식/교류공연/폐막식 전부 부스·공연,
-    // AI e-Sports 결승/e-Sports 전부 IT 종목) 숫자 뱃지 대신 그 카테고리로 대표한다
-    // (2026-09-16 피드백 — "몇 개 겹친 것보다 카테고리로 대표하는 게 낫겠다").
-    const sharedCategory = isCluster
-      ? [...new Set(group.map((e) => categorize(e.title)))]
-      : null
-    const clusterCategory =
-      sharedCategory && sharedCategory.length === 1 && sharedCategory[0] ? sharedCategory[0] : null
-    const kind = isCluster
-      ? clusterCategory
-        ? 'active'
-        : 'cluster'
-      : event.result === 'kaist' || event.result === 'postech'
-        ? event.result
-        : isEnded(event, threshold)
-          ? 'ended'
-          : 'active'
+    const kind = isCluster ? 'cluster' : isEnded(event, threshold) ? 'ended' : 'active'
 
     const el = document.createElement('div')
     el.className = `map-pin map-pin--${kind}`
 
-    if (isCluster && !clusterCategory) {
+    if (isCluster) {
       el.classList.add('t-badge')
       el.textContent = String(group.length)
       el.title = `이 위치의 행사 ${group.length}건`
-    } else if (isCluster && clusterCategory) {
-      const cat = categoryMeta(clusterCategory)
-      el.title = `이 위치의 행사 ${group.length}건 · ${cat.label}`
-      const icon = document.createElement('span')
-      icon.className = 'map-pin-icon'
-      icon.textContent = cat.emoji
-      el.appendChild(icon)
     } else {
       el.title = event.title
-      const cat = categoryMeta(categorize(event.title))
-      if (cat) {
-        const icon = document.createElement('span')
-        icon.className = 'map-pin-icon'
-        icon.textContent = cat.emoji
-        el.appendChild(icon)
-      } else {
-        const dot = document.createElement('span')
-        dot.className = 'map-pin-dot'
-        el.appendChild(dot)
-      }
+      const dot = document.createElement('span')
+      dot.className = 'map-pin-dot'
+      el.appendChild(dot)
     }
     // "지금 진행 중"(LIVE) — 그룹 안에 하나라도 지금 시간대에 걸치는 행사가 있으면
     // 핀 모서리에 작은 빨간 점을 얹는다. 28px 핀에 "LIVE" 텍스트 배지는 너무 작아서
@@ -224,20 +186,13 @@ export default function MapView({ onAddClick }) {
   const [me, setMe] = useState(null) // { lat, lng } | null — 내 위치, one-shot
   const [locating, setLocating] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
-  const [activeCategory, setActiveCategory] = useState(null) // null=전체
-  // 45초 폴링(아래)의 setInterval 콜백이 마운트 시점의 activeCategory(=null)에
-  // stale closure로 갇혀서, 필터를 바꿔도 폴링이 계속 "전체"로 렌더해버리던 버그
-  // (2026-09-17 사용자 리포트) — ref는 재렌더 없이 항상 최신값을 읽을 수 있어서
-  // 오래된 클로저에서 호출돼도 최신 필터를 본다.
-  const activeCategoryRef = useRef(activeCategory)
-  activeCategoryRef.current = activeCategory
   // 지도/일정(아젠다) 뷰 전환 — 모바일은 전체화면 전환, PC는 지도 위 플로팅
   // 패널(오버레이)로 표현만 다르고 상태는 하나(2026-09-16, 백엔드와 합의한 구조).
   const [activeView, setActiveView] = useState('map') // 'map' | 'agenda'
   // "지금 진행 중"(LIVE) 재계산용 시계 — 1분마다 갱신되면 핀/시트/아젠다가 같이 갱신된다.
   const [now, setNow] = useState(() => new Date())
-  // activeCategoryRef와 같은 이유로 — 45초 폴링의 stale closure가 마운트 시점의
-  // now(과거 시각)로 LIVE 판정을 되돌려버리지 않도록.
+  // 45초 폴링의 stale closure가 마운트 시점의 now(과거 시각)로 LIVE 판정을
+  // 되돌려버리지 않도록 ref로도 최신값을 들고 있는다.
   const nowRef = useRef(now)
   nowRef.current = now
   const [allEvents, setAllEvents] = useState([]) // 아젠다 뷰용(지도 핀은 ref+명령형 렌더 유지)
@@ -260,12 +215,10 @@ export default function MapView({ onAddClick }) {
     setToast(null)
   }
 
-  // 캐시된 events에 현재 필터(activeCategory)를 적용해서 다시 그린다 — 네트워크 요청 없음.
+  // 캐시된 events로 다시 그린다 — 네트워크 요청 없음.
   function renderPins(map, kakao, events) {
-    const category = activeCategoryRef.current
-    const filtered = category ? events.filter((e) => categorize(e.title) === category) : events
     markerInstancesRef.current.forEach((m) => m.setMap(null))
-    const groups = groupEventsByLocation(filtered)
+    const groups = groupEventsByLocation(events)
     markerInstancesRef.current = renderMarkerGroups(
       map,
       kakao,
@@ -274,7 +227,7 @@ export default function MapView({ onAddClick }) {
       ENDED_THRESHOLD,
       nowRef.current,
     )
-    setMarkerCount(filtered.filter((e) => e.lat != null && e.lng != null).length)
+    setMarkerCount(events.filter((e) => e.lat != null && e.lng != null).length)
   }
 
   // silent=true면 로딩/에러 UI 없이 조용히 재조회(제보 성공 후 핀 색 갱신용).
@@ -346,14 +299,13 @@ export default function MapView({ onAddClick }) {
     }
   }, [])
 
-  // 필터 칩을 누르거나(재조회 없이 캐시로 다시 그림) 1분 시계가 틱할 때(LIVE 판정
-  // 갱신) 핀을 다시 그린다.
+  // 1분 시계가 틱할 때(LIVE 판정 갱신) 핀을 다시 그린다.
   useEffect(() => {
     if (mapObjRef.current && window.kakao) {
       renderPins(mapObjRef.current, window.kakao, allEventsRef.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCategory, now])
+  }, [now])
 
   // "지금 진행 중"(LIVE) 갱신용 1분 시계. 탭이 안 보일 땐 굳이 돌릴 필요 없다(§2-4의
   // 45초 폴링과 같은 절약 이유).
@@ -430,12 +382,10 @@ export default function MapView({ onAddClick }) {
     }
   }
 
-  // admin에서 제보를 정리하거나 경기 결과(깃발)를 입력하는 등 내가 아닌 곳에서
-  // 상태가 바뀔 수 있다. 탭으로 돌아올 때마다(백그라운드 갔다 오거나, 폰 화면
-  // 껐다 켰을 때) 조용히 한 번 더 받아오는 것에 더해, 경기 결과는 "보고 있는
-  // 화면이 알아서 갱신되길" 기대하는 라이브성 기능이라 45초 폴링도 같이 켠다
-  // (2026-09-14 — 이전엔 상시 폴링이 과하다고 봤는데, 결과 반영이 안 되는
-  // 것처럼 보인다는 피드백으로 재검토함. 탭이 안 보일 땐 건너뛴다).
+  // admin에서 제보를 정리하는 등 내가 아닌 곳에서 상태가 바뀔 수 있다. 탭으로
+  // 돌아올 때마다(백그라운드 갔다 오거나, 폰 화면 껐다 켰을 때) 조용히 한 번 더
+  // 받아오는 것에 더해, "보고 있는 화면이 알아서 갱신되길" 기대하는 라이브성
+  // 기능이라 45초 폴링도 같이 켠다(2026-09-14. 탭이 안 보일 땐 건너뛴다).
   useEffect(() => {
     function handleVisibility() {
       if (document.visibilityState === 'visible') handleRefreshMarkersQuietly()
@@ -456,8 +406,21 @@ export default function MapView({ onAddClick }) {
     <div className="map-view">
       <div ref={mapContainerRef} className="map-container" />
 
-      {/* 지도/일정 전환 — 상태는 activeView 하나, 모바일은 전체화면 전환·PC는 지도 위
-          플로팅 패널로 표현만 다르다(App.css 참고, 2026-09-16 확정). */}
+      {/* 하단에 몰려서 화면이 무겁다는 실사용 피드백(2026-09-23) — 의견 보내기를
+          상단 좌측으로 옮겨 상/하 무게를 나눈다. 지도/일정 전환은 상태는 activeView
+          하나, 모바일은 전체화면 전환·PC는 지도 위 플로팅 패널로 표현만 다르다. */}
+      {status === 'ready' && (
+        <button
+          type="button"
+          className="feedback-fab"
+          onClick={() => setFeedbackOpen(true)}
+          aria-label="의견 보내기"
+          title="의견 보내기"
+        >
+          <FeedbackIcon />
+        </button>
+      )}
+
       {status === 'ready' && (
         <div className="view-toggle">
           <button
@@ -480,14 +443,13 @@ export default function MapView({ onAddClick }) {
       {status === 'ready' && (
         <div className="map-toolbar">
           <SearchPanel onSelect={handleSearchSelect} me={me} />
-          <FilterChips active={activeCategory} onChange={setActiveCategory} />
         </div>
       )}
 
       {status === 'ready' && activeView === 'agenda' && (
         <div className="agenda-panel" ref={agendaPanelRef}>
           <div className="agenda-panel-header">
-            <h2>카포전 일정</h2>
+            <h2>전체 일정</h2>
             <button
               type="button"
               className="agenda-panel-close"
@@ -551,10 +513,8 @@ export default function MapView({ onAddClick }) {
 
       {status === 'ready' && !markersLoading && !toast && markerCount === 0 && (
         <div className="map-empty-state">
-          <p>{activeCategory ? '이 종목엔 표시할 행사가 없어요.' : '지금 표시할 행사가 없어요.'}</p>
-          <p className="map-empty-state-hint">
-            {activeCategory ? '다른 종목을 골라보세요.' : '다가오는 부스·경기가 등록되면 여기에 표시돼요.'}
-          </p>
+          <p>지금 표시할 행사가 없어요.</p>
+          <p className="map-empty-state-hint">다가오는 행사가 등록되면 여기에 표시돼요.</p>
         </div>
       )}
 
@@ -569,15 +529,6 @@ export default function MapView({ onAddClick }) {
             title="내 위치"
           >
             <LocationIcon />
-          </button>
-          <button
-            type="button"
-            className="map-ctl-btn"
-            onClick={() => setFeedbackOpen(true)}
-            aria-label="의견 보내기"
-            title="의견 보내기"
-          >
-            <FeedbackIcon />
           </button>
           {onAddClick && (
             <button

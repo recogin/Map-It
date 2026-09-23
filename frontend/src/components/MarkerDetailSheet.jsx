@@ -7,12 +7,9 @@ import {
   sourceLinkLabel,
   isLiveNow,
   hasEnded,
-  resultLabel,
 } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
-import { categorize, categoryMeta } from '../categories'
-import { venuePhoto } from '../venuePhotos'
 import { useOutsideClick } from '../useOutsideClick'
 
 const reportKey = (id, kind) => `mapit:reported:${id}:${kind}`
@@ -39,6 +36,36 @@ function clearReportedLocally(id, kind) {
   } catch {
     // no-op
   }
+}
+
+// 행사 사진 — 건물/장소 사진(가로)과 학회 포스터(세로) 둘 다 온다(2026-09-23
+// 방향 확정). 서버가 방향을 안 내려주므로 로드된 실제 이미지 크기로 판단:
+// 세로가 더 길면 포스터로 보고 꽉 안 채우고(contain, 높이 캡) 레터박스 허용,
+// 가로면 기존처럼 16:9로 크롭(cover)한다.
+function EventPhoto({ src, alt, onBack }) {
+  const [orientation, setOrientation] = useState(null) // null(로딩중) | 'landscape' | 'portrait'
+
+  function handleLoad(e) {
+    const { naturalWidth, naturalHeight } = e.target
+    setOrientation(naturalHeight > naturalWidth ? 'portrait' : 'landscape')
+  }
+
+  return (
+    <div className="sheet-photo-wrap">
+      <img
+        className={`sheet-photo${orientation ? ` sheet-photo--${orientation}` : ''}`}
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onLoad={handleLoad}
+      />
+      {onBack && (
+        <button className="sheet-back sheet-back--overlay" type="button" onClick={onBack} aria-label="목록으로">
+          ←
+        </button>
+      )}
+    </div>
+  )
 }
 
 // S5 — 지도 마커를 클릭했을 때 뜨는 하단 상세 시트.
@@ -113,9 +140,7 @@ function SheetList({ group, me, now, endedThreshold, onPick }) {
           const time = formatTimeRange(e)
           const ended = (e.ended_reports || 0) >= endedThreshold
           const live = isLiveNow(e, now)
-          const result = resultLabel(e)
           const dist = formatDistance(distanceTo(me, e))
-          const cat = categoryMeta(categorize(e.title))
           return (
             <li key={e.id ?? i}>
               <button className="sheet-group-item" type="button" onClick={() => onPick(i)}>
@@ -123,18 +148,7 @@ function SheetList({ group, me, now, endedThreshold, onPick }) {
                   {e.title}
                   {live && <span className="sheet-badge sheet-badge--live sheet-badge--inline">LIVE</span>}
                   {ended && <span className="sheet-badge sheet-badge--ended sheet-badge--inline">종료됨</span>}
-                  {result && (
-                    <span className={`result-badge result-badge--sm result-badge--${e.result}`}>{result}</span>
-                  )}
                 </span>
-                {cat && (
-                  <span className="sheet-item-tag">
-                    <span className="sheet-item-tag-icon" aria-hidden="true">
-                      {cat.emoji}
-                    </span>
-                    {cat.label}
-                  </span>
-                )}
                 <span className="sheet-group-item-meta">
                   {formatDateRange(e)}
                   {time ? ` · ${time}` : ''}
@@ -208,32 +222,18 @@ function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, 
 
   const live = isLiveNow(localEvent, now)
   const ended = hasEnded(localEvent, now)
-  const result = resultLabel(localEvent)
   const hasBadge = live || endedCount >= 1 || localEvent.location_changed
-  const photo = venuePhoto(localEvent)
 
   return (
     <>
-      {onBack && !photo && (
-        <button className="sheet-back" type="button" onClick={onBack}>
-          ← 목록
-        </button>
-      )}
-
-      {photo && (
-        <div className="sheet-photo-wrap">
-          <img
-            className={`sheet-photo${photo.fit === 'contain' ? ' sheet-photo--contain' : ''}`}
-            src={photo.url}
-            alt={localEvent.building_name || ''}
-            loading="lazy"
-          />
-          {onBack && (
-            <button className="sheet-back sheet-back--overlay" type="button" onClick={onBack} aria-label="목록으로">
-              ←
-            </button>
-          )}
-        </div>
+      {localEvent.image_url ? (
+        <EventPhoto src={localEvent.image_url} alt={localEvent.title} onBack={onBack} />
+      ) : (
+        onBack && (
+          <button className="sheet-back" type="button" onClick={onBack}>
+            ← 목록
+          </button>
+        )
       )}
 
       {hasBadge && (
@@ -245,12 +245,7 @@ function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, 
         </div>
       )}
 
-      <h2 className="sheet-title">
-        {localEvent.title}
-        {result && (
-          <span className={`result-badge result-badge--lg result-badge--${localEvent.result}`}>{result}</span>
-        )}
-      </h2>
+      <h2 className="sheet-title">{localEvent.title}</h2>
 
       <dl className="sheet-info">
         {location && (

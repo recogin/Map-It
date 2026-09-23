@@ -76,11 +76,3 @@ export function sourceLinkLabel(event) {
   const title = (event.title || '').replace(/^\[.*?\]\s*/, '')
   return `${title} 소개 보기`
 }
-
-// 경기 결과 태그 — admin에서 승/패를 입력한 경기 옆에 "카이스트 승"/"포스텍 승"
-// 표시(2026-09-18). event.result: 'kaist' | 'postech' | null(백엔드 이미 배포됨).
-export function resultLabel(event) {
-  if (event.result === 'kaist') return '카이스트 승'
-  if (event.result === 'postech') return '포스텍 승'
-  return null
-}

@@ -1,6 +1,5 @@
-/* Map-It — 카포전(POKA 2026) 디자인 토큰
- * Figma "Map-It — 카포전 (POKA 2026)" 파일의 변수와 1:1.
- *   https://www.figma.com/design/C4leDQBwBYIQ4p9sIvJft3
+/* Map-It — 디자인 토큰
+ * Figma 파일 변수와 1:1: https://www.figma.com/design/C4leDQBwBYIQ4p9sIvJft3
  * 라이트 전용. 폰트는 Noto Sans KR 확정.
  * main.jsx 에서 App.css 보다 먼저 import 할 것.
  */
@@ -47,11 +46,6 @@
   --color-marker-ended: var(--gray-500);
   --color-marker-ended-text: var(--gray-600);
   --color-marker-cluster: var(--ink-900);
-  /* 경기 결과 — 핀 색 자체를 학교색으로(오버레이 깃발 대신, 2026-09-14).
-     공식 브랜드 컬러: KAIST Medium Blue(PANTONE 285C, R0 G65 B135),
-     POSTECH Red(Pantone 215C, R200 G1 B80). */
-  --color-marker-kaist: #004187;
-  --color-marker-postech: #c80150;
 
   --color-status-warn-text: var(--amber-600);
   --color-status-warn-bg: var(--amber-100);

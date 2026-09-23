@@ -61,7 +61,7 @@ export default function SearchPanel({ onSelect, me }) {
         <input
           className="search-input"
           type="search"
-          placeholder="행사 · 건물 · 부스 검색"
+          placeholder="행사 · 건물 검색"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

@@ -28,7 +28,7 @@ export default function FeedbackSheet({ onClose, onSent, onError }) {
         </button>
 
         <h2 className="sheet-title">의견 보내기</h2>
-        <p className="feedback-hint">지도에 없는 부스, 잘못된 위치·정보 등 무엇이든 알려주세요.</p>
+        <p className="feedback-hint">지도에 없는 행사, 잘못된 위치·정보 등 무엇이든 알려주세요.</p>
 
         <textarea
           className="feedback-textarea"
