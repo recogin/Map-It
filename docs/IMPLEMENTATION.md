@@ -350,11 +350,65 @@ PRD의 정확도 목표(NFR-01~03)에는 데이터셋·채점 방식이 정의�
 
 ### 4-9. 수집 소스 확대 (탐색)
 
-- **Dooray 채널** — 세미나 캘린더에 없는 공지가 KAIST Dooray 채널로 옵니다.
-  Dooray도 SSO라 직접 크롤은 어렵고, Dooray 메일을 개인 메일함으로 포워딩한 뒤
-  메일함에서 읽어 기존 `extract_events()` 파이프라인에 태우는 방식을 검토합니다.
-  구현 시점은 카포전 현장 검증 이후.
+- **Dooray 메일 수집** — 세미나 캘린더에 없는 공지가 KAIST Dooray 메일로 옵니다.
+  Dooray는 SSO라 직접 크롤이 어렵습니다. 재학생 계정은 IMAP이 차단돼 있고, 공식
+  API에는 메일 조회 endpoint가 없는 것으로 확인했습니다(2026-09-24 조사). 그래서
+  **조건부 자동 전달로 행사성 메일만 개인 Gmail로 보내고**, Gmail에서 읽어 기존
+  `extract_events()` 파이프라인에 태웁니다. 상세는 아래 §4-9-1. GitHub 이슈 #14.
 - **인스타그램**(FR-10) — 기술 리스크가 커 11월 이후.
+
+#### 4-9-1. Dooray 메일 → Gmail 파이프라인
+
+```text
+Dooray 메일 ─(조건부 자동 전달)─▶ 개인 Gmail ─(필터)─▶ 라벨 "dooray"
+                                                          │
+                          scripts/ingest_dooray.py (로컬, 주기 실행)
+                                                          │
+  IMAP 조회 → 본문 정리 → extract_events() → save_event() → markers.db
+                                                          │
+                              scripts/push_to_d1.py ─▶ Worker/D1 ─▶ 지도
+```
+
+**단계 1 — 사전 설정 (사람이 1회).** 걸러내기를 세 겹으로 둡니다. 앞 단계일수록
+개인정보 노출과 노이즈가 줄어듭니다.
+
+1. *Dooray 조건부 전달* — 행사성 메일만 Gmail로 나가게 합니다. 보낸이(채널·학과
+   공지 주소 등)나 제목 키워드로 조건을 겁니다. 키워드 초안(실제 메일 표본을 보고
+   조정):
+   - 포함: 세미나, 특강, 강연, 설명회, 행사, 워크숍, 채용, 박람회, 공연, 축제, 대회, 오리엔테이션
+   - 제외: 시험, 쪽지시험, 퀴즈, 성적, 수강신청, 휴강, 보강, 강의실 변경, 납부
+2. *Gmail 필터* — Dooray 발신 메일에 라벨 `dooray`를 붙이고 받은편지함을 건너뜁니다.
+3. *코드* — `is_map_worthy()`와 추출 실패 처리(아래)가 마지막으로 거릅니다.
+
+Gmail 2단계 인증을 켜고 앱 비밀번호를 발급해 `.env`에 `GMAIL_USER`,
+`GMAIL_APP_PASSWORD`로 둡니다(레포에 커밋하지 않음).
+
+**단계 2 — 수집.** `ingest_dooray.py`가 `imap.gmail.com:993`에 접속해
+`label:dooray -label:mapit-done`을 검색합니다(`X-GM-RAW`). 처리한 메일엔
+`mapit-done`, 추출 실패 메일엔 `mapit-failed` 라벨을 붙입니다. 별도 상태 저장
+없이 중복 처리와 무한 재시도를 막는 방식입니다.
+
+**단계 3 — 본문 정리.** `email` 표준 라이브러리로 파싱하고 `text/plain`을 우선
+씁니다(없으면 HTML→텍스트). 포워딩 헤더, 인용 답장, 서명, 푸터를 제거하고
+`Fwd:`·`[Dooray]` 같은 제목 접두어를 뗍니다. 합성 텍스트는 기존 소스와 같은
+`f"{subject}\n{body}"` 형태입니다.
+
+**단계 4 — 추출·저장.** 기존 코드를 재사용합니다: `extract_events()` →
+`save_event()` → `record_extraction("ingest_dooray", ...)`.
+`ingest_public_boards.ingest_board_candidates()`처럼 IMAP 접속과 처리를 분리해
+`ingest_mail_candidates(list[dict])`만 단위 테스트합니다. `source_url`은 본문의
+Dooray 링크, 없으면 `Message-ID` 기반 값을 써서 upsert 키로 삼습니다.
+
+**단계 5 — 반영·테스트.** `push_to_d1`로 D1에 올립니다(`natural_key` upsert라
+중복 없음). 처음엔 수동 실행, 안정되면 작업 스케줄러로 자동화합니다. 실제 포워딩
+메일 2~3건을 마스킹해 `tests/fixtures/*.eml`로 두고 본문 정리와
+`ingest_mail_candidates()`를 pytest로 검증합니다.
+
+**열린 결정.**
+
+- 공개 범위: Dooray 공지는 학내용일 수 있어, 공개 지도에 올려도 되는 채널만
+  전달 조건에 포함해야 합니다. 담당자 확인 필요.
+- 메일은 인사말 위주라 정규식 제목·위치 추출이 깨지기 쉽습니다(Claude 전환 전 한계).
 
 ---
 
