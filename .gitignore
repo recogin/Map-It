@@ -266,3 +266,7 @@ maps/kaist/markers.db
 
 # 파이프라인 텔레메트리 / 앱 로그 (core/telemetry.py) — 실행마다 쌓이는 런타임 데이터
 logs/
+
+# Claude Code 플러그인(serena 등)이 프로젝트 안에 만드는 로컬 설정/캐시 —
+# 개인 툴 설정이라 공개 레포에 안 올림.
+.serena/
