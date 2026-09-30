@@ -243,11 +243,35 @@ _TIME_KOREAN_SINGLE_RE = re.compile(
     r'(오전|오후)\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?'
 )
 
+# "4:00~8:00 PM" / "10:00 AM~2:00 PM" 같은 영문 AM/PM 시각 범위. AM/PM은 한쪽에만
+# 붙어도(끝에만 붙는 게 흔함) 없는 쪽이 있는 쪽 값을 이어받는다 — 한글 범위
+# 패턴과 같은 관례. 2026-09-30, Dooray 메일 "4:00~8:00 PM"이 AM/PM 인식 없이
+# 라벨 없는 24시간제 범위(_TIME_RANGE_BARE_RE)로 잘못 매치돼 16~20시가
+# 4~8시로 저장되던 버그를 고치며 추가.
+_TIME_ENGLISH_RANGE_RE = re.compile(
+    r'(\d{1,2}):(\d{2})\s*(am|pm)?\s*[~\-]\s*(\d{1,2}):(\d{2})\s*(am|pm)?',
+    re.IGNORECASE,
+)
+
+# "4:00 PM" 같은 단일 영문 AM/PM 시각. AM/PM이 없으면 이 패턴 자체가 매치
+# 안 되므로(그런 경우는 라벨 없는 순수 24시간제로 간주) 오탐 위험이 적다.
+_TIME_ENGLISH_SINGLE_RE = re.compile(
+    r'(\d{1,2}):(\d{2})\s*(am|pm)', re.IGNORECASE
+)
+
 
 def _korean_to_24h(ampm: str, hour: int, minute: int) -> tuple[int, int]:
     """'오전/오후 N시' → 24시간제 (시, 분). 오전 12시=0시, 오후 12시=12시 관례 적용."""
     hour = hour % 12
     if ampm == "오후":
+        hour += 12
+    return hour, minute
+
+
+def _english_to_24h(meridiem: str | None, hour: int, minute: int) -> tuple[int, int]:
+    """'AM/PM N:MM' → 24시간제 (시, 분). 12 AM=0시, 12 PM=12시 관례 적용."""
+    hour = hour % 12
+    if meridiem and meridiem.lower() == "pm":
         hour += 12
     return hour, minute
 
@@ -263,9 +287,12 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
     본문에서 (time_start, time_end)를 추출한다. 우선순위:
       1) "기간: YYYY.MM.DD HH:MM:SS ~ YYYY.MM.DD HH:MM:SS" 구조화 필드 (가장 신뢰도 높음)
       2) "오전 10시~12시" 같은 한글 시각 범위
-      3) 라벨 없는 "HH:MM~HH:MM" 범위
-      4) "시간: HH:MM" 단일 라벨 (종료 시각 없음 → time_end는 None)
-      5) "오전 10시" 같은 단일 한글 시각 (종료 시각 없음)
+      3) "4:00~8:00 PM" 같은 영문 AM/PM 시각 범위 (AM/PM이 한쪽에도 없으면 이 단계는
+         건너뛰고 4번으로 — 순수 24시간제 표기와 구분하기 위함)
+      4) 라벨 없는 "HH:MM~HH:MM" 범위 (24시간제로 간주)
+      5) "시간: HH:MM" 단일 라벨 (종료 시각 없음 → time_end는 None)
+      6) "오전 10시" 같은 단일 한글 시각 (종료 시각 없음)
+      7) "4:00 PM" 같은 단일 영문 AM/PM 시각 (종료 시각 없음)
     아무것도 못 찾으면 (None, None).
     """
     m = _TIME_RANGE_LABELED_RE.search(text)
@@ -281,6 +308,16 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
         eh, em = _korean_to_24h(ampm2, h2, m2)
         return _hhmm(sh, sm), _hhmm(eh, em)
 
+    m = _TIME_ENGLISH_RANGE_RE.search(text)
+    if m:
+        h1, m1, mer1 = int(m.group(1)), int(m.group(2)), m.group(3)
+        h2, m2, mer2 = int(m.group(4)), int(m.group(5)), m.group(6)
+        if mer1 or mer2:  # 둘 다 없으면 순수 24시간제 표기이니 아래 bare 범위에 맡김
+            mer1, mer2 = mer1 or mer2, mer2 or mer1  # 없는 쪽이 있는 쪽 값을 이어받음
+            sh, sm = _english_to_24h(mer1, h1, m1)
+            eh, em = _english_to_24h(mer2, h2, m2)
+            return _hhmm(sh, sm), _hhmm(eh, em)
+
     m = _TIME_RANGE_BARE_RE.search(text)
     if m:
         return _hhmm(int(m.group(1)), int(m.group(2))), _hhmm(int(m.group(3)), int(m.group(4)))
@@ -292,6 +329,11 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
     m = _TIME_KOREAN_SINGLE_RE.search(text)
     if m:
         h, mi = _korean_to_24h(m.group(1), int(m.group(2)), int(m.group(3) or 0))
+        return _hhmm(h, mi), None
+
+    m = _TIME_ENGLISH_SINGLE_RE.search(text)
+    if m:
+        h, mi = _english_to_24h(m.group(3), int(m.group(1)), int(m.group(2)))
         return _hhmm(h, mi), None
 
     return None, None

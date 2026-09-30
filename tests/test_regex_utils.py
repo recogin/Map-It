@@ -86,6 +86,29 @@ def test_bare_time_range():
     assert extract_event_time("16:00~18:00") == ("16:00", "18:00")
 
 
+def test_english_ampm_range_trailing_pm_applies_to_both():
+    """'4:00~8:00 PM' — 실제 Dooray 메일(2026-09-30)에서 AM/PM 인식 없이
+    라벨 없는 24시간제 범위로 잘못 매치돼 4~8시로 저장되던 버그."""
+    assert extract_event_time("일시: 2026년 10월 7일(수) 4:00~8:00 PM") == ("16:00", "20:00")
+
+
+def test_english_ampm_range_both_sides_labeled():
+    assert extract_event_time("10:00 AM~2:00 PM") == ("10:00", "14:00")
+
+
+def test_english_ampm_range_lowercase():
+    assert extract_event_time("4:00~8:00 pm") == ("16:00", "20:00")
+
+
+def test_english_ampm_single_time():
+    assert extract_event_time("행사는 4:00 PM에 시작합니다.") == ("16:00", None)
+
+
+def test_bare_time_range_without_ampm_is_unaffected():
+    """AM/PM 텍스트가 전혀 없으면 여전히 순수 24시간제로 취급해야 함(회귀 방지)."""
+    assert extract_event_time("13:00~15:00") == ("13:00", "15:00")
+
+
 def test_no_time_found_returns_none_none():
     assert extract_event_time("장소만 있고 시간 정보 없음") == (None, None)
 
