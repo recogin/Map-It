@@ -270,6 +270,14 @@ PRD의 정확도 목표(NFR-01~03)에는 데이터셋·채점 방식이 정의�
 - 특히: (a) 제목 추출(정규식은 라벨/첫 줄 휴리스틱이라 구조적 한계), (b) §3-4의
   "진짜 행사 장소 vs 문의처 주소" 판단.
 
+**방향 정정(2026-09-30):** 결제 문제가 아직 안 풀려서 여전히 미착수지만,
+해결되더라도 전부(`EXTRACTOR_MODE=claude`로 완전 전환)가 아니라 **정규식이
+실패한 메일만 Claude로 재시도하는 fallback 방식**으로 갈 계획 — 비용을 실패
+건수만큼만 쓰기 위함. 정규식 성공 건은 그대로 두고, 실패 건(현재 Gmail 라벨
+`mapit-failed`로 분리되고 있음, §4-9-1)만 Claude 경로로 넘기는 구조. 아직
+구현 전 — `extractor.py`의 모드 스위치를 "regex 우선, 실패 시 claude
+fallback"으로 확장하는 작업이 필요(현재는 regex/claude 둘 중 하나 고정).
+
 ### 4-4. 고정 정보 vs 변동 정보 분류
 
 호실·시설 같은 고정 정보와 행사·공사 같은 변동 정보를 같은 마커 모델로 다루고
@@ -362,14 +370,25 @@ PRD의 정확도 목표(NFR-01~03)에는 데이터셋·채점 방식이 정의�
 #### 4-9-1. Dooray 메일 → Gmail 파이프라인
 
 ```text
-Dooray 메일 ─(전체 자동 전달, 메일 인증)─▶ mapit 전용 Gmail ─(필터)─▶ 라벨 "dooray"
+Dooray 메일 ─(전체 자동 전달, 메일 인증)─▶ mapit 전용 Gmail ─(필터)─▶ 라벨 "mapit"
                                                                         │
-                                    scripts/ingest_dooray.py (로컬, 주기 실행)
+                      scripts/ingest_dooray.py (GitHub Actions, 매시 자동 실행)
                                                                         │
-    IMAP 조회 → 본문 정리 → extract_events() → save_event() → markers.db
+    IMAP 조회 → 본문 정리 → extract_events() → save_event() → markers.db(임시)
                                                                         │
                                         scripts/push_to_d1.py ─▶ Worker/D1 ─▶ 지도
 ```
+
+**단계 4 — 무인 자동화 (2026-09-30, `.github/workflows/ingest.yml`).** GitHub
+Actions cron(매시 정각)이 `ingest_dooray` → `push_to_d1`을 순서대로 실행합니다.
+러너가 매 실행마다 새로 뜨는 일회용 환경이라 `markers.db`는 영속화하지 않고
+매번 새로 만듭니다 — 중복 처리 방지는 Gmail 라벨(`mapit-done`/`mapit-failed`)이,
+중복 마커 방지는 D1의 `natural_key` upsert가 이미 담당하고 있어서 로컬 DB
+파일 자체를 러너 간에 유지할 필요가 없습니다. 실패하면 Slack Incoming
+Webhook으로 알림(`if: failure()`). GitHub Actions Secrets(`GMAIL_USER`,
+`GMAIL_APP_PASSWORD`, `MAPIT_WORKER_URL`, `MAPIT_INGEST_SECRET`,
+`SLACK_WEBHOOK_URL`) 등록 전까지는 스케줄이 있어도 매번 실패합니다 —
+등록·수동 테스트 절차는 `docs/OPEN_ITEMS.md` §9 체크리스트.
 
 **단계 1 — 사전 설정 (사람이 1회).** Dooray 쪽엔 조건을 못 걸므로, 걸러내기는
 두 겹입니다.
@@ -436,8 +455,16 @@ Gmail API가 OAuth2 앱 등록·토큰 갱신·`google-api-python-client` 의존
 발견·수정함(2026-09-30).
 
 **검증 결과(2026-09-30, 실제 Dooray→Gmail 전달 메일로 첫 실행).** 6건 매칭,
-3건 저장, 3건 추출 실패(제목만 있고 날짜·장소 정보가 부족한 메일). 저장된
-3건 중 "동문초청워크숍 안내 ... 오후4시"가 `time_start='04:00'
+3건 저장, 3건 추출 실패. 실패 3건 중 2건은 실제로 날짜·장소 정보가 부족한
+메일이라 실패가 맞음. 나머지 1건("PIM반도체설계연구센터" 세미나)은 날짜·
+장소가 본문에 멀쩡히 있었는데도 실패했음 — **원인 확인·수정함(2026-09-30)**:
+HTML에서 기계적으로 만든 `text/plain` 파트가 "2026년&nbsp;10월&nbsp;16일"처럼
+`&nbsp;`를 실제 공백으로 안 바꾸고 리터럴 텍스트로 남겨서, 숫자 사이에 진짜
+공백 대신 6글자가 끼어 날짜 정규식이 못 잡았음(시각·건물코드는 콜론·괄호로
+끊겨서 우연히 영향 안 받아 정상 추출됐던 것). `_extract_body()`가 반환하는
+본문에 `html.unescape()`를 걸어서 해결 — HTML 파트는 BeautifulSoup이 이미
+엔티티를 풀어주므로 영향 없고, 순수 텍스트에 걸어도 엔티티가 없으면 그대로라
+안전함. 저장된 3건 중 "동문초청워크숍 안내 ... 오후4시"가 `time_start='04:00'
 time_end='08:00'`으로 잘못 파싱됨. **원인 확인·수정함(2026-09-30)** — 한글
 오전/오후 패턴 자체는 문제없었고, 실제 원인은 본문의 "일시: ... 4:00~8:00 PM"을
 AM/PM 인식 없이 라벨 없는 24시간제 범위로 잘못 매치한 것. `core/regex_utils.py`
@@ -514,7 +541,7 @@ Dooray 링크, 없으면 `Message-ID` 기반 값을 써서 upsert 키로 삼습�
 | 시기 | 목표 |
 | --- | --- |
 | **9월** | 프로젝트 소개·문서 정리, 정성 설문 개발(✅), 배포 플랫폼 결정 + 실배포(✅ Cloudflare Workers+D1 — Postgres 전환은 D1 채택으로 불필요해짐), 1차 캠퍼스 이벤트 검증(카포전 9/18~19, ✅ 완료 — 응답 5건, SUS 82.0점) |
-| **10월** | 첫 배포, 2차 캠퍼스 이벤트 검증, 평가 하니스 구현 + 정규식 기준선 측정 + 목표치 확정, 핀 겹침 1단계 |
+| **10월** | Dooray→D1 수집 자동화 배포(GitHub Actions cron, 진행 중 — §4-9-1), 2차 캠퍼스 이벤트 검증, 평가 하니스 구현 + 정규식 기준선 측정 + 목표치 확정, 핀 겹침 1단계 |
 | **11월** | (결제 해결 시) Claude 전환 + 개선폭 측정, 고정/변동 레이어 모델, 개인화 착수 |
 | **12월** | 두 번째 환경 실험(일반화 실증), 문서 정리, 학기말 발표·제출 |
 

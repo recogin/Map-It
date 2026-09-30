@@ -72,6 +72,19 @@ def test_parse_message_extracts_plain_text_body():
     assert result["body"] == "본문 내용입니다."
 
 
+def test_parse_message_unescapes_html_entities_left_in_plain_text():
+    # HTML에서 기계적으로 만든 text/plain 파트가 "&nbsp;"를 실제 공백으로 안
+    # 바꾸고 그대로 남겨서 "2026년&nbsp;10월&nbsp;16일"처럼 날짜 정규식이 숫자
+    # 사이 공백을 못 찾던 버그(2026-09-30, PIM반도체설계연구센터 세미나 메일).
+    msg = EmailMessage()
+    msg["Subject"] = "세미나 안내"
+    msg.set_content("2026년&nbsp;10월&nbsp;16일(금) 14:00 ~ 16:00")
+
+    result = parse_message(msg.as_bytes())
+    assert "&nbsp;" not in result["body"]
+    assert "2026년" in result["body"] and "10월" in result["body"]
+
+
 def test_parse_message_falls_back_to_html_when_no_plain_text():
     msg = EmailMessage()
     msg["Subject"] = "행사 안내"

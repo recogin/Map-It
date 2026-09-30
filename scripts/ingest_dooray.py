@@ -20,6 +20,7 @@ IMAP 접속에서 분리해서 IMAP 없이 단위 테스트할 수 있게 한다
 """
 
 import email
+import html
 import imaplib
 import os
 import re
@@ -70,7 +71,7 @@ def _decode_header_value(value: str) -> str:
 
 def _extract_body(msg: Message) -> str:
     """text/plain을 우선 쓰고, 없으면 text/html을 텍스트로 변환한다."""
-    plain, html = None, None
+    plain, html_body = None, None
     parts = msg.walk() if msg.is_multipart() else [msg]
 
     for part in parts:
@@ -83,13 +84,20 @@ def _extract_body(msg: Message) -> str:
         text = payload.decode(charset, errors="replace")
         if part.get_content_type() == "text/plain" and plain is None:
             plain = text
-        elif part.get_content_type() == "text/html" and html is None:
-            html = text
+        elif part.get_content_type() == "text/html" and html_body is None:
+            html_body = text
 
+    # text/plain 파트를 HTML에서 기계적으로 만든 메일은 "&nbsp;"같은 엔티티를
+    # 디코딩 안 하고 그대로 남겨두는 경우가 있다 — 그러면 "2026년&nbsp;10월"
+    # 처럼 숫자 사이에 실제 공백이 아니라 6글자 리터럴이 끼어서 날짜 정규식이
+    # 못 잡는다(2026-09-30, PIM반도체설계연구센터 세미나 메일에서 발견 — 시각/
+    # 건물코드는 콜론·괄호로 안 끊겨서 정상 추출됐는데 날짜만 실패했음). html
+    # 파트는 BeautifulSoup이 이미 엔티티를 풀어주지만, 순수 텍스트에 unescape를
+    # 걸어도 원래 엔티티가 없으면 그대로라 안전하다.
     if plain:
-        return plain
-    if html:
-        return BeautifulSoup(html, "html.parser").get_text("\n")
+        return html.unescape(plain)
+    if html_body:
+        return BeautifulSoup(html_body, "html.parser").get_text("\n")
     return ""
 
 
