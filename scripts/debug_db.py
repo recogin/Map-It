@@ -8,17 +8,25 @@ GET /markers가 빈 배열을 반환할 때 "애초에 저장이 안 됐다"와 
 그대로 보여준다.
 
 실행 (레포 루트에서, venv 활성화 상태로):
-  python -m scripts.debug_db
+  python -m scripts.debug_db            # 전체 행 조회
+  python -m scripts.debug_db --purge    # 만료된 행 삭제 후 조회 (로컬 markers.db만,
+                                         # 배포된 D1은 안 건드림)
 """
 
+import sys
 from datetime import datetime
 
 from core.db import MarkerRecord, SessionLocal, init_db
+from core.ttl_manager import purge_expired_markers
 
 
 def main() -> None:
     init_db()
     now = datetime.now()
+
+    if "--purge" in sys.argv:
+        deleted = purge_expired_markers(now)
+        print(f"만료된 마커 {deleted}건 삭제함.\n")
 
     with SessionLocal() as session:
         records = session.query(MarkerRecord).order_by(MarkerRecord.created_at.desc()).all()

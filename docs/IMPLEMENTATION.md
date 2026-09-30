@@ -440,7 +440,21 @@ Gmail API가 OAuth2 앱 등록·토큰 갱신·`google-api-python-client` 의존
 3건 중 "동문초청워크숍 안내 ... 오후4시"가 `time_start='04:00'
 time_end='08:00'`으로 잘못 파싱됨 — "오후"가 안 붙거나 잘못 적용된 것으로
 보이는 새 정규식 버그. `core/regex_utils.py`의 오전/오후 시각 처리 확인 필요,
-`docs/OPEN_ITEMS.md` §1에 기록함.
+`docs/OPEN_ITEMS.md` §1에 기록함(미수정).
+
+이 실행에서 `is_map_worthy()` 오탐(§1 "행정 공지 오탐")도 실제로 재현됨 —
+Gmail 필터 적용 전 실행에서 "KAISTian Webzine" 뉴스레터가 본문에 우연히
+언급된 건물코드(N14)로 마커 생성(id=14). 필터로 이제 Webzine은 안 들어오지만,
+생긴 마커는 수동 삭제함(2026-09-30).
+
+**단계 5 — 로컬 만료 마커 정리(`purge_expired_markers`, 2026-09-30 추가).**
+`get_active_markers()`는 조회 시점에 만료된 마커를 걸러내기만 하고 행을 안
+지우므로 `markers.db`가 무한히 쌓입니다. `core/ttl_manager.purge_expired_markers()`
+가 `expires_at <= now`인 행을 물리적으로 삭제합니다 —
+`python -m scripts.debug_db --purge`로 실행. **로컬 `markers.db` 전용**입니다 —
+배포된 D1 쪽 정리(Worker cron 등)는 별도 작업이라 이 스크립트가 안 건드리고,
+필요하면 백엔드 세션 쪽에서 처리하기로 함(2026-09-30). 2026-09-30 실행에서
+만료 마커 12건 정리 확인.
 
 **단계 3 — 본문 정리.** `email` 표준 라이브러리로 파싱하고 `text/plain`을 우선
 씁니다(없으면 HTML→텍스트). 포워딩 헤더, 인용 답장, 서명, 푸터를 제거하고

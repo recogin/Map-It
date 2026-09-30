@@ -129,3 +129,25 @@ def get_active_markers(now: datetime | None = None) -> list[Event]:
             .all()
         )
         return [_record_to_event(r) for r in records]
+
+
+def purge_expired_markers(now: datetime | None = None) -> int:
+    """
+    만료된(expires_at <= now) 마커를 로컬 markers.db에서 물리적으로 삭제하고
+    삭제한 건수를 반환한다.
+
+    get_active_markers()는 조회 시점에 걸러내기만 할 뿐 행을 안 지우므로
+    테이블이 무한히 쌓인다 — 2026-09-30, Dooray 수집 오탐(id=14) 수동 삭제 후
+    필요성 확인. 배포된 D1 쪽 정리는 별도(Worker/Cloudflare 영역, 이 함수는
+    로컬 파이프라인용 markers.db만 다룬다).
+    """
+    init_db()
+    now = now or datetime.now()
+    with SessionLocal() as session:
+        deleted = (
+            session.query(MarkerRecord)
+            .filter(MarkerRecord.expires_at <= now)
+            .delete(synchronize_session=False)
+        )
+        session.commit()
+        return deleted

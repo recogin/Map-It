@@ -10,8 +10,9 @@ save_event/get_active_markers는 conftest.py가 격리해준 임시 SQLite에 �
 
 from datetime import datetime
 
+from core.db import MarkerRecord, SessionLocal
 from core.schema import Event
-from core.ttl_manager import get_active_markers, is_expired, save_event
+from core.ttl_manager import get_active_markers, is_expired, purge_expired_markers, save_event
 
 NOW = datetime(2026, 8, 26, 12, 0)
 
@@ -94,3 +95,26 @@ def test_save_event_upserts_by_source_url_not_duplicating():
     matching = [m for m in active if m.source_url == url]
     assert len(matching) == 1
     assert matching[0].title == "수정된 제목"
+
+
+# ──────────────────────────────────────────────────────────────
+# purge_expired_markers
+# ──────────────────────────────────────────────────────────────
+
+def test_purge_expired_markers_deletes_expired_rows_only():
+    save_event(_event(
+        title="지난 행사", date_start="2000-01-01", time_end="00:00",
+        source_url="https://example.com/expired",
+    ))
+    save_event(_event(
+        title="예정된 행사", date_start="2099-01-01",
+        source_url="https://example.com/active",
+    ))
+
+    deleted = purge_expired_markers()
+    assert deleted == 1
+
+    with SessionLocal() as session:
+        titles = [r.title for r in session.query(MarkerRecord).all()]
+    assert "지난 행사" not in titles
+    assert "예정된 행사" in titles
