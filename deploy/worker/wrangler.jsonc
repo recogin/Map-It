@@ -21,6 +21,9 @@
     }
   ],
 
+  // 매일 03:00 KST(=UTC 18:00) — 만료 3일 지난 마커 자동 삭제(scheduled(), PURGE_GRACE_DAYS)
+  "triggers": { "crons": ["0 18 * * *"] },
+
   "vars": {
     // 프론트 배포 도메인. 로컬 개발(localhost:5173)도 같이.
     "ALLOWED_ORIGIN": "https://mapit.dlszing13.workers.dev,http://localhost:5173"

@@ -24,6 +24,8 @@
  *   DELETE /admin/survey/sus/:id      Bearer — 잘못 들어온 응답(테스트 등) 1건 삭제
  *   GET    /admin/active-users        Bearer — 최근 90초 내 GET /markers를 부른 client_hash 수(현재 접속자 근사치)
  *   GET    /admin/hourly-visits       Bearer — KST 시간대별 순방문자 수(그래프용)
+ *   POST   /admin/purge-expired       Bearer — expires_at이 PURGE_GRACE_DAYS일 전보다 오래된 마커(+제보) 완전 삭제.
+ *                                     수동 실행용 — 실제로는 scheduled()가 매일 자동 실행함(§PURGE_GRACE_DAYS)
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
@@ -37,7 +39,43 @@ const MARKER_COLS = [
   "expires_at", "created_at", "updated_at",
 ];
 
+// 종료된 행사는 사이트에서 내려간 뒤(=expires_at 지남)에도 이 유예기간 동안은
+// DB에 남겨둔다 — 오탐/실수로 너무 이르게 사라진 걸 admin이 확인·복구할 시간
+// (2026-09-30, "행사 종료 3일 뒤 완전 삭제" 정책). D1은 자체 time-travel
+// 백업(기본 30일)도 있어서 그 안엔 실수로 지워도 되돌릴 여지가 있음.
+const PURGE_GRACE_DAYS = 3;
+
+async function purgeExpiredMarkers(env) {
+  const cutoff = new Date(Date.now() - PURGE_GRACE_DAYS * 86400000).toISOString();
+  const { results } = await env.DB
+    .prepare(`SELECT id FROM markers WHERE expires_at <= ?1`)
+    .bind(cutoff)
+    .all();
+  const ids = (results || []).map((r) => r.id);
+  if (ids.length === 0) return 0;
+  const placeholders = ids.map((_, i) => `?${i + 1}`).join(",");
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM marker_reports WHERE marker_id IN (${placeholders})`).bind(...ids),
+    env.DB.prepare(`DELETE FROM markers WHERE id IN (${placeholders})`).bind(...ids),
+  ]);
+  return ids.length;
+}
+
+async function adminPurgeExpired(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const purged = await purgeExpiredMarkers(env);
+  return json({ purged, grace_days: PURGE_GRACE_DAYS }, 200, cors);
+}
+
 export default {
+  // 매일 자동 실행(wrangler.jsonc의 triggers.crons) — 유예기간 지난 만료 마커를
+  // 물리적으로 지운다. 수동으로도 POST /admin/purge-expired로 같은 함수를 부를 수 있음.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      purgeExpiredMarkers(env).then((n) => console.log(`[purge] ${n}건 삭제`)),
+    );
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
@@ -71,6 +109,9 @@ export default {
       }
       if (request.method === "GET" && pathname === "/admin/hourly-visits") {
         return await adminHourlyVisits(request, env, cors);
+      }
+      if (request.method === "POST" && pathname === "/admin/purge-expired") {
+        return await adminPurgeExpired(request, env, cors);
       }
       if (request.method === "GET" && pathname === "/markers/search") {
         const q = (url.searchParams.get("q") || "").trim();
@@ -563,8 +604,9 @@ const ADMIN_HTML = `<!doctype html>
 <body>
 <header>
   <h1>Map-It 관리</h1>
-  <p>카포전 현장 제보 · 의견 처리 — 개발자용, docs/DEPLOYMENT.md</p>
+  <p>현장 제보 · 의견 처리 — 개발자용, docs/DEPLOYMENT.md</p>
   <p>현재 접속자 <strong id="activeUsers">-</strong>명</p>
+  <button id="purgeBtn" class="btn-clear" type="button">만료 마커 정리(3일 지난 것)</button>
 </header>
 <main>
   <div class="auth-box">
@@ -679,6 +721,15 @@ const ADMIN_HTML = `<!doctype html>
   setInterval(function () {
     if (localStorage.getItem(LS_KEY)) loadActiveUsers();
   }, 20000);
+
+  // 매일 자동으로도 도는데(scheduled cron), 수동으로 지금 바로 돌리고 싶을 때용.
+  document.getElementById("purgeBtn").addEventListener("click", async function () {
+    const res = await fetch("/admin/purge-expired", { method: "POST", headers: authHeaders() });
+    if (!res.ok) { alert("실패했어요. 시크릿을 확인해주세요."); return; }
+    const data = await res.json();
+    alert("만료 " + data.grace_days + "일 지난 마커 " + data.purged + "건 삭제했어요.");
+    loadAll();
+  });
 
   var AFFILIATION_LABELS = {
     kaist_undergrad: "KAIST 학부생",
