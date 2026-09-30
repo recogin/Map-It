@@ -9,8 +9,8 @@ GET /markers가 빈 배열을 반환할 때 "애초에 저장이 안 됐다"와 
 
 실행 (레포 루트에서, venv 활성화 상태로):
   python -m scripts.debug_db            # 전체 행 조회
-  python -m scripts.debug_db --purge    # 만료된 행 삭제 후 조회 (로컬 markers.db만,
-                                         # 배포된 D1은 안 건드림)
+  python -m scripts.debug_db --purge    # 만료 후 5일 지난 행 삭제 후 조회 (로컬
+                                         # markers.db만, 배포된 D1은 안 건드림)
 """
 
 import sys

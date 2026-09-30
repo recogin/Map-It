@@ -37,10 +37,12 @@ load_dotenv()
 
 IMAP_HOST = "imap.gmail.com"
 IMAP_PORT = 993
-# X-GM-RAW는 Gmail 확장 검색 문법 — 라벨 mapit이 붙었고 아직 mapit-done이
-# 안 붙은 메일만 찾는다. 상태를 따로 저장하지 않고 라벨 자체를 처리 여부
-# 마커로 쓴다(ingest_public_boards.py의 DB 기반 중복 방지와 다른 지점).
-SEARCH_QUERY = 'X-GM-RAW "label:mapit -label:mapit-done"'
+# X-GM-RAW는 Gmail 확장 검색 문법 — 라벨 mapit이 붙었고 아직 mapit-done도
+# mapit-failed도 안 붙은 메일만 찾는다. 상태를 따로 저장하지 않고 라벨 자체를
+# 처리 여부 마커로 쓴다(ingest_public_boards.py의 DB 기반 중복 방지와 다른
+# 지점). mapit-failed만 빼먹으면 추출 실패한 메일을 매번 재시도하게 된다
+# (2026-09-30, 실행 후 라벨 카운트 확인하다 발견·수정).
+SEARCH_QUERY = 'X-GM-RAW "label:mapit -label:mapit-done -label:mapit-failed"'
 # Gmail 필터의 "받은편지함 건너뛰기"가 매칭 메일을 INBOX 밖(전체보관함)으로
 # 옮기므로 INBOX가 아니라 전체보관함을 선택해야 한다. 폴더명이 한국어 등
 # 로케일별로 Modified UTF-7로 인코딩돼 있어(예: "전체보관함") 고정 문자열로
@@ -48,8 +50,12 @@ SEARCH_QUERY = 'X-GM-RAW "label:mapit -label:mapit-done"'
 
 _SUBJECT_PREFIX_RE = re.compile(r"^(fwd?:|회신:|답장:|\[dooray\])\s*", re.IGNORECASE)
 _QUOTE_LINE_RE = re.compile(r"^>.*$", re.MULTILINE)
+# Gmail 자체 수동 전달은 "Forwarded message", Dooray 웹메일 "전달" 버튼은
+# "Original Message" 스타일(From/Sent/To/Subject 헤더가 줄바꿈 없이 한 줄로
+# 뭉쳐 나옴, HTML→텍스트 변환 과정에서 그렇게 됨)을 씀 — 2026-09-30, 이 헤더의
+# Sent: 날짜가 실제 행사 날짜로 잘못 추출되는 버그를 보고 추가.
 _FORWARD_HEADER_RE = re.compile(
-    r"-{2,}\s*(forwarded message|전달된 메시지)\s*-{2,}.*?(?=\n\n|\Z)",
+    r"-{2,}\s*(forwarded message|original message|전달된 메시지|원본 메시지|원본 메일)\s*-{2,}.*?(?=\n\n|\Z)",
     re.IGNORECASE | re.DOTALL,
 )
 
@@ -165,6 +171,37 @@ def _select_all_mail(imap: imaplib.IMAP4_SSL) -> None:
     raise RuntimeError("전체보관함(All Mail) 폴더를 못 찾았습니다.")
 
 
+def process_mailbox(imap: imaplib.IMAP4_SSL) -> dict:
+    """
+    이미 로그인된 imap 연결로 라벨 mapit 메일을 찾아 처리하고 완료 라벨을 붙인다.
+    ingest_mail_candidates()의 반환값을 그대로 돌려준다.
+
+    imap 접속(login/select)을 main()에서 분리해서, 가짜 imap 객체로도 테스트할
+    수 있게 함 — search()/fetch()는 시퀀스 번호를 쓰지만 라벨을 붙이는 STORE는
+    UID 커맨드라, 뒤에서 그 시퀀스 번호를 UID인 것처럼 넘기면 라벨이 아무 데도
+    안 붙는 버그가 있었다(2026-09-30, mapit-done이 전혀 안 쌓여서 발견). 그래서
+    처음부터 uid 커맨드로 통일해서 같은 값을 끝까지 쓴다.
+    """
+    _select_all_mail(imap)
+    _, data = imap.uid("search", None, SEARCH_QUERY)
+    uids = data[0].split()
+
+    candidates = []
+    for uid in uids:
+        _, msg_data = imap.uid("fetch", uid, "(RFC822)")
+        candidates.append(parse_message(msg_data[0][1]))
+
+    print(f"신규 메일 {len(candidates)}건을 찾았습니다. 마커로 변환 중...")
+    summary = ingest_mail_candidates(candidates)
+
+    failed_subjects = set(summary["failed"])
+    for uid, item in zip(uids, candidates):
+        label = "mapit-failed" if item["subject"] in failed_subjects else "mapit-done"
+        imap.uid("STORE", uid, "+X-GM-LABELS", f"({label})")
+
+    return summary
+
+
 def main() -> None:
     user = os.environ["GMAIL_USER"]
     password = os.environ["GMAIL_APP_PASSWORD"]
@@ -172,22 +209,7 @@ def main() -> None:
     print("Dooray 포워딩 메일(Gmail 라벨 mapit)을 수집합니다...")
     with imaplib.IMAP4_SSL(IMAP_HOST, IMAP_PORT) as imap:
         imap.login(user, password)
-        _select_all_mail(imap)
-        _, data = imap.search(None, SEARCH_QUERY)
-        uids = data[0].split()
-
-        candidates = []
-        for uid in uids:
-            _, msg_data = imap.fetch(uid, "(RFC822)")
-            candidates.append(parse_message(msg_data[0][1]))
-
-        print(f"신규 메일 {len(candidates)}건을 찾았습니다. 마커로 변환 중...")
-        summary = ingest_mail_candidates(candidates)
-
-        failed_subjects = set(summary["failed"])
-        for uid, item in zip(uids, candidates):
-            label = "mapit-failed" if item["subject"] in failed_subjects else "mapit-done"
-            imap.uid("STORE", uid, "+X-GM-LABELS", f"({label})")
+        summary = process_mailbox(imap)
 
     print(f"\n완료: {summary['saved']}/{summary['total']}건 저장됨.")
     if summary["failed"]:

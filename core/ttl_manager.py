@@ -13,7 +13,7 @@ Day 4에서 구현:
     Should-have로 남겨두고, MVP는 조회 시점 필터링으로 단순화함.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .db import MarkerRecord, SessionLocal, init_db
 from .schema import Event
@@ -131,22 +131,30 @@ def get_active_markers(now: datetime | None = None) -> list[Event]:
         return [_record_to_event(r) for r in records]
 
 
-def purge_expired_markers(now: datetime | None = None) -> int:
+PURGE_GRACE_DAYS = 5
+# D1(배포)은 만료 3일 후 삭제하기로 정함(백엔드 세션 담당) — 로컬은 디버깅
+# 여유를 더 두려고 5일로 정함(2026-09-30).
+
+
+def purge_expired_markers(now: datetime | None = None, grace_days: int = PURGE_GRACE_DAYS) -> int:
     """
-    만료된(expires_at <= now) 마커를 로컬 markers.db에서 물리적으로 삭제하고
-    삭제한 건수를 반환한다.
+    만료 후 grace_days일이 지난(expires_at <= now - grace_days) 마커를 로컬
+    markers.db에서 물리적으로 삭제하고 삭제한 건수를 반환한다.
 
     get_active_markers()는 조회 시점에 걸러내기만 할 뿐 행을 안 지우므로
     테이블이 무한히 쌓인다 — 2026-09-30, Dooray 수집 오탐(id=14) 수동 삭제 후
-    필요성 확인. 배포된 D1 쪽 정리는 별도(Worker/Cloudflare 영역, 이 함수는
-    로컬 파이프라인용 markers.db만 다룬다).
+    필요성 확인. 만료 즉시가 아니라 유예를 두는 건 "방금 끝난 행사가 지도에서
+    갑자기 사라졌나" 헷갈릴 때 markers.db를 들여다볼 여유를 남기기 위함(D1도
+    같은 이유로 3일 유예 — 배포 쪽은 Worker/Cloudflare 영역이라 이 함수가 안
+    건드림, 이 함수는 로컬 파이프라인용 markers.db만 다룬다).
     """
     init_db()
     now = now or datetime.now()
+    cutoff = now - timedelta(days=grace_days)
     with SessionLocal() as session:
         deleted = (
             session.query(MarkerRecord)
-            .filter(MarkerRecord.expires_at <= now)
+            .filter(MarkerRecord.expires_at <= cutoff)
             .delete(synchronize_session=False)
         )
         session.commit()

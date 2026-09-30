@@ -426,7 +426,7 @@ Gmail API가 OAuth2 앱 등록·토큰 갱신·`google-api-python-client` 의존
 필요해지면 그때 Gmail API로 바꿉니다.
 
 **단계 2 — 수집.** `ingest_dooray.py`가 `imap.gmail.com:993`에 접속해
-`label:mapit -label:mapit-done`을 검색합니다(`X-GM-RAW`). 처리한 메일엔
+`label:mapit -label:mapit-done -label:mapit-failed`를 검색합니다(`X-GM-RAW`). 처리한 메일엔
 `mapit-done`, 추출 실패 메일엔 `mapit-failed` 라벨을 붙입니다. 별도 상태 저장
 없이 중복 처리와 무한 재시도를 막는 방식입니다. **주의:** Gmail 필터의
 "받은편지함 건너뛰기"가 매칭 메일을 INBOX 밖(전체보관함)으로 옮기므로, IMAP
@@ -447,14 +447,31 @@ Gmail 필터 적용 전 실행에서 "KAISTian Webzine" 뉴스레터가 본문�
 언급된 건물코드(N14)로 마커 생성(id=14). 필터로 이제 Webzine은 안 들어오지만,
 생긴 마커는 수동 삭제함(2026-09-30).
 
-**단계 5 — 로컬 만료 마커 정리(`purge_expired_markers`, 2026-09-30 추가).**
-`get_active_markers()`는 조회 시점에 만료된 마커를 걸러내기만 하고 행을 안
-지우므로 `markers.db`가 무한히 쌓입니다. `core/ttl_manager.purge_expired_markers()`
-가 `expires_at <= now`인 행을 물리적으로 삭제합니다 —
-`python -m scripts.debug_db --purge`로 실행. **로컬 `markers.db` 전용**입니다 —
-배포된 D1 쪽 정리(Worker cron 등)는 별도 작업이라 이 스크립트가 안 건드리고,
-필요하면 백엔드 세션 쪽에서 처리하기로 함(2026-09-30). 2026-09-30 실행에서
-만료 마커 12건 정리 확인.
+**과거 메일 수동 전달 검증하다 발견한 버그 2건(2026-09-30, 수정 완료).**
+Dooray 메일전달은 신규 메일에만 적용돼 과거 메일은 소급 안 됨 — 사람이
+Dooray 웹메일에서 직접 "전달" 눌러 옮기는 방식으로 메꾸는 중, 그 과정에서:
+
+1. **Dooray 수동 전달 헤더가 안 걸러짐** — Gmail 자체 전달은 "Forwarded
+   message" 형식이지만 Dooray 웹메일 "전달" 버튼은 "-----Original
+   Message-----From: ...Sent: 2026-09-28...Subject: ..." 식으로 From/Sent/To/
+   Subject가 줄바꿈 없이 한 줄로 뭉쳐 나옴(HTML→텍스트 변환 과정에서 그렇게
+   됨). 기존 정규식이 "Forwarded message"/"전달된 메시지"만 찾아서 이 헤더를
+   못 걸렀고, 그 안의 `Sent:` 날짜가 실제 행사 날짜로 잘못 추출됨(예: Stem
+   Cell Symposium이 10/29~30인데 전달 시각인 9/28로 저장). `_FORWARD_HEADER_RE`
+   에 "original message"/"원본 메시지"/"원본 메일" 추가해서 해결.
+2. **`mapit-done`/`mapit-failed` 라벨이 전혀 안 붙던 버그** — `search()`/
+   `fetch()`는 시퀀스 번호를 쓰는데 라벨 붙이는 `STORE`는 `imap.uid(...)`로
+   호출해서 그 시퀀스 번호를 UID인 것처럼 넘기고 있었음 — 조용히 실패해서
+   에러도 안 남고, 스케줄러가 10분마다 **같은 메일을 계속 재처리**하고
+   있었음(`save_event()`가 `(title, date_start)`로 upsert해서 중복 행은 안
+   생겼지만 불필요한 재처리가 계속 쌓임). `search()`/`fetch()`도 `imap.uid()`
+   로 통일해서 끝까지 같은 값을 쓰게 고침. 겸사겸사 `SEARCH_QUERY`가
+   `-label:mapit-failed`를 안 뺀 것도 같이 발견·수정 — 안 그러면 추출
+   실패한 메일도 매번 무한 재시도됨.
+
+두 버그 다 고친 뒤 그날 만든 마커 7건(id 15~21)을 지우고 재수집함 — 날짜
+필드가 바뀌면 `(title, date_start)` upsert 키가 안 맞아서 새로 고친 코드로
+다시 돌려도 기존 잘못된 행이 안 지워지고 새 행만 늘기 때문.
 
 **단계 3 — 본문 정리.** `email` 표준 라이브러리로 파싱하고 `text/plain`을 우선
 씁니다(없으면 HTML→텍스트). 포워딩 헤더, 인용 답장, 서명, 푸터를 제거하고
@@ -471,6 +488,15 @@ Dooray 링크, 없으면 `Message-ID` 기반 값을 써서 upsert 키로 삼습�
 중복 없음). 처음엔 수동 실행, 안정되면 작업 스케줄러로 자동화합니다. 실제 포워딩
 메일 2~3건을 마스킹해 `tests/fixtures/*.eml`로 두고 본문 정리와
 `ingest_mail_candidates()`를 pytest로 검증합니다.
+
+**단계 6 — 로컬 만료 마커 정리(`purge_expired_markers`, 2026-09-30 추가).**
+`get_active_markers()`는 조회 시점에 만료된 마커를 걸러내기만 하고 행을 안
+지우므로 `markers.db`가 무한히 쌓입니다. `core/ttl_manager.purge_expired_markers()`
+가 만료 후 `PURGE_GRACE_DAYS`(기본 5일) 지난 행을 물리적으로 삭제합니다 —
+`python -m scripts.debug_db --purge`로 실행. 5일 유예는 "방금 끝난 행사가 왜
+없어졌지"를 확인할 여유를 두려는 것(D1은 3일 유예 — 배포판이 사용자에게 더
+빨리 노출되니 로컬보다 짧게, 백엔드 세션 담당). **로컬 `markers.db` 전용**이고
+배포된 D1 쪽 정리(Worker cron 등)는 이 스크립트가 안 건드립니다.
 
 **열린 결정.**
 

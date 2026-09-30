@@ -16,6 +16,7 @@ from scripts.ingest_dooray import (
     clean_subject,
     ingest_mail_candidates,
     parse_message,
+    process_mailbox,
 )
 
 
@@ -45,6 +46,20 @@ def test_clean_body_removes_forwarded_message_header():
     body = "---------- Forwarded message ----------\nFrom: a@b.com\n\n실제 본문."
     assert "Forwarded message" not in clean_body(body)
     assert "실제 본문." in clean_body(body)
+
+
+def test_clean_body_removes_dooray_original_message_header_with_embedded_date():
+    # Dooray 웹메일 "전달"은 From/Sent/To/Subject가 줄바꿈 없이 한 줄로 뭉쳐서
+    # 나온다 — 그 안의 Sent: 날짜가 실제 행사 날짜로 오인되던 버그(2026-09-30).
+    body = (
+        "-----Original Message-----From: a@kaist.ac.kr"
+        "Sent: 2026-09-28 (월) 17:34:35Subject: 심포지엄 안내\n\n"
+        "○ Date: 2026. 10. 29 (Thu) - 10. 30 (Fri)\n실제 본문."
+    )
+    cleaned = clean_body(body)
+    assert "Sent:" not in cleaned
+    assert "2026-09-28" not in cleaned
+    assert "2026. 10. 29" in cleaned
 
 
 def test_parse_message_extracts_plain_text_body():
@@ -82,3 +97,63 @@ def test_ingest_mail_candidates_reports_failure_when_no_date_found():
     summary = ingest_mail_candidates(candidates)
     assert summary["saved"] == 0
     assert summary["failed"] == ["안내"]
+
+
+class _FakeImap:
+    """search/fetch/store가 전부 같은(진짜) UID를 쓰는지 검증하는 가짜 IMAP.
+
+    2026-09-30에 search()/fetch()(시퀀스 번호)와 uid STORE(UID)를 섞어 써서
+    라벨이 한 건도 안 붙던 버그가 있었다 — 실제 Gmail 서버 없이 그 회귀를
+    잡기 위한 최소 스텁.
+    """
+
+    def __init__(self, messages: dict[bytes, bytes]):
+        self._messages = messages  # {uid: raw_bytes}
+        self.stored: list[tuple[bytes, str]] = []
+
+    def list(self):
+        return "OK", [rb'(\All \HasNoChildren) "/" "[Gmail]/All Mail"']
+
+    def select(self, folder):
+        return "OK", [b"1"]
+
+    def uid(self, command, *args):
+        command = command.lower()
+        if command == "search":
+            return "OK", [b" ".join(self._messages.keys())]
+        if command == "fetch":
+            (target_uid, _spec) = args
+            if target_uid not in self._messages:
+                raise AssertionError(f"fetch()에 search()가 준 적 없는 UID: {target_uid!r}")
+            return "OK", [(b"1 (RFC822 {n})", self._messages[target_uid])]
+        if command == "store":
+            target_uid, _flag_cmd, label = args
+            if target_uid not in self._messages:
+                raise AssertionError(f"STORE에 search()가 준 적 없는 UID: {target_uid!r}")
+            self.stored.append((target_uid, label))
+            return "OK", [b"1"]
+        raise ValueError(f"unexpected uid command: {command}")
+
+
+def _raw_mail(subject: str, body: str) -> bytes:
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg.set_content(body)
+    return msg.as_bytes()
+
+
+def test_process_mailbox_labels_the_same_uid_it_fetched():
+    imap = _FakeImap({
+        b"101": _raw_mail(
+            "KAIST 캠퍼스 세미나",
+            "□ 기간 : 2026.09.10 14:00:00 ~ 2026.09.10 16:00:00\n□ 장소 : E11 1층 로비\n",
+        ),
+        b"202": _raw_mail("안내", "날짜 정보가 전혀 없는 본문입니다."),
+    })
+
+    summary = process_mailbox(imap)
+
+    assert summary == {"total": 2, "saved": 1, "failed": ["안내"]}
+    labeled = dict(imap.stored)
+    assert labeled[b"101"] == "(mapit-done)"
+    assert labeled[b"202"] == "(mapit-failed)"

@@ -101,20 +101,30 @@ def test_save_event_upserts_by_source_url_not_duplicating():
 # purge_expired_markers
 # ──────────────────────────────────────────────────────────────
 
-def test_purge_expired_markers_deletes_expired_rows_only():
+def test_purge_expired_markers_deletes_only_past_the_grace_period():
     save_event(_event(
-        title="지난 행사", date_start="2000-01-01", time_end="00:00",
-        source_url="https://example.com/expired",
+        title="오래전 종료", date_start="2000-01-01", time_end="00:00",
+        source_url="https://example.com/long-expired",
     ))
     save_event(_event(
-        title="예정된 행사", date_start="2099-01-01",
+        title="방금 종료", date_start="2099-01-01", time_end="00:00",
+        source_url="https://example.com/just-expired",
+    ))
+    save_event(_event(
+        title="예정된 행사", date_start="2099-01-02",
         source_url="https://example.com/active",
     ))
 
-    deleted = purge_expired_markers()
-    assert deleted == 1
+    # "방금 종료"는 2099-01-01 00:00에 만료 — 유예 5일 기준으로 그 다음날은
+    # 아직 유예 기간 안(안 지워짐), 6일 뒤는 유예 지남(지워짐).
+    just_within_grace = datetime(2099, 1, 2)
+    deleted = purge_expired_markers(now=just_within_grace)
+    assert deleted == 1  # "오래전 종료"만
+
+    past_grace = datetime(2099, 1, 7)
+    deleted = purge_expired_markers(now=past_grace)
+    assert deleted == 1  # 이제 "방금 종료"도
 
     with SessionLocal() as session:
         titles = [r.title for r in session.query(MarkerRecord).all()]
-    assert "지난 행사" not in titles
-    assert "예정된 행사" in titles
+    assert titles == ["예정된 행사"]
