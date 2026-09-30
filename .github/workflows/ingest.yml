@@ -1,0 +1,38 @@
+name: Dooray ingest → D1
+
+# Dooray 메일전달 → Gmail(필터 라벨 mapit) → 여기서 매시 폴링해서 추출·D1 push.
+# 로컬 markers.db는 실행마다 새로 만들어지는 임시 파일 — 상태는 Gmail 라벨
+# (mapit-done/mapit-failed)과 D1의 natural_key upsert가 갖고 있어서 러너 간에
+# markers.db를 유지할 필요가 없다(docs/IMPLEMENTATION.md §4-9-1 참고).
+
+on:
+  schedule:
+    - cron: "0 * * * *" # 매시 정각(UTC) — 1시간마다
+  workflow_dispatch: {} # 수동 테스트 실행용
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt
+      - name: Ingest Dooray mail → local db → D1
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
+          MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
+        run: |
+          python -m scripts.ingest_dooray
+          python -m scripts.push_to_d1
+      - name: Slack 알림 (실패 시)
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -sf -X POST -H 'Content-Type: application/json' \
+            -d "{\"text\": \"Map-It Dooray ingest 실패 — ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\"}" \
+            "$SLACK_WEBHOOK_URL"
