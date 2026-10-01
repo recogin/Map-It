@@ -21,6 +21,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
+  contents: read # actions/checkout에 필요 — issues: write만 주면 기본값이 빠져서 체크아웃이 "repository not found"로 실패함(2026-10-01, 첫 테스트에서 발견)
   issues: write
 
 jobs:
@@ -29,6 +30,10 @@ jobs:
     steps:
       - name: 승인 대기 (GitHub 이슈)
         uses: trstringer/manual-approval@v1
+        timeout-minutes: 60 # 1시간 안에 승인 없으면 이번 회차는 실패 처리(다음날 재시도).
+                             # 액션 자체엔 timeout 입력이 없어서(v1.13.0 유효 입력 목록에
+                             # 없음, 2026-10-01 경고로 확인) 스텝 레벨 키로 줘야 함 —
+                             # with: 안에 넣으면 무시되고 무기한 대기함(첫 테스트에서 발견).
         with:
           secret: ${{ secrets.GITHUB_TOKEN }}
           approvers: recogin
@@ -40,7 +45,6 @@ jobs:
             그 직후 Slack으로 오는 2단계 인증 번호를 핸드폰에서 바로 선택해주세요
             (KAIST 포털 자체 제한으로 3분 안에 승인해야 합니다).
           exclude-workflow-initiator-as-approver: false
-          timeout-minutes: 60 # 1시간 안에 승인 없으면 이번 회차는 실패 처리(다음날 재시도)
 
   ingest:
     needs: wait-for-approval
