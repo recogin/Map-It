@@ -44,13 +44,44 @@ function AgendaRow({ event, now, onSelect }) {
   )
 }
 
-export default function AgendaView({ events, now, onSelect }) {
+// 일정 로딩/실패 상태 — 지도 핀과 같은 GET /markers 호출을 공유하므로
+// MapView의 markersLoading/실패 여부를 그대로 받는다(2026-10-01, Figma
+// "04 일정 상태" 반영 — 전엔 빈 상태 하나로만 뭉쳐 있었음).
+export default function AgendaView({ events, now, onSelect, loading, error, onRetry }) {
+  if (loading) {
+    return (
+      <div className="agenda-loading">
+        <div className="spinner" />
+        <p>일정을 불러오고 있어요</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="agenda-empty">
+        <span className="agenda-empty-icon" aria-hidden="true">
+          !
+        </span>
+        <p className="agenda-empty-title">일정을 불러오지 못했어요</p>
+        <p className="agenda-empty-hint">인터넷 연결을 확인해 주세요. 다시 시도하면 일정을 새로 불러와요.</p>
+        <button type="button" className="agenda-empty-action" onClick={onRetry}>
+          다시 시도
+        </button>
+      </div>
+    )
+  }
+
   const groups = groupByDate(events)
 
   if (groups.length === 0) {
     return (
       <div className="agenda-empty">
-        <p>표시할 일정이 없어요.</p>
+        <span className="agenda-empty-icon" aria-hidden="true">
+          📅
+        </span>
+        <p className="agenda-empty-title">등록된 일정이 없어요</p>
+        <p className="agenda-empty-hint">지도에서 행사와 장소를 확인해 보세요.</p>
       </div>
     )
   }

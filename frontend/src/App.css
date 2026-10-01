@@ -853,6 +853,36 @@
   margin-bottom: 14px;
 }
 
+/* "특별 기간" 배너 — admin이 설정했을 때만 보인다(평소엔 숨김, 2026-10-02).
+   모바일은 탭바가 FAB를 대신하므로 맨 위, 데스크톱은 FAB 바로 아래에 놓는다. */
+.event-date-chip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-body);
+}
+
+.event-date-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.map-toolbar--with-chip {
+  top: 54px !important;
+}
+
 .feedback-textarea:focus {
   outline: 2px solid var(--color-accent);
   outline-offset: -1px;
@@ -1228,6 +1258,54 @@
   color: var(--color-text-muted);
 }
 
+.agenda-loading {
+  padding: 60px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.agenda-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-sunken);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.agenda-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+
+.agenda-empty-hint {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.agenda-empty-action {
+  margin-top: 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  cursor: pointer;
+}
+
 .agenda-date-header {
   padding: 16px 20px 6px;
   font-size: 15px;
@@ -1436,6 +1514,12 @@
 
   .feedback-fab {
     top: 24px;
+    left: 32px;
+  }
+
+  /* FAB 바로 아래 — 데스크톱 검색창은 중앙 상단이라 겹치지 않는다. */
+  .event-date-chip {
+    top: 76px;
     left: 32px;
   }
 

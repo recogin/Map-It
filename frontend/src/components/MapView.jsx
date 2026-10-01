@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getMarkers } from '../api'
+import { getMarkers, getSpecialPeriod } from '../api'
 import MarkerDetailSheet from './MarkerDetailSheet'
 import SearchPanel from './SearchPanel'
 import FeedbackSheet from './FeedbackSheet'
@@ -84,6 +84,18 @@ function groupEventsByLocation(events) {
     groups.get(key).push(e)
   }
   return [...groups.values()]
+}
+
+// "9/18–19" (같은 달) / "9/18–10/2"(다른 달) 식으로 짧게 — Event Date Chip용.
+function formatChipRange(startStr, endStr) {
+  const start = new Date(`${startStr}T00:00:00`)
+  if (Number.isNaN(start.getTime())) return ''
+  const startLabel = `${start.getMonth() + 1}/${start.getDate()}`
+  if (!endStr || endStr === startStr) return startLabel
+  const end = new Date(`${endStr}T00:00:00`)
+  if (Number.isNaN(end.getTime())) return startLabel
+  const sameMonth = start.getMonth() === end.getMonth()
+  return `${startLabel}–${sameMonth ? end.getDate() : `${end.getMonth() + 1}/${end.getDate()}`}`
 }
 
 function isEnded(event, threshold) {
@@ -184,6 +196,7 @@ export default function MapView({ onAddClick }) {
   // 한 번에 하나의 위치를 연다. 그 위치에 행사가 1건이면 배열 길이 1, 겹쳐 있으면 N.
   const [selectedGroup, setSelectedGroup] = useState(null)
   const [markersLoading, setMarkersLoading] = useState(true)
+  const [markersFetchFailed, setMarkersFetchFailed] = useState(false)
   const [me, setMe] = useState(null) // { lat, lng } | null — 내 위치, one-shot
   const [locating, setLocating] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -202,6 +215,23 @@ export default function MapView({ onAddClick }) {
   // 제보 완료/실패, 마커 로드 실패를 전부 이 토스트 하나로 처리한다.
   // { type: 'success' | 'error', message, actionLabel?, onAction? }
   const [toast, setToast] = useState(null)
+  // "특별 기간" 배너/마커색 — 평소엔 null(=비활성), admin이 설정한 기간에만
+  // {active:true, name, start_date, end_date, marker_color}(2026-10-02).
+  const [specialPeriod, setSpecialPeriod] = useState(null)
+
+  useEffect(() => {
+    getSpecialPeriod().then((res) => {
+      if (res?.active) setSpecialPeriod(res)
+    })
+  }, [])
+
+  // 마커 색은 CSS 변수 하나만 덮어쓰면 .map-pin--active 전체에 상속된다(개별 핀
+  // 순회 불필요 — --pin-scale과 같은 패턴).
+  useEffect(() => {
+    if (specialPeriod?.marker_color) {
+      mapContainerRef.current?.style.setProperty('--color-marker-active', specialPeriod.marker_color)
+    }
+  }, [specialPeriod])
 
   function showToast(type, message, opts = {}) {
     clearTimeout(toastTimerRef.current)
@@ -241,9 +271,11 @@ export default function MapView({ onAddClick }) {
         allEventsRef.current = events
         setAllEvents(events) // 아젠다 뷰는 일반 React 렌더라 ref 대신 state로도 들고 있는다
         renderPins(map, kakao, events)
+        setMarkersFetchFailed(false)
         if (!silent) dismissToast()
       })
       .catch(() => {
+        setMarkersFetchFailed(true)
         if (!silent) {
           showToast('error', '마커를 불러오지 못했어요.', {
             actionLabel: '다시 시도',
@@ -385,6 +417,13 @@ export default function MapView({ onAddClick }) {
     }
   }
 
+  // 일정 뷰 "다시 시도" — 조용한 폴링과 달리 로딩 스피너를 보여줘야 해서 silent 아님.
+  function handleRetryMarkers() {
+    if (mapObjRef.current && window.kakao) {
+      fetchAndRenderMarkers(mapObjRef.current, window.kakao)
+    }
+  }
+
   // admin에서 제보를 정리하는 등 내가 아닌 곳에서 상태가 바뀔 수 있다. 탭으로
   // 돌아올 때마다(백그라운드 갔다 오거나, 폰 화면 껐다 켰을 때) 조용히 한 번 더
   // 받아오는 것에 더해, "보고 있는 화면이 알아서 갱신되길" 기대하는 라이브성
@@ -443,8 +482,16 @@ export default function MapView({ onAddClick }) {
         </div>
       )}
 
+      {status === 'ready' && specialPeriod?.active && (
+        <div className="event-date-chip">
+          <span className="event-date-chip-dot" />
+          {specialPeriod.name}
+          {specialPeriod.start_date && ` · ${formatChipRange(specialPeriod.start_date, specialPeriod.end_date)}`}
+        </div>
+      )}
+
       {status === 'ready' && (
-        <div className="map-toolbar">
+        <div className={`map-toolbar${specialPeriod?.active ? ' map-toolbar--with-chip' : ''}`}>
           <SearchPanel onSelect={handleSearchSelect} me={me} />
         </div>
       )}
@@ -463,7 +510,14 @@ export default function MapView({ onAddClick }) {
             </button>
           </div>
           <div className="agenda-panel-scroll">
-            <AgendaView events={allEvents} now={now} onSelect={handleAgendaSelect} />
+            <AgendaView
+              events={allEvents}
+              now={now}
+              onSelect={handleAgendaSelect}
+              loading={markersLoading}
+              error={!markersLoading && markersFetchFailed && allEvents.length === 0}
+              onRetry={handleRetryMarkers}
+            />
           </div>
         </div>
       )}

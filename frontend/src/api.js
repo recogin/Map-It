@@ -49,6 +49,14 @@ export function reportMarker(markerId, kind) {
   }).then(handle)
 }
 
+// "특별 기간" 배너/마커색 — 평소엔 비활성({active:false}), 축제·대회 기간에만
+// admin이 설정(2026-10-02). 실패해도 핵심 기능이 아니라 비활성으로 취급한다.
+export function getSpecialPeriod() {
+  return fetch(`${BASE}/special-period`)
+    .then(handle)
+    .catch(() => ({ active: false }))
+}
+
 // 의견 보내기(지도 우하단 버튼). docs/FRONTEND_POKA.md §1-4.
 export function sendFeedback(message) {
   return fetch(`${BASE}/feedback`, {
