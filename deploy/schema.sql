@@ -122,3 +122,17 @@ CREATE TABLE IF NOT EXISTS submissions (
   created_at   TEXT NOT NULL,
   processed_at TEXT
 );
+
+-- "특별 기간"(축제/대회 등) 배너·마커색 — 이력 관리 없이 "현재값 하나"만
+-- 유지(프론트 요청, 2026-10-01). id=1로 고정해 항상 한 행만 있게 강제하고,
+-- 관리자가 POST /admin/special-period로 덮어쓴다. active 여부는 저장 안 하고
+-- GET /special-period가 매번 start_date~end_date로 계산(날짜 지나도 수동으로
+-- 끌 필요 없게).
+CREATE TABLE IF NOT EXISTS special_period (
+  id           INTEGER PRIMARY KEY CHECK (id = 1),
+  name         TEXT,
+  start_date   TEXT,
+  end_date     TEXT,
+  marker_color TEXT,
+  updated_at   TEXT
+);

@@ -33,6 +33,11 @@
  *   GET    /admin/submissions         Bearer — 최근 제출 전체(상태 무관, admin 페이지 모니터링용)
  *   POST   /admin/submissions/:id/result Bearer — { status: done|failed, result? } 처리 결과 반영
  *   DELETE /admin/submissions/:id     Bearer — 제출 1건 삭제(스팸/테스트 정리용)
+ *   GET    /special-period            공개 — 활성 중인 특별 기간(축제 등) 배너/마커색.
+ *                                     비활성이면 { active: false }만
+ *   GET    /admin/special-period      Bearer — 현재 설정값 그대로(활성 무관, admin 편집용)
+ *   POST   /admin/special-period      Bearer — { name, start_date, end_date, marker_color? } 설정
+ *   DELETE /admin/special-period      Bearer — 설정 해제
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
@@ -154,6 +159,18 @@ export default {
       const submissionResultMatch = pathname.match(/^\/admin\/submissions\/(\d+)\/result$/);
       if (request.method === "POST" && submissionResultMatch) {
         return await adminSubmissionResult(request, env, cors, Number(submissionResultMatch[1]));
+      }
+      if (request.method === "GET" && pathname === "/special-period") {
+        return await getSpecialPeriod(request, env, cors);
+      }
+      if (request.method === "GET" && pathname === "/admin/special-period") {
+        return await adminGetSpecialPeriod(request, env, cors);
+      }
+      if (request.method === "POST" && pathname === "/admin/special-period") {
+        return await adminSetSpecialPeriod(request, env, cors);
+      }
+      if (request.method === "DELETE" && pathname === "/admin/special-period") {
+        return await adminClearSpecialPeriod(request, env, cors);
       }
       if (request.method === "GET" && pathname === "/markers/search") {
         const q = (url.searchParams.get("q") || "").trim();
@@ -373,6 +390,62 @@ async function postReport(request, env, cors, markerId) {
 // 추출하지 않고 D1에 pending으로 쌓아두면 scripts/process_submissions.py가
 // GitHub Actions에서 매시 가져가 처리한다. 공개 엔드포인트라 입력 자체는
 // 아주 느슨하게만 검증(최종 품질은 추출기가 실패/성공으로 걸러줌).
+// "YYYY-MM-DD" — KST 기준 오늘 날짜. 관리자가 축제 시작/종료일을 KST 달력
+// 기준으로 입력할 거라, kstHourBucket과 같은 +9시간 트릭으로 맞춘다.
+function kstToday() {
+  return kstHourBucket(new Date()).slice(0, 10);
+}
+
+async function getSpecialPeriod(request, env, cors) {
+  const row = await env.DB.prepare(`SELECT * FROM special_period WHERE id = 1`).first();
+  const today = kstToday();
+  if (!row || !row.start_date || !row.end_date || today < row.start_date || today > row.end_date) {
+    return json({ active: false }, 200, cors);
+  }
+  return json(
+    { active: true, name: row.name, start_date: row.start_date, end_date: row.end_date, marker_color: row.marker_color },
+    200,
+    cors,
+  );
+}
+
+async function adminGetSpecialPeriod(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const row = await env.DB.prepare(`SELECT * FROM special_period WHERE id = 1`).first();
+  return json(row || {}, 200, cors);
+}
+
+async function adminSetSpecialPeriod(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const body = await request.json().catch(() => ({}));
+  const name = String(body.name || "").trim().slice(0, 100);
+  const startDate = String(body.start_date || "").trim();
+  const endDate = String(body.end_date || "").trim();
+  const markerColor = body.marker_color ? String(body.marker_color).trim().slice(0, 20) : null;
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  if (!name || !dateRe.test(startDate) || !dateRe.test(endDate)) {
+    return json({ detail: "name, start_date, end_date(YYYY-MM-DD)는 필수입니다." }, 400, cors);
+  }
+  await env.DB
+    .prepare(
+      `INSERT INTO special_period (id, name, start_date, end_date, marker_color, updated_at)
+       VALUES (1, ?1, ?2, ?3, ?4, ?5)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name, start_date = excluded.start_date,
+         end_date = excluded.end_date, marker_color = excluded.marker_color,
+         updated_at = excluded.updated_at`,
+    )
+    .bind(name, startDate, endDate, markerColor, new Date().toISOString())
+    .run();
+  return json({ ok: true }, 200, cors);
+}
+
+async function adminClearSpecialPeriod(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  await env.DB.prepare(`DELETE FROM special_period WHERE id = 1`).run();
+  return json({ ok: true }, 200, cors);
+}
+
 async function postSubmission(request, env, cors) {
   const body = await request.json().catch(() => ({}));
   const text = body.text ? String(body.text).trim().slice(0, 5000) : null;
@@ -730,6 +803,17 @@ const ADMIN_HTML = `<!doctype html>
     <button id="loadBtn">불러오기</button>
   </div>
   <section>
+    <h2>특별 기간 <span id="specialPeriodStatus" class="status"></span></h2>
+    <div class="auth-box" style="flex-wrap:wrap;">
+      <input id="spName" placeholder="이름(예: 카포전)" style="flex:1 1 160px;" />
+      <input id="spStart" type="date" style="flex:1 1 120px;" />
+      <input id="spEnd" type="date" style="flex:1 1 120px;" />
+      <input id="spColor" type="color" value="#1D4ED8" style="flex:0 0 48px;" />
+      <button id="spSaveBtn">저장</button>
+      <button id="spClearBtn" class="btn-clear">해제</button>
+    </div>
+  </section>
+  <section>
     <h2>제보 <span id="reportCount" class="status"></span></h2>
     <div id="reports"><p class="empty">시크릿을 입력하고 "불러오기"를 눌러주세요.</p></div>
   </section>
@@ -809,6 +893,7 @@ const ADMIN_HTML = `<!doctype html>
     renderHourly(await hourlyRes.json());
     renderSubmissions(await submissionsRes.json());
     loadActiveUsers();
+    loadSpecialPeriod();
   }
 
   const SUBMISSION_STATUS_LABEL = { pending: "대기 중", done: "완료", failed: "실패" };
@@ -883,6 +968,41 @@ const ADMIN_HTML = `<!doctype html>
     const data = await res.json();
     alert("만료 " + data.grace_days + "일 지난 마커 " + data.purged + "건 삭제했어요.");
     loadAll();
+  });
+
+  async function loadSpecialPeriod() {
+    const res = await fetch("/admin/special-period", { headers: authHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById("spName").value = data.name || "";
+    document.getElementById("spStart").value = data.start_date || "";
+    document.getElementById("spEnd").value = data.end_date || "";
+    document.getElementById("spColor").value = data.marker_color || "#1D4ED8";
+    document.getElementById("specialPeriodStatus").textContent = data.name
+      ? "(" + data.name + " · " + data.start_date + " ~ " + data.end_date + ")"
+      : "(설정 없음)";
+  }
+
+  document.getElementById("spSaveBtn").addEventListener("click", async function () {
+    const body = {
+      name: document.getElementById("spName").value.trim(),
+      start_date: document.getElementById("spStart").value,
+      end_date: document.getElementById("spEnd").value,
+      marker_color: document.getElementById("spColor").value,
+    };
+    const res = await fetch("/admin/special-period", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) { alert("실패했어요. 이름·시작일·종료일을 확인해주세요."); return; }
+    loadSpecialPeriod();
+  });
+
+  document.getElementById("spClearBtn").addEventListener("click", async function () {
+    if (!confirm("특별 기간 설정을 해제할까요?")) return;
+    await fetch("/admin/special-period", { method: "DELETE", headers: authHeaders() });
+    loadSpecialPeriod();
   });
 
   var AFFILIATION_LABELS = {
