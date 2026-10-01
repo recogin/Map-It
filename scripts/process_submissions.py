@@ -1,0 +1,161 @@
+"""
+scripts/process_submissions.py
+Map-It — 사용자 제출 큐 처리 (POST /analyze 복구, docs/IMPLEMENTATION.md §4-10)
+
+`POST /submissions`으로 들어온 텍스트/URL 제출을 Worker에서 가져와 기존
+`core.extractor.extract_events()` 파이프라인으로 처리한다. 성공하면
+`core.ttl_manager.save_event()`로 로컬 임시 DB에 저장한 뒤
+`scripts.push_to_d1`를 그대로 재사용해 D1에 반영하고, 제출 상태를 Worker에
+되돌려 쓴다. 이메일을 남긴 제출자에게는 처리 결과를 메일로 알린다(Gmail
+SMTP, `ingest_dooray.py`와 같은 계정 재사용 — OAuth 불필요, 앱 비밀번호가
+IMAP·SMTP 둘 다에서 동작함).
+
+반영 확인 전에 "완료" 메일이 나가지 않도록, D1 push가 끝난 뒤에만 Worker에
+결과를 보고하고 메일을 보낸다 — push가 실패하면(네트워크 등) 이 실행에서는
+보고도 메일도 안 나가고, 제출은 Worker 쪽에 pending으로 남아 다음 실행에서
+다시 시도된다.
+
+ingest_dooray.py/ingest_public_boards.py와 같은 패턴 — Worker 호출(네트워크)과
+처리 로직(process_pending_submissions)을 분리해서 단위 테스트 가능하게 함.
+
+환경변수 (.env):
+  MAPIT_WORKER_URL     예: https://mapit-api.<계정>.workers.dev
+  MAPIT_INGEST_SECRET  wrangler secret put INGEST_SECRET 로 넣은 값
+  GMAIL_USER           이메일 알림 발신 계정(ingest_dooray.py와 동일, 없으면 알림만 건너뜀)
+  GMAIL_APP_PASSWORD   Gmail 앱 비밀번호
+
+실행 (레포 루트에서, venv 활성화 상태로):
+  python -m scripts.process_submissions
+"""
+
+import os
+import smtplib
+from email.message import EmailMessage
+
+import requests
+from dotenv import load_dotenv
+
+from core.crawler import NoticeFetchError, fetch_notice_text
+from core.extractor import extract_events
+from core.telemetry import record_extraction
+from core.ttl_manager import save_event
+
+load_dotenv()
+
+SITE_URL = "https://mapit.dlszing13.workers.dev"
+
+
+def _notify(email: str, status: str, result: str) -> None:
+    """처리 결과를 메일로 통지한다. 발신 계정이 설정 안 돼 있으면 조용히
+    건너뛴다(GMAIL_*는 ingest_dooray.py 실행에 이미 필수라 보통 세팅돼 있음)."""
+    user = os.getenv("GMAIL_USER")
+    password = os.getenv("GMAIL_APP_PASSWORD")
+    if not user or not password:
+        return
+
+    msg = EmailMessage()
+    msg["From"] = user
+    msg["To"] = email
+    if status == "done":
+        msg["Subject"] = "[Map-It] 제출하신 일정이 지도에 반영됐어요"
+        msg.set_content(f"'{result}' 일정이 Map-It 지도에 반영됐습니다.\n{SITE_URL}")
+    else:
+        msg["Subject"] = "[Map-It] 제출하신 일정을 반영하지 못했어요"
+        msg.set_content(f"죄송해요, 제출하신 내용에서 일정 정보를 찾지 못했습니다.\n사유: {result}")
+
+    with smtplib.SMTP("smtp.gmail.com", 587) as smtp:
+        smtp.starttls()
+        smtp.login(user, password)
+        smtp.send_message(msg)
+
+
+def process_pending_submissions(submissions: list[dict]) -> list[dict]:
+    """
+    대기 중인 제출 목록(Worker의 GET /admin/submissions/pending 응답)을 받아
+    추출·저장까지 실행하고, Worker에 보고할 결과 목록을 반환한다.
+    [{"id", "status", "result", "email"}, ...]
+
+    네트워크(Worker 호출·메일 발송)와 분리해서 이 함수만 단위 테스트할 수
+    있게 함 — ingest_dooray.ingest_mail_candidates()와 같은 패턴.
+    """
+    outcomes = []
+
+    for sub in submissions:
+        text = sub.get("text") or ""
+        url = sub.get("url")
+
+        if not text and url:
+            try:
+                text = fetch_notice_text(url)
+            except NoticeFetchError as e:
+                outcomes.append({"id": sub["id"], "status": "failed", "result": str(e), "email": sub.get("email")})
+                record_extraction("process_submissions", "", None, error=f"fetch: {e}", meta={"url": url})
+                continue
+
+        events = extract_events(text, source_url=url)
+        if not events:
+            outcomes.append({
+                "id": sub["id"],
+                "status": "failed",
+                "result": "텍스트에서 행사 정보를 추출하지 못했습니다.",
+                "email": sub.get("email"),
+            })
+            record_extraction("process_submissions", text, [], error="no events extracted", meta={"url": url})
+            continue
+
+        titles = []
+        for event in events:
+            event.id = save_event(event)
+            titles.append(event.title)
+        record_extraction("process_submissions", text, events, saved_ids=[e.id for e in events], meta={"url": url})
+        outcomes.append({"id": sub["id"], "status": "done", "result": ", ".join(titles), "email": sub.get("email")})
+
+    return outcomes
+
+
+def main() -> None:
+    worker_url = os.environ["MAPIT_WORKER_URL"].rstrip("/")
+    secret = os.environ["MAPIT_INGEST_SECRET"]
+    headers = {"Authorization": f"Bearer {secret}"}
+
+    pending = requests.get(f"{worker_url}/admin/submissions/pending", headers=headers, timeout=20).json()
+    if not pending:
+        print("대기 중인 제출이 없습니다.")
+        return
+
+    print(f"제출 {len(pending)}건을 처리합니다...")
+    outcomes = process_pending_submissions(pending)
+
+    # save_event()로 로컬 임시 DB에 쌓인 마커를 D1으로 반영 — push_to_d1.py를
+    # 그대로 재사용한다(natural_key 계산·직렬화를 새로 만들지 않음). 이 호출이
+    # 끝난 뒤에만 아래에서 Worker에 결과를 보고하고 메일을 보낸다 — 실패하면
+    # (sys.exit) 이번 실행은 보고 없이 끝나고, 제출은 pending으로 남아 다음
+    # 실행에서 재시도된다.
+    done_count = sum(1 for o in outcomes if o["status"] == "done")
+    if done_count:
+        from scripts.push_to_d1 import main as push_to_d1_main
+        push_to_d1_main()
+
+    for outcome in outcomes:
+        requests.post(
+            f"{worker_url}/admin/submissions/{outcome['id']}/result",
+            json={"status": outcome["status"], "result": outcome["result"]},
+            headers=headers,
+            timeout=20,
+        )
+        if outcome["email"]:
+            try:
+                _notify(outcome["email"], outcome["status"], outcome["result"])
+            except Exception as e:  # noqa: BLE001 — 메일 발송 실패로 전체를 죽이지 않는다
+                print(f"  메일 발송 실패({outcome['email']}): {e}")
+
+    failed = [o for o in outcomes if o["status"] == "failed"]
+    print(f"\n완료: {done_count}/{len(outcomes)}건 반영됨.")
+    if failed:
+        print(f"추출 실패 ({len(failed)}건):")
+        for o in failed:
+            print(f"  - #{o['id']}: {o['result']}")
+
+
+if __name__ == "__main__":
+    main()

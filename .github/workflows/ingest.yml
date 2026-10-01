@@ -1,9 +1,11 @@
-name: Dooray ingest → D1
+name: Dooray + 제출 큐 ingest → D1
 
-# Dooray 메일전달 → Gmail(필터 라벨 mapit) → 여기서 매시 폴링해서 추출·D1 push.
+# 두 소스를 매시 폴링해서 추출·D1 push:
+#   ① Dooray 메일전달 → Gmail(필터 라벨 mapit) — docs/IMPLEMENTATION.md §4-9-1
+#   ② 사용자 제출 큐(POST /submissions) — docs/IMPLEMENTATION.md §4-10
 # 로컬 markers.db는 실행마다 새로 만들어지는 임시 파일 — 상태는 Gmail 라벨
-# (mapit-done/mapit-failed)과 D1의 natural_key upsert가 갖고 있어서 러너 간에
-# markers.db를 유지할 필요가 없다(docs/IMPLEMENTATION.md §4-9-1 참고).
+# (mapit-done/mapit-failed)·D1 submissions.status·D1 natural_key upsert가
+# 각자 갖고 있어서 러너 간에 markers.db를 유지할 필요가 없다.
 
 on:
   schedule:
@@ -28,6 +30,13 @@ jobs:
         run: |
           python -m scripts.ingest_dooray
           python -m scripts.push_to_d1
+      - name: 사용자 제출 큐 처리 → D1 + 이메일 알림
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
+          MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
+        run: python -m scripts.process_submissions
       - name: Slack 알림 (실패 시)
         if: failure()
         env:
