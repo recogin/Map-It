@@ -26,6 +26,13 @@
  *   GET    /admin/hourly-visits       Bearer — KST 시간대별 순방문자 수(그래프용)
  *   POST   /admin/purge-expired       Bearer — expires_at이 PURGE_GRACE_DAYS일 전보다 오래된 마커(+제보) 완전 삭제.
  *                                     수동 실행용 — 실제로는 scheduled()가 매일 자동 실행함(§PURGE_GRACE_DAYS)
+ *   POST   /submissions               { text?, url?, email? } — 사용자 제출 큐(POST /analyze 복구,
+ *                                     docs/IMPLEMENTATION.md §4-10). 인증 불필요. { token } 반환
+ *   GET    /submissions/:token        공개 — 그 제출의 { status, result, created_at } 조회
+ *   GET    /admin/submissions/pending Bearer — 대기 중(pending) 제출 목록(scripts/process_submissions.py 전용)
+ *   GET    /admin/submissions         Bearer — 최근 제출 전체(상태 무관, admin 페이지 모니터링용)
+ *   POST   /admin/submissions/:id/result Bearer — { status: done|failed, result? } 처리 결과 반영
+ *   DELETE /admin/submissions/:id     Bearer — 제출 1건 삭제(스팸/테스트 정리용)
  *   GET    /admin                     관리 웹 페이지 (데이터 호출은 위 Bearer 엔드포인트로)
  */
 
@@ -113,6 +120,23 @@ export default {
       if (request.method === "POST" && pathname === "/admin/purge-expired") {
         return await adminPurgeExpired(request, env, cors);
       }
+      if (request.method === "POST" && pathname === "/submissions") {
+        return await postSubmission(request, env, cors);
+      }
+      const submissionTokenMatch = pathname.match(/^\/submissions\/([^/]+)$/);
+      if (request.method === "GET" && submissionTokenMatch) {
+        return await getSubmission(request, env, cors, submissionTokenMatch[1]);
+      }
+      if (request.method === "GET" && pathname === "/admin/submissions/pending") {
+        return await adminSubmissionsPending(request, env, cors);
+      }
+      if (request.method === "GET" && pathname === "/admin/submissions") {
+        return await adminSubmissionsAll(request, env, cors);
+      }
+      const submissionResultMatch = pathname.match(/^\/admin\/submissions\/(\d+)\/result$/);
+      if (request.method === "POST" && submissionResultMatch) {
+        return await adminSubmissionResult(request, env, cors, Number(submissionResultMatch[1]));
+      }
       if (request.method === "GET" && pathname === "/markers/search") {
         const q = (url.searchParams.get("q") || "").trim();
         if (!q) return json({ detail: "검색어(q)가 비어 있습니다." }, 400, cors);
@@ -163,6 +187,10 @@ export default {
       const susIdMatch = pathname.match(/^\/admin\/survey\/sus\/(\d+)$/);
       if (request.method === "DELETE" && susIdMatch) {
         return await adminDeleteRow(request, env, cors, "sus_responses", Number(susIdMatch[1]));
+      }
+      const submissionIdMatch = pathname.match(/^\/admin\/submissions\/(\d+)$/);
+      if (request.method === "DELETE" && submissionIdMatch) {
+        return await adminDeleteRow(request, env, cors, "submissions", Number(submissionIdMatch[1]));
       }
       return json({ detail: "not found" }, 404, cors);
     } catch (err) {
@@ -321,6 +349,71 @@ async function postReport(request, env, cors, markerId) {
   // 회색("종료됨") 처리하고, 마커는 실제 TTL(행사 종료 시각)까지 유지한다
   // (FRONTEND_POKA.md §5). expired 는 하위 호환용으로 항상 false.
   return json({ ok: true, ended_reports: endedCount, expired: false }, 200, cors);
+}
+
+// 사용자 제출 큐(POST /analyze 복구, docs/IMPLEMENTATION.md §4-10) — 즉시
+// 추출하지 않고 D1에 pending으로 쌓아두면 scripts/process_submissions.py가
+// GitHub Actions에서 매시 가져가 처리한다. 공개 엔드포인트라 입력 자체는
+// 아주 느슨하게만 검증(최종 품질은 추출기가 실패/성공으로 걸러줌).
+async function postSubmission(request, env, cors) {
+  const body = await request.json().catch(() => ({}));
+  const text = body.text ? String(body.text).trim().slice(0, 5000) : null;
+  const url = body.url ? String(body.url).trim().slice(0, 2000) : null;
+  const email = body.email ? String(body.email).trim().slice(0, 200) : null;
+  if (!text && !url) {
+    return json({ detail: "text 또는 url 중 하나는 반드시 있어야 합니다." }, 400, cors);
+  }
+  const token = crypto.randomUUID();
+  const ch = await clientHash(request);
+  await env.DB
+    .prepare(
+      `INSERT INTO submissions (token, text, url, email, client_hash, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+    )
+    .bind(token, text, url, email, ch, new Date().toISOString())
+    .run();
+  return json({ token }, 200, cors);
+}
+
+async function getSubmission(request, env, cors, token) {
+  const row = await env.DB
+    .prepare(`SELECT status, result, created_at FROM submissions WHERE token = ?1`)
+    .bind(token)
+    .first();
+  if (!row) return json({ detail: "존재하지 않는 제출입니다." }, 404, cors);
+  return json(row, 200, cors);
+}
+
+async function adminSubmissionsPending(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const { results } = await env.DB
+    .prepare(
+      `SELECT id, text, url, email, created_at FROM submissions
+       WHERE status = 'pending' ORDER BY created_at ASC LIMIT 50`,
+    )
+    .all();
+  return json(results || [], 200, cors);
+}
+
+async function adminSubmissionsAll(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const { results } = await env.DB
+    .prepare(`SELECT * FROM submissions ORDER BY created_at DESC LIMIT 200`)
+    .all();
+  return json(results || [], 200, cors);
+}
+
+async function adminSubmissionResult(request, env, cors, id) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const body = await request.json().catch(() => ({}));
+  const status = body.status === "done" || body.status === "failed" ? body.status : null;
+  if (!status) return json({ detail: "status는 done 또는 failed여야 합니다." }, 400, cors);
+  const result = body.result ? String(body.result).trim().slice(0, 500) : null;
+  await env.DB
+    .prepare(`UPDATE submissions SET status = ?2, result = ?3, processed_at = ?4 WHERE id = ?1`)
+    .bind(id, status, result, new Date().toISOString())
+    .run();
+  return json({ ok: true }, 200, cors);
 }
 
 async function postFeedback(request, env, cors) {
@@ -633,6 +726,10 @@ const ADMIN_HTML = `<!doctype html>
     <h2>시간대별 방문자 <span id="hourlySummary" class="status"></span></h2>
     <div id="hourlyChart" class="hourly-chart"></div>
   </section>
+  <section>
+    <h2>사용자 제출 큐 <span id="submissionCount" class="status"></span></h2>
+    <div id="submissions"></div>
+  </section>
 </main>
 <script>
   const LS_KEY = "mapit_admin_secret";
@@ -670,14 +767,15 @@ const ADMIN_HTML = `<!doctype html>
     const secret = document.getElementById("secret").value.trim();
     if (secret) localStorage.setItem(LS_KEY, secret);
 
-    const [reportsRes, feedbackRes, markersRes, susRes, hourlyRes] = await Promise.all([
+    const [reportsRes, feedbackRes, markersRes, susRes, hourlyRes, submissionsRes] = await Promise.all([
       fetch("/admin/reports", { headers: authHeaders() }),
       fetch("/admin/feedback", { headers: authHeaders() }),
       fetch("/admin/markers", { headers: authHeaders() }),
       fetch("/admin/survey/sus", { headers: authHeaders() }),
       fetch("/admin/hourly-visits", { headers: authHeaders() }),
+      fetch("/admin/submissions", { headers: authHeaders() }),
     ]);
-    if ([reportsRes, feedbackRes, markersRes, susRes, hourlyRes].some(function (r) { return r.status === 401; })) {
+    if ([reportsRes, feedbackRes, markersRes, susRes, hourlyRes, submissionsRes].some(function (r) { return r.status === 401; })) {
       alert("시크릿이 틀렸거나 없어요.");
       return;
     }
@@ -686,7 +784,40 @@ const ADMIN_HTML = `<!doctype html>
     renderResults((await markersRes.json()).filter(function (m) { return GAME_TITLE_RE.test(m.title); }));
     renderSus(await susRes.json());
     renderHourly(await hourlyRes.json());
+    renderSubmissions(await submissionsRes.json());
     loadActiveUsers();
+  }
+
+  const SUBMISSION_STATUS_LABEL = { pending: "대기 중", done: "완료", failed: "실패" };
+
+  function renderSubmissions(rows) {
+    const el = document.getElementById("submissions");
+    document.getElementById("submissionCount").textContent = rows.length
+      ? "(" + rows.length + "건, 대기 " + rows.filter(function (r) { return r.status === "pending"; }).length + "건)"
+      : "";
+    if (!rows.length) { el.innerHTML = '<p class="empty">제출 없음</p>'; return; }
+    el.innerHTML = "";
+    rows.forEach(function (r) {
+      const card = document.createElement("div");
+      card.className = "card result-row";
+      card.innerHTML =
+        '<div><div class="card-title">[' + (SUBMISSION_STATUS_LABEL[r.status] || r.status) + '] ' +
+        escapeHtml((r.text || r.url || "").slice(0, 60)) + '</div>' +
+        '<div class="card-meta">' +
+        (r.email ? escapeHtml(r.email) + " · " : "") +
+        (r.result ? escapeHtml(r.result) + " · " : "") +
+        formatTime(r.created_at) +
+        "</div></div>" +
+        '<button class="btn-clear">삭제</button>';
+      card.querySelector("button").addEventListener("click", function () { deleteSubmission(r.id); });
+      el.appendChild(card);
+    });
+  }
+
+  async function deleteSubmission(id) {
+    const res = await fetch("/admin/submissions/" + id, { method: "DELETE", headers: authHeaders() });
+    if (!res.ok) { alert("실패했어요."); return; }
+    loadAll();
   }
 
   function renderHourly(data) {

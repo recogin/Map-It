@@ -104,3 +104,21 @@ CREATE TABLE IF NOT EXISTS visit_log (
   hour_bucket TEXT NOT NULL,
   PRIMARY KEY (client_hash, hour_bucket)
 );
+
+-- 사용자 제출 큐(POST /analyze 복구, 2026-09-30 — docs/IMPLEMENTATION.md §4-10).
+-- 즉시 처리 안 하고 pending으로 쌓아두면 scripts/process_submissions.py가
+-- GitHub Actions에서 매시 가져가 추출·D1 반영까지 처리하고 상태를 되돌려 쓴다.
+-- token은 GET /submissions/:token 조회용 — 순번(id) 대신 랜덤값이라 남의
+-- 제출(텍스트·이메일)을 추측으로 못 본다.
+CREATE TABLE IF NOT EXISTS submissions (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  token        TEXT NOT NULL UNIQUE,
+  text         TEXT,
+  url          TEXT,
+  email        TEXT,
+  status       TEXT NOT NULL DEFAULT 'pending',
+  result       TEXT,
+  client_hash  TEXT,
+  created_at   TEXT NOT NULL,
+  processed_at TEXT
+);
