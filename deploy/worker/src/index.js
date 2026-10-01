@@ -778,11 +778,6 @@ const ADMIN_HTML = `<!doctype html>
   .report-row .btn-cancel { background:none; color:#B42318; border:1px solid #F3D2CD; padding:3px 10px; font-size:11px; font-weight:600; }
   .btn-secondary { background:#fff; color:#373D47; border:1px solid #D9D8D4; }
   .result-row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
-  .result-actions { display:flex; gap:6px; flex-wrap:wrap; }
-  .btn-kaist { background:#fff; color:#1D4ED8; border:1px solid #BFDBFE; }
-  .btn-kaist.active { background:#1D4ED8; color:#fff; border-color:#1D4ED8; }
-  .btn-postech { background:#fff; color:#B91C1C; border:1px solid #FECACA; }
-  .btn-postech.active { background:#B91C1C; color:#fff; border-color:#B91C1C; }
   .btn-clear { background:none; color:#676C73; border:1px solid #D9D8D4; }
   .hourly-chart { display:flex; align-items:flex-end; gap:3px; height:120px; margin-top:20px; }
   .hourly-bar { flex:1; min-height:2px; background:#1D4ED8; border-radius:3px 3px 0 0; position:relative; }
@@ -820,10 +815,6 @@ const ADMIN_HTML = `<!doctype html>
   <section>
     <h2>의견 <span id="feedbackCount" class="status"></span></h2>
     <div id="feedback"></div>
-  </section>
-  <section>
-    <h2>경기 결과 <span class="status">— 제목에 종목명 들어간 마커만 표시</span></h2>
-    <div id="results"></div>
   </section>
   <section>
     <h2>SUS 설문 <span id="susSummary" class="status"></span></h2>
@@ -866,29 +857,24 @@ const ADMIN_HTML = `<!doctype html>
   }
 
   const KIND_LABEL = { ended: "종료", moved: "장소변경", wrong: "정보오류" };
-  // 결과 입력 대상 — "경기"성 마커만 골라낸다(개막식·부스·공연엔 승패가 없음).
-  // 카테고리 컬럼이 따로 없어서 프론트 필터 칩과 같은 방식(제목 키워드)으로 추린다.
-  const GAME_TITLE_RE = /축구|야구|농구|e-Sports|과학퀴즈|해킹|AI/i;
 
   async function loadAll() {
     const secret = document.getElementById("secret").value.trim();
     if (secret) localStorage.setItem(LS_KEY, secret);
 
-    const [reportsRes, feedbackRes, markersRes, susRes, hourlyRes, submissionsRes] = await Promise.all([
+    const [reportsRes, feedbackRes, susRes, hourlyRes, submissionsRes] = await Promise.all([
       fetch("/admin/reports", { headers: authHeaders() }),
       fetch("/admin/feedback", { headers: authHeaders() }),
-      fetch("/admin/markers", { headers: authHeaders() }),
       fetch("/admin/survey/sus", { headers: authHeaders() }),
       fetch("/admin/hourly-visits", { headers: authHeaders() }),
       fetch("/admin/submissions", { headers: authHeaders() }),
     ]);
-    if ([reportsRes, feedbackRes, markersRes, susRes, hourlyRes, submissionsRes].some(function (r) { return r.status === 401; })) {
+    if ([reportsRes, feedbackRes, susRes, hourlyRes, submissionsRes].some(function (r) { return r.status === 401; })) {
       alert("시크릿이 틀렸거나 없어요.");
       return;
     }
     renderReports(await reportsRes.json());
     renderFeedback(await feedbackRes.json());
-    renderResults((await markersRes.json()).filter(function (m) { return GAME_TITLE_RE.test(m.title); }));
     renderSus(await susRes.json());
     renderHourly(await hourlyRes.json());
     renderSubmissions(await submissionsRes.json());
@@ -1043,40 +1029,6 @@ const ADMIN_HTML = `<!doctype html>
 
   async function deleteSus(id) {
     const res = await fetch("/admin/survey/sus/" + id, { method: "DELETE", headers: authHeaders() });
-    if (!res.ok) { alert("실패했어요."); return; }
-    loadAll();
-  }
-
-  function renderResults(markers) {
-    const el = document.getElementById("results");
-    if (!markers.length) { el.innerHTML = '<p class="empty">경기 마커 없음</p>'; return; }
-    el.innerHTML = "";
-    markers.forEach(function (m) {
-      const card = document.createElement("div");
-      card.className = "card result-row";
-      const timeLabel = (m.date_start || "") + (m.time_start ? " " + m.time_start : "");
-      card.innerHTML =
-        '<div><div class="card-title">' + escapeHtml(m.title) + "</div>" +
-        '<div class="card-meta">' + escapeHtml(timeLabel) + "</div></div>" +
-        '<div class="result-actions">' +
-        '<button class="btn-kaist' + (m.result === "kaist" ? " active" : "") + '">카이스트 승리</button>' +
-        '<button class="btn-postech' + (m.result === "postech" ? " active" : "") + '">포스텍 승리</button>' +
-        '<button class="btn-clear">결과 없음</button>' +
-        "</div>";
-      const [kaistBtn, postechBtn, clearBtn] = card.querySelectorAll("button");
-      kaistBtn.addEventListener("click", function () { setResult(m.id, "kaist"); });
-      postechBtn.addEventListener("click", function () { setResult(m.id, "postech"); });
-      clearBtn.addEventListener("click", function () { setResult(m.id, null); });
-      el.appendChild(card);
-    });
-  }
-
-  async function setResult(markerId, result) {
-    const res = await fetch("/admin/markers/" + markerId + "/result", {
-      method: "POST",
-      headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
-      body: JSON.stringify({ result: result }),
-    });
     if (!res.ok) { alert("실패했어요."); return; }
     loadAll();
   }
