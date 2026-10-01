@@ -1,0 +1,70 @@
+name: 포털 세미나 캘린더 ingest → D1
+
+# KAIST 포털 세미나/행사 캘린더는 SSO 2단계 인증(휴대폰 승인, 유효시간 3분)이
+# 있어서 완전 무인화가 안 됨(docs/IMPLEMENTATION.md §4-11). 대신:
+#   1) 이 워크플로가 매일 정오에 트리거되면 먼저 GitHub 이슈를 만들어 승인
+#      대기 — 이슈 할당 알림이 이메일/GitHub 모바일 앱으로 감(trstringer/manual-approval).
+#      승인에 시간 제한 없음(이 스텝의 timeout까지).
+#   2) 이슈에 "approve" 댓글을 달면 그제서야 Selenium이 로그인 버튼을 누른다 —
+#      이때부터 KAIST 자체 3분 타이머가 시작되므로, 승인 직후 핸드폰을 보고
+#      있을 거라고 가정 가능.
+#   3) 2단계 인증 번호는 Slack으로 전송됨(core.crawler._notify_slack, SLACK_WEBHOOK_URL
+#      이 있으면). 핸드폰 인증 앱에서 그 번호를 선택해서 승인.
+#
+# GitHub 환경 보호 규칙(필수 리뷰어)이 더 깔끔하지만 비공개 저장소는 유료
+# 플랜(Team 이상)에서만 지원돼서(2026-10-01 확인, 422 응답) 이슈 기반으로 감 —
+# 저장소를 Public으로 돌리면 네이티브 환경 승인으로 바꿀 수 있음(미정, 검토 중).
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 매일 12:00 KST(=UTC 03:00)
+  workflow_dispatch: {}
+
+permissions:
+  issues: write
+
+jobs:
+  wait-for-approval:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 승인 대기 (GitHub 이슈)
+        uses: trstringer/manual-approval@v1
+        with:
+          secret: ${{ secrets.GITHUB_TOKEN }}
+          approvers: recogin
+          minimum-approvals: 1
+          issue-title: "Map-It 포털 로그인 승인 대기 — ${{ github.run_id }}"
+          issue-body: |
+            KAIST 포털 세미나 캘린더 수집을 시작하려면 승인이 필요합니다.
+            이 이슈에 `approve`라고 댓글을 달면 로그인을 시작합니다 —
+            그 직후 Slack으로 오는 2단계 인증 번호를 핸드폰에서 바로 선택해주세요
+            (KAIST 포털 자체 제한으로 3분 안에 승인해야 합니다).
+          exclude-workflow-initiator-as-approver: false
+          timeout-minutes: 60 # 1시간 안에 승인 없으면 이번 회차는 실패 처리(다음날 재시도)
+
+  ingest:
+    needs: wait-for-approval
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt
+      - name: 포털 세미나 캘린더 → D1
+        env:
+          KAIST_ID: ${{ secrets.KAIST_ID }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
+          MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
+        run: |
+          python -m scripts.ingest_seminars
+          python -m scripts.push_to_d1
+      - name: Slack 알림 (실패 시)
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -sf -X POST -H 'Content-Type: application/json' \
+            -d "{\"text\": \"Map-It 포털 세미나 ingest 실패 — ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\"}" \
+            "$SLACK_WEBHOOK_URL"

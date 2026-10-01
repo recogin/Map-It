@@ -165,11 +165,30 @@ def crawl_public_boards(display: int = 100, this_week_only: bool = True) -> list
 # 2. 포털 세미나 캘린더 크롤러 (SSO 로그인 필요)
 # ══════════════════════════════════════════════════════════════
 
+def _notify_slack(message: str) -> None:
+    """SLACK_WEBHOOK_URL이 설정돼 있으면 메시지를 보낸다. 없으면 조용히
+    건너뛴다(scripts/process_submissions.py의 _notify()와 같은 관례).
+    실패해도 로그인 흐름을 막으면 안 되므로 예외를 삼킨다."""
+    import os
+
+    webhook = os.getenv("SLACK_WEBHOOK_URL")
+    if not webhook:
+        return
+    try:
+        requests.post(webhook, json={"text": message}, timeout=10)
+    except Exception:
+        pass
+
+
 def login_and_get_driver(kaist_id: str):
     """
     KAIST 포털 SSO 로그인.
-    2단계 인증 번호가 뜨면 콘솔에 출력되고, 휴대폰에서 수동으로 승인해야 함
-    (자동화 불가 구간 — PRD 8. 제약 조건 참고).
+    2단계 인증 번호가 뜨면 콘솔에 출력 + Slack 전송되고, 휴대폰에서 수동으로
+    승인해야 함(완전 자동화 불가 — PRD 8. 제약 조건 참고). KAIST 포털 자체
+    타이머가 승인번호 유효 시간 3분이라(2026-10-01 확인), 승인 대기는 그보다
+    넉넉히 짧게 잡은 190초로 둔다 — 그 전 단계(사람이 준비될 때까지 기다리는
+    것)는 이 함수 호출 전에 GitHub Actions 이슈 승인 게이트가 이미 처리하고
+    왔다는 전제라, 여기 도달했을 땐 이미 핸드폰을 보고 있을 거라고 가정한다.
     """
     from selenium import webdriver
     from selenium.webdriver.chrome.service import Service
@@ -178,8 +197,17 @@ def login_and_get_driver(kaist_id: str):
     from selenium.webdriver.support import expected_conditions as EC
     from webdriver_manager.chrome import ChromeDriverManager
 
-    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()))
+    # GitHub Actions 러너는 디스플레이가 없어서 headless 필수(2026-10-01, 포털
+    # 세미나 캘린더 수집을 CI로 옮기며 추가). --no-sandbox/--disable-dev-shm-usage
+    # 는 컨테이너 환경에서 Chrome이 흔히 요구하는 플래그.
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+
+    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
     wait = WebDriverWait(driver, 20)
+    approval_wait = WebDriverWait(driver, 190)  # KAIST 자체 제한 3분(180초) + 여유
 
     driver.get("https://portal.kaist.ac.kr")
     wait.until(EC.element_to_be_clickable((By.ID, "btn-sso-login"))).click()
@@ -191,9 +219,10 @@ def login_and_get_driver(kaist_id: str):
     spans = driver.find_elements(By.CSS_SELECTOR, ".nember_wrap span")
     auth_number = "".join(s.text for s in spans)
     print(f"\n📱 핸드폰에서 이 번호를 선택하세요 → 【{auth_number}】\n")
+    _notify_slack(f"📱 Map-It 포털 로그인 — 핸드폰에서 이 번호를 선택하세요 → *{auth_number}* (3분 안에)")
 
     print("⏳ 핸드폰 승인 대기 중...")
-    wait.until(EC.url_changes("https://portal.kaist.ac.kr"))
+    approval_wait.until(EC.url_changes("https://portal.kaist.ac.kr"))
     print("✅ 로그인 성공!")
 
     try:
