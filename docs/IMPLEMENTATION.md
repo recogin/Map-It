@@ -532,6 +532,77 @@ Dooray 링크, 없으면 `Message-ID` 기반 값을 써서 upsert 키로 삼습�
   전달 조건에 포함해야 합니다. 담당자 확인 필요.
 - 메일은 인사말 위주라 정규식 제목·위치 추출이 깨지기 쉽습니다(Claude 전환 전 한계).
 
+### 4-10. 사용자 제출 큐 — `POST /analyze` 복구 (2026-09-30 착수)
+
+**배경.** 5주차 교수 피드백에서 "Map-it의 본래 목적은 구조화되지 않은 텍스트
+정보를 입력받아 지도에 시각화하는 것"이라는 지적을 받았는데, 정작 라이브
+배포판에는 이 기능(로컬 FastAPI의 `POST /analyze`)이 없습니다 — 배포 당시
+Worker에 미구현 상태로 남겨두고 프론트 입력 화면도 숨겨뒀던 것(`VITE_ENABLE_INPUT=false`).
+최우선으로 복구합니다. 제품 관점 의사결정(제출 큐 방식 채택, SNS 로그인
+기각 이유)은 `Map-It_PRD.md` §4.2 참고 — 여기는 기술 구현만 다룹니다.
+
+```text
+사용자(프론트 폼) ─(text/url/email)─▶ POST /submissions ─▶ D1 submissions(pending)
+                                                                        │
+                      scripts/process_submissions.py (GitHub Actions, 매시, 기존 ingest.yml에 체이닝)
+                                                                        │
+    GET /admin/submissions/pending → extract_events() → markers.db(임시) → push_to_d1.py ─▶ D1 ─▶ 지도
+                                                                        │
+                          POST /admin/submissions/:id/result (done/failed) + 이메일(있으면) 발송
+```
+
+**D1 스키마 — `submissions` 테이블(신규).**
+
+```sql
+CREATE TABLE submissions (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  token        TEXT NOT NULL UNIQUE,  -- 조회용 랜덤 키(아이디 추측 방지)
+  text         TEXT,
+  url          TEXT,
+  email        TEXT,
+  status       TEXT NOT NULL DEFAULT 'pending',  -- pending | done | failed
+  result       TEXT,       -- done이면 반영된 제목(들), failed면 실패 사유
+  client_hash  TEXT,
+  created_at   TEXT NOT NULL,
+  processed_at TEXT
+);
+```
+
+**Worker 엔드포인트(신규).**
+
+- `POST /submissions` — 공개(인증 불필요). `{ text?, url?, email? }`,
+  text/url 중 하나 필수. 랜덤 토큰 생성해 저장, `{ token }` 반환.
+- `GET /submissions/:token` — 공개. `{ status, result, created_at }` 반환.
+  토큰이 32자리 랜덤 hex라 추측으로 남의 제출을 들여다볼 수 없음(기존
+  `client_hash` 익명 패턴과 동일 사상).
+- `GET /admin/submissions/pending` — Bearer. 대기 중인 제출 목록(오래된
+  순, 최대 50건).
+- `GET /admin/submissions` — Bearer. 최근 제출 전체(상태 무관) — admin
+  페이지에서 큐 상태 모니터링용.
+- `POST /admin/submissions/:id/result` — Bearer. `{ status, result }`로
+  처리 결과 반영.
+
+**`scripts/process_submissions.py`(신규) — `ingest_dooray.py`와 같은
+패턴.** 대기 중인 제출을 가져와 `core.extractor.extract_events()`로
+처리(URL만 있으면 `core.crawler.fetch_notice_text()`로 먼저 본문 확보),
+성공하면 `core.ttl_manager.save_event()`로 로컬 임시 DB에 저장 후
+`scripts/push_to_d1.py`를 그대로 재사용해 D1에 반영합니다 — natural_key
+계산·직렬화 로직을 새로 만들지 않고 기존 걸 그대로 씁니다. 처리 결과를
+Worker에 보고하고, 이메일이 있으면 Gmail SMTP(앱 비밀번호, `ingest_dooray.py`
+와 같은 계정 재사용 — OAuth 불필요)로 완료/실패 메일을 보냅니다.
+
+**GitHub Actions — 기존 `ingest.yml`에 스텝만 추가.** 별도 워크플로를
+새로 만들지 않고, 매시 도는 Dooray 수집 작업 뒤에
+`python -m scripts.process_submissions`를 이어 실행합니다 — 사용자가
+"검증이 반영 속도보다 중요하다"고 판단해서 Dooray와 같은 주기(최대 1시간
+지연)로 충분하다고 봄. 실패 시 Slack 알림도 기존 `if: failure()` 블록을
+그대로 공유합니다.
+
+**캘린더 연동 — 백엔드 작업 없음.** "구글 캘린더에 추가" 버튼은
+`https://calendar.google.com/calendar/render?action=TEMPLATE&...` 형태
+URL만 있으면 되는 순수 프론트엔드 기능이라, `GET /markers`가 이미 내려주는
+날짜/시간 필드로 충분합니다 — 스키마 변경 불필요.
+
 ---
 
 ## 5. 마일스톤 (9–12월)
