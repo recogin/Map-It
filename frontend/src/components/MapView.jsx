@@ -4,6 +4,7 @@ import MarkerDetailSheet from './MarkerDetailSheet'
 import SearchPanel from './SearchPanel'
 import FeedbackSheet from './FeedbackSheet'
 import AgendaView from './AgendaView'
+import TabBar from './TabBar'
 import { LocationIcon, FeedbackIcon, AddIcon } from '../icons'
 import { isLiveNow } from '../eventFormat'
 import { useOutsideClick } from '../useOutsideClick'
@@ -186,9 +187,11 @@ export default function MapView({ onAddClick }) {
   const [me, setMe] = useState(null) // { lat, lng } | null — 내 위치, one-shot
   const [locating, setLocating] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
-  // 지도/일정(아젠다) 뷰 전환 — 모바일은 전체화면 전환, PC는 지도 위 플로팅
-  // 패널(오버레이)로 표현만 다르고 상태는 하나(2026-09-16, 백엔드와 합의한 구조).
-  const [activeView, setActiveView] = useState('map') // 'map' | 'agenda'
+  // 지도/일정/제보 전환 — 모바일은 하단 탭바로 전체화면 전환, PC는 지도 위 플로팅
+  // 패널(일정)·FAB+모달(제보)로 표현만 다르고 상태는 하나(2026-09-16 합의 구조를
+  // 2026-10-01 하단 탭바 추가로 'report' 확장 — Figma Mobile Apps Prototyping Kit
+  // Tab bar 패턴 반영, 카포전 검증 "하단이 비어 쏠려 보인다" 피드백 해결).
+  const [activeView, setActiveView] = useState('map') // 'map' | 'agenda' | 'report'
   // "지금 진행 중"(LIVE) 재계산용 시계 — 1분마다 갱신되면 핀/시트/아젠다가 같이 갱신된다.
   const [now, setNow] = useState(() => new Date())
   // 45초 폴링의 stale closure가 마운트 시점의 now(과거 시각)로 LIVE 판정을
@@ -465,6 +468,15 @@ export default function MapView({ onAddClick }) {
         </div>
       )}
 
+      {status === 'ready' && activeView === 'report' && (
+        <FeedbackSheet
+          variant="page"
+          onClose={() => setActiveView('map')}
+          onSent={(message) => showToast('success', message)}
+          onError={(message) => showToast('error', message)}
+        />
+      )}
+
       {status === 'no-key' && (
         <div className="map-overlay">
           <p>Kakao Maps 키가 설정되지 않았습니다.</p>
@@ -558,10 +570,12 @@ export default function MapView({ onAddClick }) {
       {feedbackOpen && (
         <FeedbackSheet
           onClose={() => setFeedbackOpen(false)}
-          onSent={() => showToast('success', '의견을 보냈어요. 고마워요!')}
+          onSent={(message) => showToast('success', message)}
           onError={(message) => showToast('error', message)}
         />
       )}
+
+      {status === 'ready' && <TabBar active={activeView} onChange={setActiveView} />}
     </div>
   )
 }
