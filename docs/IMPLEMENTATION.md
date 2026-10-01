@@ -675,6 +675,15 @@ GitHub Actions 이슈 승인 스텝에 `timeout-minutes: 60`을 둬서, 한 시�
 다시 시도한다 — 무기한 대기는 private 저장소의 월간 Actions 분(分) 할당량을
 그만큼 깎아먹어서(러너가 폴링하는 동안도 과금) 적당히 끊어둠.
 
+**실전 검증 완료(2026-10-01, `workflow_dispatch`로 2회 테스트).** 1차
+시도에서 버그 2건 발견 — ① `permissions: issues: write`만 줘서 `contents`
+기본값(read)이 빠져 `actions/checkout`이 "repository not found"로 실패,
+② `timeout-minutes`를 `trstringer/manual-approval`의 `with:` 블록 안에
+넣어서 그 액션이 받는 입력이 아니라 조용히 무시되고 있었음(step-level
+키로 옮겨야 함). 둘 다 고친 뒤 2차 시도는 승인→로그인→크롤링→D1 업로드까지
+전 구간 성공 — 이번 주 캘린더 4건 찾아서 4건 전부 반영됨. 내일부터는 매일
+12:00 KST 정규 cron이 이 경로 그대로 돈다.
+
 #### ② Dooray(Gmail 경유)
 
 상세는 §4-9-1. 매시 GitHub Actions cron으로 수집→추출→D1까지 사람 개입
@@ -707,9 +716,11 @@ fallback(§4-3, 결제 대기) 전까지 수동 확인 필요. 과거 메일(포
    `source_url`/natural key부터 보강(위 참고).
 2. **[블로커 해제 대기]** 프론트 `VITE_ENABLE_INPUT=true` 전환 — 프론트
    세션과 조율.
-3. ~~포털 세미나 캘린더 세션 쿠키 영속화~~ — **완료(2026-10-01), 다른 방식으로.**
-   쿠키 영속화 대신 GitHub 이슈 승인 게이트 + Slack 인증번호 중계로
-   무인화함(위 "세미나/행사 캘린더" 참고). `ingest-portal-seminars.yml` 신규.
+3. ~~포털 세미나 캘린더 세션 쿠키 영속화~~ — **완료·실전 검증됨(2026-10-01),
+   다른 방식으로.** 쿠키 영속화 대신 GitHub 이슈 승인 게이트 + Slack 인증번호
+   중계로 무인화함(위 "세미나/행사 캘린더" 참고). `ingest-portal-seminars.yml`
+   신규, `workflow_dispatch` 2회 테스트로 버그 2건 잡고 승인→로그인→크롤링→D1
+   업로드 전 구간 성공 확인(4/4건 반영).
 4. **[장기, 결제 대기]** Claude fallback 추출기(§4-3).
 5. **[범위 미정]** 실패 건 리뷰 절차/대시보드.
 6. **[열린 항목]** 저장소 Public 전환 — GitHub 환경 승인(필수 리뷰어)을
