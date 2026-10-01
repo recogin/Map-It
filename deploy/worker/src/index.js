@@ -74,12 +74,30 @@ async function adminPurgeExpired(request, env, cors) {
   return json({ purged, grace_days: PURGE_GRACE_DAYS }, 200, cors);
 }
 
+// 처리 끝난(done/failed) 제출은 마커보다 훨씬 덜 민감한 데이터라 유예 없이
+// 넉넉하게(30일) 두고, scheduled()의 일일 정리에 얹는다 — pending은 절대
+// 안 건드림(처리 전 데이터를 지우면 영영 반영 못 받음).
+const SUBMISSION_RETENTION_DAYS = 30;
+
+async function purgeOldSubmissions(env) {
+  const cutoff = new Date(Date.now() - SUBMISSION_RETENTION_DAYS * 86400000).toISOString();
+  const { meta } = await env.DB
+    .prepare(`DELETE FROM submissions WHERE status != 'pending' AND created_at <= ?1`)
+    .bind(cutoff)
+    .run();
+  return meta.changes || 0;
+}
+
 export default {
-  // 매일 자동 실행(wrangler.jsonc의 triggers.crons) — 유예기간 지난 만료 마커를
-  // 물리적으로 지운다. 수동으로도 POST /admin/purge-expired로 같은 함수를 부를 수 있음.
+  // 매일 자동 실행(wrangler.jsonc의 triggers.crons) — 유예기간 지난 만료 마커,
+  // 처리 끝난 지 오래된 제출을 물리적으로 지운다. 수동으로도
+  // POST /admin/purge-expired로 마커 쪽만 같은 함수를 부를 수 있음.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
-      purgeExpiredMarkers(env).then((n) => console.log(`[purge] ${n}건 삭제`)),
+      Promise.all([
+        purgeExpiredMarkers(env).then((n) => console.log(`[purge] 마커 ${n}건 삭제`)),
+        purgeOldSubmissions(env).then((n) => console.log(`[purge] 제출 ${n}건 삭제`)),
+      ]),
     );
   },
 
@@ -362,6 +380,11 @@ async function postSubmission(request, env, cors) {
   const email = body.email ? String(body.email).trim().slice(0, 200) : null;
   if (!text && !url) {
     return json({ detail: "text 또는 url 중 하나는 반드시 있어야 합니다." }, 400, cors);
+  }
+  // 엄밀한 RFC 5322 검증은 과함 — 오타 걸러내는 수준으로만(실제 발송 성공
+  // 여부는 process_submissions.py의 SMTP 단계에서 실패해도 전체를 안 죽임).
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ detail: "email 형식이 올바르지 않습니다." }, 400, cors);
   }
   const token = crypto.randomUUID();
   const ch = await clientHash(request);
