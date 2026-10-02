@@ -135,18 +135,32 @@ def test_ingest_mail_candidates_saves_extractable_mail():
     assert summary == {"total": 1, "saved": 1, "failed": [], "duplicates": []}
 
 
-def test_ingest_mail_candidates_reports_failure_when_no_date_found():
+def test_ingest_mail_candidates_reports_failure_when_not_map_worthy():
     candidates = [{"subject": "안내", "body": "날짜 정보가 전혀 없는 본문입니다."}]
     summary = ingest_mail_candidates(candidates)
     assert summary["saved"] == 0
-    assert summary["failed"] == ["안내"]
+    assert summary["failed"] == [("안내", "행사 공지로 안 보임(행정 공지/뉴스레터 필터)")]
+
+
+def test_ingest_mail_candidates_reports_failure_when_no_date_found():
+    """is_map_worthy()는 통과하지만(건물명 있음) 날짜가 없어서 extract_events()가
+    빈 리스트를 반환하는 경우 — 위 테스트와 다른 경로(§4-9-1, 2026-10-02)."""
+    candidates = [{"subject": "안내", "body": "E3 세미나실에서 진행합니다. 날짜는 추후 공지합니다."}]
+    summary = ingest_mail_candidates(candidates)
+    assert summary["saved"] == 0
+    assert summary["failed"] == [("안내", "날짜 또는 장소 정보를 추출 못 함")]
 
 
 def test_ingest_mail_candidates_skips_admin_notice_with_contact_building():
     """날짜가 있어도 문의처에만 건물이 있는 행정 공지는 마커로 안 만듦 (2026-09-02 복학 안내 오탐)."""
     candidates = [{"subject": "복학 안내", "body": "복학 기간: 2026.09.10\n문의: 학사팀(E3)"}]
     summary = ingest_mail_candidates(candidates)
-    assert summary == {"total": 1, "saved": 0, "failed": ["복학 안내"], "duplicates": []}
+    assert summary == {
+        "total": 1,
+        "saved": 0,
+        "failed": [("복학 안내", "행사 공지로 안 보임(행정 공지/뉴스레터 필터)")],
+        "duplicates": [],
+    }
 
 class _FakeImap:
     """search/fetch/store가 전부 같은(진짜) UID를 쓰는지 검증하는 가짜 IMAP.
@@ -202,7 +216,12 @@ def test_process_mailbox_labels_the_same_uid_it_fetched():
 
     summary = process_mailbox(imap)
 
-    assert summary == {"total": 2, "saved": 1, "failed": ["안내"], "duplicates": []}
+    assert summary == {
+        "total": 2,
+        "saved": 1,
+        "failed": [("안내", "행사 공지로 안 보임(행정 공지/뉴스레터 필터)")],
+        "duplicates": [],
+    }
     labeled = dict(imap.stored)
     assert labeled[b"101"] == "(mapit-done)"
     assert labeled[b"202"] == "(mapit-failed)"

@@ -31,8 +31,8 @@ import requests
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 
-from core.crawler import _notify_slack
 from core.extractor import extract_events
+from core.notify import notify_slack
 from core.regex_utils import is_map_worthy
 from core.telemetry import record_extraction
 from core.ttl_manager import get_active_markers, save_event
@@ -189,7 +189,7 @@ def ingest_mail_candidates(candidates: list[dict], existing: list[dict] | None =
     (ingest_public_boards.ingest_board_candidates()와 같은 패턴).
     """
     saved_ids = []
-    failed = []
+    failed = []  # [(메일 제목, 사유)]
     duplicates = []  # [(메일 제목, 기존 마커 제목)]
     existing = list(existing or [])
 
@@ -198,14 +198,17 @@ def ingest_mail_candidates(candidates: list[dict], existing: list[dict] | None =
         text = f"{subject}\n{item.get('body', '')}"
         # 공개 게시판 크롤러와 같은 1차 필터 — Gmail 필터를 통과한 뉴스레터·행정 공지 거름.
         if not is_map_worthy(text):
-            failed.append(subject)
+            failed.append((subject, "행사 공지로 안 보임(행정 공지/뉴스레터 필터)"))
             record_extraction("ingest_dooray", text, [], error="not map-worthy")
             continue
 
         events = extract_events(text)
 
         if not events:
-            failed.append(subject)
+            # 날짜/장소 둘 다, 또는 둘 중 하나가 아예 없어서 extract_events_regex()가
+            # 빈 리스트를 반환한 경우 — 둘 다 같은 반환값이라 여기서 더 세분화는 안
+            # 함(2026-10-02, 장소-필수 가드 추가 당시 결정, docs/PROJECT_LOG.md §10).
+            failed.append((subject, "날짜 또는 장소 정보를 추출 못 함"))
             record_extraction("ingest_dooray", text, [], error="no events extracted")
             continue
 
@@ -260,7 +263,7 @@ def process_mailbox(imap: imaplib.IMAP4_SSL) -> dict:
     print(f"신규 메일 {len(candidates)}건을 찾았습니다. 마커로 변환 중...")
     summary = ingest_mail_candidates(candidates, _load_existing_markers() if candidates else [])
 
-    failed_subjects = set(summary["failed"])
+    failed_subjects = {s for s, _ in summary["failed"]}
     dup_subjects = {s for s, _ in summary["duplicates"]}
     for uid, item in zip(uids, candidates):
         if item["subject"] in dup_subjects:
@@ -284,14 +287,20 @@ def main() -> None:
     print(f"\n완료: {summary['saved']}/{summary['total']}건 저장됨.")
     if summary["failed"]:
         print(f"추출 실패 ({len(summary['failed'])}건, 마커가 만들어지지 않음):")
-        for subject in summary["failed"]:
-            print(f"  - {subject}")
+        for subject, reason in summary["failed"]:
+            print(f"  - {subject} ({reason})")
+        # CI 러너 콘솔은 사람이 실시간으로 안 보니, 마커가 왜 안 만들어졌는지
+        # Slack으로도 보냄 — 2026-10-02, 사용자 요청(id=293처럼 조용히 빠지는
+        # 메일이 있는지 알고 싶다고 함). duplicates 알림(아래)과 같은 관례.
+        lines = [f"• {s}\n   ↳ {r}" for s, r in summary["failed"]]
+        msg = f"Map-It Dooray: 마커 미생성 {len(summary['failed'])}건\n" + "\n".join(lines)
+        notify_slack(msg)
     if summary["duplicates"]:
         # 확인 요청 — 실제로 다른 행사면 admin에서 수동 추가하거나 find_duplicate() 조정.
         lines = [f"• {s}\n   ↳ 기존: {t}" for s, t in summary["duplicates"]]
         msg = "Map-It Dooray: 중복 의심으로 건너뜀(Gmail 라벨 mapit-dup). 다른 행사면 확인 필요\n" + "\n".join(lines)
         print(msg)
-        _notify_slack(msg)
+        notify_slack(msg)
 
 
 if __name__ == "__main__":

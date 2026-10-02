@@ -31,6 +31,7 @@ from datetime import datetime
 import requests
 from bs4 import BeautifulSoup
 
+from .notify import notify_slack
 from .regex_utils import (
     extract_building_code,
     extract_event_dates,
@@ -165,21 +166,6 @@ def crawl_public_boards(display: int = 100, this_week_only: bool = True) -> list
 # 2. 포털 세미나 캘린더 크롤러 (SSO 로그인 필요)
 # ══════════════════════════════════════════════════════════════
 
-def _notify_slack(message: str) -> None:
-    """SLACK_WEBHOOK_URL이 설정돼 있으면 메시지를 보낸다. 없으면 조용히
-    건너뛴다(scripts/process_submissions.py의 _notify()와 같은 관례).
-    실패해도 로그인 흐름을 막으면 안 되므로 예외를 삼킨다."""
-    import os
-
-    webhook = os.getenv("SLACK_WEBHOOK_URL")
-    if not webhook:
-        return
-    try:
-        requests.post(webhook, json={"text": message}, timeout=10)
-    except Exception:
-        pass
-
-
 def login_and_get_driver(kaist_id: str):
     """
     KAIST 포털 SSO 로그인.
@@ -219,7 +205,7 @@ def login_and_get_driver(kaist_id: str):
     spans = driver.find_elements(By.CSS_SELECTOR, ".nember_wrap span")
     auth_number = "".join(s.text for s in spans)
     print(f"\n📱 핸드폰에서 이 번호를 선택하세요 → 【{auth_number}】\n")
-    _notify_slack(f"📱 Map-It 포털 로그인 — 핸드폰에서 이 번호를 선택하세요 → *{auth_number}* (3분 안에)")
+    notify_slack(f"📱 Map-It 포털 로그인 — 핸드폰에서 이 번호를 선택하세요 → *{auth_number}* (3분 안에)")
 
     print("⏳ 핸드폰 승인 대기 중...")
     approval_wait.until(EC.url_changes("https://portal.kaist.ac.kr"))
