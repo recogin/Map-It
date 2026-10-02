@@ -41,6 +41,12 @@ class Event(BaseModel):
     # 유니크 키로 씀 (같은 공지를 여러 번 크롤링해도 마커가 중복 생성되지 않게).
     source_url: Optional[str] = None
 
+    # 행사 사진/포스터 URL (프론트 요청 2026-09-23 — 없으면 사진 없는 레이아웃으로
+    # fallback). 2026-10-02 계약에만 먼저 추가: 채우는 소스가 아직 없고, 로컬
+    # MarkerRecord(core/db.py)·D1(deploy/schema.sql)·Worker 응답엔 아직 컬럼이
+    # 없음 — save_event()의 setattr 복사는 이 필드를 조용히 버린다.
+    image_url: Optional[str] = None
+
 
 class EventList(BaseModel):
     events: list[Event]
