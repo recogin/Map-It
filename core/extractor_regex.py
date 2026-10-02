@@ -82,6 +82,15 @@ def extract_events_regex(text: str, source_url: str | None = None) -> list[Event
     # (라벨 값 안에서 찾는 게 더 좁고 정확한 검색 범위라 우선함)
     room = extract_room(location_raw) or extract_room(text)
 
+    if not building_code and not location_raw and not room:
+        # 장소 정보를 하나도 못 찾으면 지도에 올릴 이유가 없음 — 본 공지의
+        # 후속 메일(설문/Q&A 사전접수/리마인드 등)은 날짜는 있어도 장소를
+        # 다시 안 적는 경우가 많아서, 그런 메일이 빈 마커로 올라가던 문제를
+        # 여기서 막는다(2026-10-02, Dooray 수집에서 id=293으로 발견 — "10/7
+        # 동문초청워크숍 Q&A 질문 사전 접수 안내"). 온라인 전용 행사는
+        # location_raw에 "온라인 zoom" 같은 값이 남아있어서 안 걸림.
+        return []
+
     title = extract_title(text)
 
     return [

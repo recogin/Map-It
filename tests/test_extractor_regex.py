@@ -18,6 +18,19 @@ def test_empty_text_returns_empty_list():
     assert extract_events_regex("   ") == []
 
 
+def test_no_location_found_returns_empty_list():
+    """장소 정보(building_code/location_raw/room)가 하나도 없으면 날짜가 있어도
+    마커를 안 만들어야 함 — 본 공지의 후속 메일(설문/Q&A 사전접수 등)이 날짜만
+    반복하고 장소는 다시 안 적는 패턴(2026-10-02, Dooray 수집 id=293 "10/7
+    동문초청워크숍 Q&A 질문 사전 접수 안내", 장소·시간 전부 null로 생성됐었음)."""
+    text = (
+        "10/7 동문초청워크숍 Q&A 질문 사전 접수 안내\n"
+        "질문 접수 기간: 2026.10.05 ~ 2026.10.07\n"
+        "아래 링크로 제출해주세요."
+    )
+    assert extract_events_regex(text) == []
+
+
 def test_structured_notice_fills_all_fields():
     text = (
         "Event Title: KAIST 캠퍼스 세미나\n"
@@ -85,15 +98,16 @@ def test_no_building_mentioned_leaves_location_fields_empty():
     assert event.lat is None and event.lng is None
 
 
-def test_contact_field_building_is_not_event_location():
-    """문의처 주소의 건물코드("문의: 학사팀(E3)")를 행사 장소로 집으면 안 됨 (2026-09-02 복학 안내 오탐)."""
+def test_contact_field_building_does_not_create_event():
+    """문의처 주소의 건물코드("문의: 학사팀(E3)")를 행사 장소로 집으면 안 되고,
+    장소 정보가 아예 없으면 마커 자체를 안 만들어야 함 — 2026-09-02에 발견된
+    "복학 안내" 오탐(이슈 #9)이 2026-10-02 장소-필수 가드로 완전히 막힘."""
     text = (
         "2026학년도 가을학기 복학 안내\n"
         "복학 신청 기간: 2026.09.10\n"
         "문의: 학사팀(E3) 042-350-0000\n"
     )
-    events = extract_events_regex(text)
-    assert events and events[0].building_code is None
+    assert extract_events_regex(text) == []
 
 
 def test_location_field_wins_over_contact_code():
