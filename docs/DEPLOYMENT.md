@@ -87,7 +87,13 @@ FastAPI 전체를 24시간 띄울 이유가 없다는 게 핵심 판단.
 ```
 
 - Dooray/제출 큐는 GitHub Actions가 매시간 무인으로 돌림(`.github/workflows/ingest.yml`).
-  세미나 포털은 2FA 때문에 여전히 사람이 로컬에서 수동 실행.
+- 공개 게시판(알림사항/학사공지)·포털 세미나 캘린더는 매일 정오 무렵
+  `.github/workflows/ingest-portal-seminars.yml`이 돌림. 공개 게시판은 완전
+  무인, 세미나 캘린더는 SSO 2FA 때문에 **GitHub 이슈 승인 게이트**를 거침 —
+  크론이 이슈를 만들어 대기하고, `approve` 댓글을 달면 로그인을 시작해서
+  Slack으로 온 2단계 인증 번호를 그 자리에서 입력하는 식(`docs/IMPLEMENTATION.md`
+  §4-11). 완전 무인은 아니지만 사람이 로컬에서 직접 스크립트를 돌릴 필요는
+  없어짐.
 - 단발성 이벤트(캠퍼스 축제 등) 데이터는 크롤러를 안 타고 손 큐레이션
   스크립트로 D1에 직접 올리는 경우가 있음 — 패턴은
   `archive/events/push_kapo_venues.py` 참고(다음 이벤트 때 재사용 가능한
@@ -132,7 +138,8 @@ npx wrangler deploy                     # deploy/worker/에서
 | `MAPIT_WORKER_URL` | 로컬 `.env` | 로컬 스크립트가 API를 호출할 주소 |
 | `VITE_API_BASE`/`VITE_KAKAO_JS_KEY`/`VITE_ENABLE_INPUT` | 프론트 빌드 환경변수 | `frontend/CLAUDE.md` 참고 |
 | `GMAIL_USER`/`GMAIL_APP_PASSWORD` | GitHub Actions secret | Dooray 메일 수집·제출 큐 알림 메일 발송(`scripts/CLAUDE.md`) |
-| `SLACK_WEBHOOK_URL` | GitHub Actions secret | 자동화 파이프라인 실패 알림 |
+| `KAIST_ID` | GitHub Actions secret | 포털 세미나 캘린더 로그인(SSO, 승인 게이트 뒤에서 사용) |
+| `SLACK_WEBHOOK_URL` | GitHub Actions secret | 자동화 파이프라인 실패 알림 + 포털 세미나 2FA 인증번호 전달 |
 
 ---
 
