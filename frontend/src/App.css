@@ -1559,5 +1559,12 @@
   .view-toggle {
     display: none;
   }
+
+  /* 하단 탭바(높이 ~66px + safe-area)가 생기면서 그 자리에 깔려 있던 내 위치/
+     공지 등록 버튼이 탭바 뒤로 가려졌었다(2026-10-02, 실배포 확인 피드백) —
+     탭바 위로 올린다. */
+  .map-controls {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
 }
 
