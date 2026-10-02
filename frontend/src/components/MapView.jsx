@@ -295,6 +295,7 @@ export default function MapView({ onAddClick }) {
     }
 
     let cancelled = false
+    let resizeObserver = null
 
     loadKakaoSdk(KAKAO_APP_KEY)
       .then((kakao) => {
@@ -312,6 +313,16 @@ export default function MapView({ onAddClick }) {
         }
         applyPinScale()
         kakao.maps.event.addListener(map, 'zoom_changed', applyPinScale)
+
+        // 탭바가 나타나거나 화면이 회전·리사이즈되면 지도 컨테이너 크기가 바뀐다.
+        // Kakao 지도는 컨테이너 크기 변화를 스스로 알지 못해서 relayout()으로
+        // 알려줘야 타일이 어긋나지 않는다 — 보던 중심 좌표는 그대로 유지.
+        resizeObserver = new ResizeObserver(() => {
+          const center = map.getCenter()
+          map.relayout()
+          map.setCenter(center)
+        })
+        resizeObserver.observe(mapContainerRef.current)
 
         kakao.maps.event.addListener(map, 'dragend', () => {
           if (clampCenterToCampus(kakao, map)) {
@@ -331,6 +342,7 @@ export default function MapView({ onAddClick }) {
 
     return () => {
       cancelled = true
+      resizeObserver?.disconnect()
     }
   }, [])
 
@@ -446,188 +458,200 @@ export default function MapView({ onAddClick }) {
 
   return (
     <div className="map-view">
-      <div ref={mapContainerRef} className="map-container" />
+      {/* 지도와 그 위에 뜨는 것(패널·시트·버튼)은 전부 map-stage 안에 둔다. 탭바는
+          map-stage 아래 형제라서, 안쪽 요소는 탭바 높이를 몰라도 탭바와 겹치지
+          않는다(2026-10-02 — 일정/제보 탭에서 탭바 위로 지도가 비치고, 상세
+          시트 하단이 탭바에 가려지던 문제 해결). */}
+      <div className="map-stage">
+        <div ref={mapContainerRef} className="map-container" />
 
-      {/* 하단에 몰려서 화면이 무겁다는 실사용 피드백(2026-09-23) — 의견 보내기를
-          상단 좌측으로 옮겨 상/하 무게를 나눈다. 지도/일정 전환은 상태는 activeView
-          하나, 모바일은 전체화면 전환·PC는 지도 위 플로팅 패널로 표현만 다르다. */}
-      {status === 'ready' && (
-        <button
-          type="button"
-          className="feedback-fab"
-          onClick={() => setFeedbackOpen(true)}
-          aria-label="의견 보내기"
-          title="의견 보내기"
-        >
-          <FeedbackIcon />
-        </button>
-      )}
-
-      {status === 'ready' && (
-        <div className="view-toggle">
+        {/* 하단에 몰려서 화면이 무겁다는 실사용 피드백(2026-09-23) — 의견 보내기를
+            상단 좌측으로 옮겨 상/하 무게를 나눈다. 지도/일정 전환은 상태는 activeView
+            하나, 모바일은 전체화면 전환·PC는 지도 위 플로팅 패널로 표현만 다르다. */}
+        {status === 'ready' && (
           <button
             type="button"
-            className={`view-toggle-btn${activeView === 'map' ? ' view-toggle-btn--active' : ''}`}
-            onClick={() => setActiveView('map')}
+            className="feedback-fab"
+            onClick={() => setFeedbackOpen(true)}
+            aria-label="의견 보내기"
+            title="의견 보내기"
           >
-            지도
+            <FeedbackIcon />
           </button>
-          <button
-            type="button"
-            className={`view-toggle-btn${activeView === 'agenda' ? ' view-toggle-btn--active' : ''}`}
-            onClick={() => setActiveView('agenda')}
-          >
-            일정
-          </button>
-        </div>
-      )}
+        )}
 
-      {status === 'ready' && specialPeriod?.active && (
-        <div className="event-date-chip">
-          <span className="event-date-chip-dot" />
-          {specialPeriod.name}
-          {specialPeriod.start_date && ` · ${formatChipRange(specialPeriod.start_date, specialPeriod.end_date)}`}
-        </div>
-      )}
-
-      {status === 'ready' && (
-        <div className={`map-toolbar${specialPeriod?.active ? ' map-toolbar--with-chip' : ''}`}>
-          <SearchPanel onSelect={handleSearchSelect} me={me} />
-        </div>
-      )}
-
-      {status === 'ready' && activeView === 'agenda' && (
-        <div className="agenda-panel" ref={agendaPanelRef}>
-          <div className="agenda-panel-header">
-            <h2>전체 일정</h2>
+        {status === 'ready' && (
+          <div className="view-toggle">
             <button
               type="button"
-              className="agenda-panel-close"
+              className={`view-toggle-btn${activeView === 'map' ? ' view-toggle-btn--active' : ''}`}
               onClick={() => setActiveView('map')}
-              aria-label="닫기"
             >
-              ✕
+              지도
             </button>
-          </div>
-          <div className="agenda-panel-scroll">
-            <AgendaView
-              events={allEvents}
-              now={now}
-              onSelect={handleAgendaSelect}
-              loading={markersLoading}
-              error={!markersLoading && markersFetchFailed && allEvents.length === 0}
-              onRetry={handleRetryMarkers}
-            />
-          </div>
-        </div>
-      )}
-
-      {status === 'ready' && activeView === 'report' && (
-        <FeedbackSheet
-          variant="page"
-          onClose={() => setActiveView('map')}
-          onSent={(message) => showToast('success', message)}
-          onError={(message) => showToast('error', message)}
-        />
-      )}
-
-      {status === 'no-key' && (
-        <div className="map-overlay">
-          <p>Kakao Maps 키가 설정되지 않았습니다.</p>
-          <p className="map-overlay-hint">
-            frontend/.env.example을 복사해 frontend/.env를 만들고
-            VITE_KAKAO_JS_KEY 값을 채워주세요.
-          </p>
-        </div>
-      )}
-
-      {status === 'loading' && (
-        <div className="map-overlay">
-          <div className="spinner" />
-          <p>지도를 불러오는 중...</p>
-        </div>
-      )}
-
-      {status === 'error' && (
-        <div className="map-overlay">
-          <p>지도를 불러오지 못했습니다.</p>
-          <p className="map-overlay-hint">{errorMessage}</p>
-        </div>
-      )}
-
-      {status === 'ready' && markerCount > 0 && (
-        <div className="map-status-badge t-badge">{markerCount}개 행사 표시 중</div>
-      )}
-
-      {status === 'ready' && toast && (
-        <div className={`map-toast${toast.type === 'error' ? ' map-toast--error' : ''}`}>
-          <span className="map-toast-message">{toast.message}</span>
-          {toast.actionLabel && (
             <button
               type="button"
-              className="map-toast-action"
-              onClick={() => {
-                toast.onAction?.()
-                dismissToast()
-              }}
+              className={`view-toggle-btn${activeView === 'agenda' ? ' view-toggle-btn--active' : ''}`}
+              onClick={() => setActiveView('agenda')}
             >
-              {toast.actionLabel}
+              일정
             </button>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {status === 'ready' && !markersLoading && !toast && markerCount === 0 && (
-        <div className="map-empty-state">
-          <p>지금 표시할 행사가 없어요.</p>
-          <p className="map-empty-state-hint">다가오는 행사가 등록되면 여기에 표시돼요.</p>
-        </div>
-      )}
+        {status === 'ready' && specialPeriod?.active && (
+          <div className="event-date-chip">
+            <span className="event-date-chip-dot" />
+            {specialPeriod.name}
+            {specialPeriod.start_date && ` · ${formatChipRange(specialPeriod.start_date, specialPeriod.end_date)}`}
+          </div>
+        )}
 
-      {status === 'ready' && (
-        <div className="map-controls">
-          <button
-            type="button"
-            className="map-ctl-btn map-ctl-btn--location"
-            onClick={handleLocateMe}
-            disabled={locating}
-            aria-label="내 위치"
-            title="내 위치"
-          >
-            <LocationIcon />
-          </button>
-          {onAddClick && (
+        {status === 'ready' && (
+          <div className={`map-toolbar${specialPeriod?.active ? ' map-toolbar--with-chip' : ''}`}>
+            <SearchPanel onSelect={handleSearchSelect} me={me} />
+          </div>
+        )}
+
+        {status === 'ready' && activeView === 'agenda' && (
+          <div className="agenda-panel" ref={agendaPanelRef}>
+            <div className="agenda-panel-header">
+              {/* 모바일: Figma "12 일정(아젠다) 뷰" 헤더(브랜드). PC: 팝업 제목 + 닫기.
+                  어느 쪽을 보일지는 App.css 브레이크포인트에서 정한다. */}
+              <div className="agenda-panel-brand">
+                <span className="agenda-panel-brand-dot" />
+                <span className="agenda-panel-brand-name">Map-It</span>
+              </div>
+              <h2>전체 일정</h2>
+              <button
+                type="button"
+                className="agenda-panel-close"
+                onClick={() => setActiveView('map')}
+                aria-label="닫기"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="agenda-panel-scroll">
+              <AgendaView
+                events={allEvents}
+                now={now}
+                onSelect={handleAgendaSelect}
+                loading={markersLoading}
+                error={!markersLoading && markersFetchFailed && allEvents.length === 0}
+                onRetry={handleRetryMarkers}
+              />
+            </div>
+          </div>
+        )}
+
+        {status === 'ready' && activeView === 'report' && (
+          <FeedbackSheet
+            variant="page"
+            onClose={() => setActiveView('map')}
+            onSent={(message) => showToast('success', message)}
+            onError={(message) => showToast('error', message)}
+          />
+        )}
+
+        {status === 'no-key' && (
+          <div className="map-overlay">
+            <p>Kakao Maps 키가 설정되지 않았습니다.</p>
+            <p className="map-overlay-hint">
+              frontend/.env.example을 복사해 frontend/.env를 만들고
+              VITE_KAKAO_JS_KEY 값을 채워주세요.
+            </p>
+          </div>
+        )}
+
+        {status === 'loading' && (
+          <div className="map-overlay">
+            <div className="spinner" />
+            <p>지도를 불러오는 중...</p>
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div className="map-overlay">
+            <p>지도를 불러오지 못했습니다.</p>
+            <p className="map-overlay-hint">{errorMessage}</p>
+          </div>
+        )}
+
+        {status === 'ready' && markerCount > 0 && (
+          <div className="map-status-badge t-badge">{markerCount}개 행사 표시 중</div>
+        )}
+
+        {status === 'ready' && toast && (
+          <div className={`map-toast${toast.type === 'error' ? ' map-toast--error' : ''}`}>
+            <span className="map-toast-message">{toast.message}</span>
+            {toast.actionLabel && (
+              <button
+                type="button"
+                className="map-toast-action"
+                onClick={() => {
+                  toast.onAction?.()
+                  dismissToast()
+                }}
+              >
+                {toast.actionLabel}
+              </button>
+            )}
+          </div>
+        )}
+
+        {status === 'ready' && !markersLoading && !toast && markerCount === 0 && (
+          <div className="map-empty-state">
+            <p>지금 표시할 행사가 없어요.</p>
+            <p className="map-empty-state-hint">다가오는 행사가 등록되면 여기에 표시돼요.</p>
+          </div>
+        )}
+
+        {status === 'ready' && (
+          <div className="map-controls">
             <button
               type="button"
-              className="map-ctl-btn"
-              onClick={onAddClick}
-              aria-label="공지 등록"
-              title="공지 등록"
+              className="map-ctl-btn map-ctl-btn--location"
+              onClick={handleLocateMe}
+              disabled={locating}
+              aria-label="내 위치"
+              title="내 위치"
             >
-              <AddIcon />
+              <LocationIcon />
             </button>
-          )}
-        </div>
-      )}
+            {onAddClick && (
+              <button
+                type="button"
+                className="map-ctl-btn"
+                onClick={onAddClick}
+                aria-label="공지 등록"
+                title="공지 등록"
+              >
+                <AddIcon />
+              </button>
+            )}
+          </div>
+        )}
 
-      <MarkerDetailSheet
-        group={selectedGroup}
-        onClose={() => setSelectedGroup(null)}
-        me={me}
-        now={now}
-        endedThreshold={ENDED_THRESHOLD}
-        onReportSuccess={(message) => showToast('success', message)}
-        onReportError={(message) => showToast('error', message)}
-        onRefreshMarkers={handleRefreshMarkersQuietly}
-      />
-
-      {feedbackOpen && (
-        <FeedbackSheet
-          onClose={() => setFeedbackOpen(false)}
-          onSent={(message) => showToast('success', message)}
-          onError={(message) => showToast('error', message)}
+        <MarkerDetailSheet
+          group={selectedGroup}
+          onClose={() => setSelectedGroup(null)}
+          me={me}
+          now={now}
+          endedThreshold={ENDED_THRESHOLD}
+          onReportSuccess={(message) => showToast('success', message)}
+          onReportError={(message) => showToast('error', message)}
+          onRefreshMarkers={handleRefreshMarkersQuietly}
         />
-      )}
+
+        {feedbackOpen && (
+          <FeedbackSheet
+            onClose={() => setFeedbackOpen(false)}
+            onSent={(message) => showToast('success', message)}
+            onError={(message) => showToast('error', message)}
+          />
+        )}
+      </div>
 
       {status === 'ready' && <TabBar active={activeView} onChange={setActiveView} />}
     </div>

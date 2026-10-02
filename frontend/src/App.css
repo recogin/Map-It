@@ -3,7 +3,10 @@
 .app-shell {
   max-width: 480px;
   margin: 0 auto;
+  /* 100vh는 모바일 브라우저에서 주소창 뒤 영역까지 포함해 하단이 잘린다 —
+     실제 보이는 높이(dvh)를 쓰고, 미지원 브라우저만 vh로 대체(2026-10-02). */
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   font-family: var(--font-family-base);
@@ -34,12 +37,13 @@
 .app-main {
   flex: 1;
   min-height: 0;
-  padding: 0 0 24px;
+  /* 하단 탭바가 화면 맨 아래에 붙어야 해서 아래 여백을 두지 않는다(2026-10-02). */
+  padding: 0;
 }
 
 .demo-btn {
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 700;
   color: var(--color-text-on-accent);
   background: var(--color-accent);
@@ -63,11 +67,21 @@
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 420px;
-  border-radius: 16px;
+  /* 세로로 [map-stage(지도+그 위 요소)] + [tab-bar] 를 쌓는다. 고정 min-height는
+     낮은 화면에서 탭바를 화면 밖으로 밀어내서 뺐다(2026-10-02). */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 0; /* Figma 모바일 화면은 지도가 화면 전체를 쓴다(헤더·둥근 모서리 없음) */
   overflow: hidden;
   background: var(--color-bg-sunken);
   animation: fade-in 0.15s ease-out;
+}
+
+.map-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 .map-container {
@@ -90,13 +104,13 @@
   gap: 6px;
   padding: 24px;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   color: var(--color-text-body);
   background: rgba(255, 255, 255, 0.9);
 }
 
 .map-overlay-hint {
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   color: var(--color-text-muted);
   line-height: 1.5;
 }
@@ -124,7 +138,7 @@
   transform: translateX(-50%);
   z-index: 4;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-marker-cluster);
   color: var(--color-text-on-accent);
 }
@@ -147,7 +161,7 @@
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   color: var(--color-text-primary);
 }
 
@@ -155,7 +169,7 @@
   content: '';
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   flex: none;
   background: var(--color-accent);
 }
@@ -171,7 +185,7 @@
 .map-toast-action {
   flex: none;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   font-weight: 700;
   color: var(--color-accent);
   background: none;
@@ -211,14 +225,14 @@
   background: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
   text-align: center;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 600;
   color: var(--color-text-primary);
 }
 
 .map-empty-state-hint {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   font-weight: 400;
   color: var(--color-text-muted);
   line-height: 1.6;
@@ -228,7 +242,7 @@
 .map-controls {
   position: absolute;
   right: 16px;
-  bottom: calc(20px + env(safe-area-inset-bottom));
+  bottom: var(--spacing-xl); /* map-stage 하단(=탭바 바로 위) 기준 */
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -283,7 +297,7 @@
 .map-pin-dot {
   width: 7px;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-marker-active-ring);
 }
 
@@ -321,7 +335,7 @@
 .map-pin-me-halo {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-mylocation-halo);
   animation: pin-pulse 2s ease-out infinite;
 }
@@ -330,7 +344,7 @@
   position: relative;
   width: 13px;
   height: 13px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-mylocation-dot);
   border: 2.5px solid var(--color-marker-active-ring);
   box-shadow: var(--shadow-marker);
@@ -374,7 +388,7 @@
   flex: 1;
   min-width: 0;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   padding: 12px 14px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-pill);
@@ -390,7 +404,7 @@
 .search-sort-toggle {
   flex: none;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   font-weight: 600;
   color: var(--color-text-body);
   background: var(--color-bg-surface);
@@ -420,7 +434,7 @@
 
 .search-status {
   padding: 14px;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -448,13 +462,13 @@
 }
 
 .search-result-title {
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 600;
   color: var(--color-text-primary);
 }
 
 .search-result-meta {
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   color: var(--color-text-muted);
 }
 
@@ -482,7 +496,8 @@
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+  /* 시트는 map-stage 안이라 탭바 위에서 끝난다 — 하단 safe-area는 탭바가 처리 */
+  padding: 20px 20px 24px;
   box-shadow: var(--shadow-sheet);
   animation: sheet-slide-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -529,10 +544,10 @@
 .sheet-badge {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-status-warn-bg);
   color: var(--color-status-warn-text);
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   font-weight: 700;
 }
 
@@ -601,7 +616,7 @@
   justify-content: center;
   background: rgba(255, 255, 255, 0.85);
   border-radius: var(--radius-pill);
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 700;
   color: var(--color-text-primary);
   padding: 0;
@@ -617,7 +632,7 @@
 .sheet-info-row {
   display: flex;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
 }
 
 .sheet-info-row dt {
@@ -677,7 +692,7 @@
 .sheet-report-btn {
   flex: 1;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
   padding: 10px 8px;
   border-radius: var(--radius-md);
@@ -706,14 +721,14 @@
 }
 
 .sheet-confirm-text {
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0 0 4px;
 }
 
 .sheet-confirm-hint {
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   color: var(--color-text-muted);
   line-height: 1.5;
   margin: 0 0 12px;
@@ -735,7 +750,7 @@
   display: block;
   text-align: center;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
   color: var(--color-text-body);
   background: var(--color-bg-sunken);
@@ -754,7 +769,7 @@
   display: block;
   text-align: center;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 700;
   color: var(--color-text-on-accent);
   background: var(--color-accent);
@@ -776,7 +791,7 @@
 
 /* 겹친 마커를 눌렀을 때 시트에 뜨는 행사 목록 */
 .sheet-group-header {
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
   color: var(--color-text-muted);
   margin: 0 28px 12px 0;
@@ -811,13 +826,13 @@
 }
 
 .sheet-group-item-title {
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 600;
   color: var(--color-text-primary);
 }
 
 .sheet-group-item-meta {
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   color: var(--color-text-muted);
 }
 
@@ -825,7 +840,7 @@
   background: none;
   border: none;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
   color: var(--color-accent);
   cursor: pointer;
@@ -834,7 +849,7 @@
 
 /* 의견 보내기 시트 */
 .feedback-hint {
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
   line-height: 1.5;
   margin: -8px 28px 14px 0;
@@ -843,7 +858,7 @@
 .feedback-textarea {
   width: 100%;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   padding: 12px 14px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
@@ -867,7 +882,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 700;
   color: var(--color-text-body);
 }
@@ -895,7 +910,7 @@
 
 .feedback-validation {
   margin: -10px 0 14px;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   color: #d14343;
 }
 
@@ -911,13 +926,13 @@
 }
 
 .feedback-confirm-title {
-  font-size: 15px;
+  font-size: var(--font-size-body);
   font-weight: 700;
   margin-bottom: 6px;
 }
 
 .feedback-confirm-hint {
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
   line-height: 1.5;
   margin-bottom: 14px;
@@ -931,7 +946,7 @@
 .feedback-confirm-edit {
   flex: 1;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 700;
   padding: 12px;
   border: 1px solid var(--color-border-default);
@@ -944,7 +959,7 @@
 .feedback-confirm-send {
   flex: 1;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 700;
   padding: 12px;
   border: none;
@@ -990,14 +1005,14 @@
 }
 
 .feedback-success-summary-label {
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   font-weight: 700;
   color: var(--color-text-muted);
   margin-bottom: 4px;
 }
 
 .feedback-success-summary-text {
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   color: var(--color-text-body);
   white-space: pre-wrap;
 }
@@ -1023,7 +1038,7 @@
   border: none;
   color: var(--color-text-body);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   cursor: pointer;
   padding: 4px 0;
 }
@@ -1036,7 +1051,7 @@
 
 .input-tab {
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 600;
   color: var(--color-text-muted);
   background: none;
@@ -1060,7 +1075,7 @@
 .input-textarea,
 .input-text {
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   padding: 12px;
   border: 1px solid var(--color-border-default);
   border-radius: 10px;
@@ -1075,12 +1090,12 @@
 }
 
 .input-error {
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   color: var(--color-status-danger);
 }
 
 .input-success-title {
-  font-size: 15px;
+  font-size: var(--font-size-body);
   font-weight: 700;
 }
 
@@ -1089,7 +1104,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   color: var(--color-text-body);
 }
 
@@ -1102,7 +1117,7 @@
 }
 
 .location-fix-hint {
-  font-size: 12px;
+  font-size: var(--font-size-micro);
   color: var(--color-status-warn-text);
   margin-bottom: 8px;
   line-height: 1.5;
@@ -1116,20 +1131,20 @@
 .location-fix-input {
   flex: 1;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   padding: 8px 10px;
   border: 1px solid var(--color-border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .location-fix-btn {
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 700;
   color: var(--color-text-on-accent);
   background: var(--color-accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 8px 14px;
   cursor: pointer;
   white-space: nowrap;
@@ -1149,7 +1164,7 @@
   right: -2px;
   width: 10px;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #d14343;
   border: 1.5px solid var(--color-marker-active-ring);
 }
@@ -1191,7 +1206,7 @@
 
 .view-toggle-btn {
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 700;
   padding: 6px 14px;
   border: none;
@@ -1213,37 +1228,60 @@
   top: 0;
   left: 0;
   right: 0;
-  bottom: 72px; /* 모바일 하단 탭바 높이만큼 비움(아래 tab-bar) — PC는 breakpoint에서 덮어씀 */
+  bottom: 0; /* map-stage 기준 — 탭바는 map-stage 밖이라 높이를 계산할 필요 없음 */
   z-index: 15;
   display: flex;
   flex-direction: column;
   background: var(--color-bg-surface);
 }
 
+/* 모바일 기본값 = Figma "12 일정(아젠다) 뷰"(134:373) 헤더: 브랜드만, 닫기 없음
+   (화면 전환은 탭바). PC 팝업의 "전체 일정 + ✕"는 아래 breakpoint에서 되살린다. */
 .agenda-panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 20px 12px calc(20px + env(safe-area-inset-left));
+  padding: var(--spacing-2xl) var(--spacing-2xl) var(--spacing-xl);
   border-bottom: 1px solid var(--color-border-default);
 }
 
+.agenda-panel-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.agenda-panel-brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.agenda-panel-brand-name {
+  font-size: var(--font-size-title);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text-primary);
+}
+
 .agenda-panel-header h2 {
-  font-size: 17px;
+  display: none;
+  font-size: var(--font-size-heading);
   font-weight: 700;
 }
 
 .agenda-panel-close {
   width: 28px;
   height: 28px;
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   background: var(--color-bg-sunken);
   border: none;
   border-radius: var(--radius-pill);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   cursor: pointer;
 }
 
@@ -1264,7 +1302,7 @@
   flex-direction: column;
   align-items: center;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
 }
 
 .agenda-empty-icon {
@@ -1282,21 +1320,21 @@
 }
 
 .agenda-empty-title {
-  font-size: 15px;
+  font-size: var(--font-size-body);
   font-weight: 700;
   color: var(--color-text-primary);
   margin-bottom: 4px;
 }
 
 .agenda-empty-hint {
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   line-height: 1.5;
 }
 
 .agenda-empty-action {
   margin-top: 14px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 700;
   padding: 10px 20px;
   border: none;
@@ -1307,9 +1345,10 @@
 }
 
 .agenda-date-header {
-  padding: 16px 20px 6px;
-  font-size: 15px;
+  padding: var(--spacing-lg) var(--spacing-2xl) var(--spacing-sm);
+  font-size: var(--font-size-body);
   font-weight: 700;
+  line-height: 1.2;
   color: var(--color-text-muted);
 }
 
@@ -1318,7 +1357,7 @@
   align-items: flex-start;
   gap: 12px;
   width: 100%;
-  padding: 10px 20px;
+  padding: 10px var(--spacing-2xl);
   border: none;
   border-bottom: 1px solid var(--color-border-default);
   background: none;
@@ -1328,9 +1367,10 @@
 }
 
 .agenda-row-time {
-  flex: 0 0 40px;
-  font-size: 13px;
+  flex: 0 0 44px;
+  font-size: var(--font-size-caption);
   font-weight: 700;
+  line-height: 1.2;
   color: var(--color-text-primary);
 }
 
@@ -1353,23 +1393,26 @@
 }
 
 .agenda-row-title {
-  font-size: 14px;
+  font-size: var(--font-size-body-sm);
   font-weight: 700;
+  line-height: 1.2;
   color: var(--color-text-primary);
 }
 
 .agenda-live-badge {
   flex: none;
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #d14343;
   color: #fff;
   font-size: 9px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .agenda-row-meta {
-  font-size: 12px;
+  font-size: var(--font-size-micro);
+  line-height: 1.2;
   color: var(--color-text-muted);
 }
 
@@ -1378,14 +1421,16 @@
    "Mobile Apps Prototyping Kit" Tab bar 패턴 반영(2026-10-01). 지도/일정/제보를
    페이지 단위로 전환 — activeView 하나로 지도·일정과 같이 관리한다. */
 .tab-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  /* map-stage 아래에 일반 흐름으로 놓인다(겹쳐 띄우지 않음) — 실제 높이가
+     그대로 반영돼서 위 패널들과 틈·겹침이 생기지 않는다(2026-10-02). */
+  flex: none;
+  position: relative;
   z-index: 25;
   display: flex;
-  gap: 4px;
-  padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+  gap: var(--spacing-xs);
+  /* Figma Tab Bar(219:39): 위 14px, 전체 높이 88px(홈 인디케이터 영역 포함).
+     홈 인디케이터가 있는 기기(safe-area 34px)에서 88px, 없는 기기는 아래도 14px. */
+  padding: 14px var(--spacing-sm) max(14px, calc(env(safe-area-inset-bottom) - 10px));
   background: var(--color-bg-surface);
   border-top: 1px solid var(--color-border-default);
 }
@@ -1395,7 +1440,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-family: inherit;
   border: none;
   background: none;
@@ -1419,25 +1464,249 @@
 
 .tab-bar-label {
   font-size: 11px;
+  line-height: 1.2;
 }
 
 .tab-bar-btn--active .tab-bar-label {
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: var(--color-text-body);
 }
 
-/* 제보 전체 페이지(TabBar "제보") — 배경 딤 없이 지도 자리를 그대로 차지한다.
-   agenda-panel과 마찬가지로 하단은 tab-bar 높이만큼 비워서 겹치지 않게. */
+/* 제보 전체 페이지(TabBar "제보") — Figma Screens "05 일반 제보" 6개 상태 기준
+   (226:12890, 229:4241, 226:12915, 226:12941, 229:4471). 헤더 없이 map-stage를
+   꽉 채우고, 내용은 위에서부터 쌓는다. 글자 스타일은 .t-* 유틸(tokens.css)로만
+   지정하므로 여기서는 font-size/weight를 적지 않는다. */
 .report-page {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 72px;
+  inset: 0;
   z-index: 16;
   overflow-y: auto;
   background: var(--color-bg-surface);
-  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+}
+
+/* 확인 창의 딤이 탭바(z-index 25)까지 덮어야 해서, 확인 중에만 탭바 위로 올린다 */
+.report-page--confirming {
+  z-index: 30;
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-xl) var(--spacing-xl);
+  color: var(--color-text-primary);
+}
+
+.report-hint {
+  color: var(--color-text-muted);
+}
+
+/* Figma는 안내 문구와 보조 문구 사이에 빈 줄 하나(1.38em)를 둔다 */
+.report-hint-sub {
+  margin-top: 1.38em;
+}
+
+.report-hint-sub--error {
+  color: var(--color-status-danger);
+}
+
+.report-textarea {
+  display: block;
+  width: 100%;
+  height: 240px;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-sunken);
+  color: var(--color-text-body);
+  resize: none;
+}
+
+.report-textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.report-textarea:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.report-textarea--invalid {
+  border-color: var(--color-status-danger);
+}
+
+/* Figma "제보 입력 오류"는 오류 상태에서 입력창을 비워 둔다(안내 문구 없음) */
+.report-textarea--invalid::placeholder {
+  color: transparent;
+}
+
+.report-guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xl);
+  color: var(--color-text-muted);
+}
+
+.report-guide-error {
+  color: var(--color-status-danger);
+}
+
+/* 보내기 전 확인(229:4241) — 화면 전체 딤 + 확인 카드. 카드 위치는 Figma 기준
+   화면 아래에서 212px(390×844에서 top 454px). */
+.report-confirm-scrim {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, 480px); /* .app-shell 폭과 동일 */
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--spacing-xl) var(--spacing-xl) 212px;
+  background: var(--color-bg-scrim);
+  animation: fade-in 0.15s ease-out;
+}
+
+.report-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-xl);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+}
+
+.report-confirm-desc {
+  color: var(--color-text-muted);
+}
+
+.report-confirm-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.report-confirm-actions .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 전송 성공(229:4471) */
+.report-done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xl);
+  padding: var(--spacing-xl);
+  color: var(--color-text-primary);
+}
+
+.report-done-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-4xl) 0 var(--spacing-sm);
+}
+
+.report-done-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-mint);
+  color: var(--color-accent);
+  font-size: 28px;
+  line-height: 1;
+}
+
+.report-done-desc {
+  color: var(--color-text-body);
+}
+
+.report-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-sunken);
+}
+
+.report-summary-label {
+  color: var(--color-text-muted);
+}
+
+.report-summary-text {
+  color: var(--color-text-body);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.report-note {
+  color: var(--color-text-muted);
+}
+
+.report-done-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* Button — Figma Components "Button"(11:15). Primary=주요 액션(초록),
+   Secondary=아웃라인. min-height 44. 글자는 .t-button(Label/Button)과 같이 쓴다.
+   새 버튼은 이 클래스를 쓸 것(기존 .sheet-directions-btn 등은 PC·상세 시트용으로 남아 있음). */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: none;
+  border-radius: var(--radius-md);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.btn--primary:not(:disabled):active {
+  background: var(--color-accent-pressed);
+}
+
+.btn--secondary {
+  border: 1px solid var(--color-border-default);
+  background: transparent;
+  color: var(--color-text-body);
+}
+
+/* 비활성 색 2개는 Figma "제보 입력 오류"(226:12890)의 값 — 토큰에 아직 없음 */
+.btn:disabled {
+  background: #dee3df;
+  color: #858d88;
+  cursor: not-allowed;
+}
+
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+.btn-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-text-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
 
 /* PC 화면 최적화(docs/KAPOWAR_PLAN.md "바로 반영") — 지도는 꽉 채우고, 검색·필터는
@@ -1447,6 +1716,7 @@
   .app-shell {
     max-width: none;
     height: 100vh;
+    height: 100dvh;
   }
 
   .app-header {
@@ -1460,6 +1730,7 @@
   .map-view {
     border-radius: 0;
     min-height: 100vh;
+    min-height: 100dvh;
   }
 
   .map-status-badge {
@@ -1546,6 +1817,40 @@
     padding: 20px 20px 12px;
   }
 
+  /* PC 일정 팝업은 10월 작업 범위 밖 — 모바일 기본값을 이전 값으로 되돌려 기존
+     화면 그대로 유지한다(제목 + 닫기, 여백, 줄 높이). */
+  .agenda-panel-brand {
+    display: none;
+  }
+
+  .agenda-panel-header h2 {
+    display: block;
+  }
+
+  .agenda-panel-close {
+    display: flex;
+  }
+
+  .agenda-date-header {
+    padding: 16px 20px 6px;
+    line-height: normal;
+  }
+
+  .agenda-row {
+    padding: 10px 20px;
+  }
+
+  .agenda-row-time {
+    flex-basis: 40px;
+    line-height: normal;
+  }
+
+  .agenda-row-title,
+  .agenda-row-meta,
+  .agenda-live-badge {
+    line-height: normal;
+  }
+
   /* 하단 탭바는 모바일 전용 — 데스크톱은 기존 FAB + view-toggle 그대로 유지 */
   .tab-bar {
     display: none;
@@ -1558,13 +1863,6 @@
   .feedback-fab,
   .view-toggle {
     display: none;
-  }
-
-  /* 하단 탭바(높이 ~66px + safe-area)가 생기면서 그 자리에 깔려 있던 내 위치/
-     공지 등록 버튼이 탭바 뒤로 가려졌었다(2026-10-02, 실배포 확인 피드백) —
-     탭바 위로 올린다. */
-  .map-controls {
-    bottom: calc(86px + env(safe-area-inset-bottom));
   }
 }
 

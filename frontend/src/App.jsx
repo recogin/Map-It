@@ -23,10 +23,15 @@ function App() {
 
   return (
     <div className="app-shell">
-      <header className="app-header">
-        <span className="brand-dot" />
-        <h1>Map-It</h1>
-      </header>
+      {/* Figma 모바일 화면에서 "Map-It" 헤더는 일정 화면에만 있다(지도·제보는 헤더 없이
+          화면 전체 사용) — 일정 화면의 헤더는 MapView의 agenda-panel 안에서 그린다.
+          여기 헤더는 Figma 시안이 없는 공지 등록(S1) 화면에서만 유지(2026-10-02). */}
+      {screen === 'input' && (
+        <header className="app-header">
+          <span className="brand-dot" />
+          <h1>Map-It</h1>
+        </header>
+      )}
 
       <main className="app-main">
         {screen === 'map' ? (
