@@ -1,4 +1,4 @@
-name: 포털 세미나 캘린더 ingest → D1
+name: 포털 세미나 + 공개 게시판 ingest → D1
 
 # KAIST 포털 세미나/행사 캘린더는 SSO 2단계 인증(휴대폰 승인, 유효시간 3분)이
 # 있어서 완전 무인화가 안 됨(docs/IMPLEMENTATION.md §4-11). 대신:
@@ -25,6 +25,32 @@ permissions:
   issues: write
 
 jobs:
+  # 알림사항/학사공지 공개 게시판 — 로그인 불필요라 승인 게이트(needs) 없이 같은
+  # 시각에 독립 실행. 승인을 안 해서 포털 쪽이 실패해도 이쪽은 돈다.
+  public-boards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt
+      - name: 공개 게시판 → D1
+        env:
+          MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
+          MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
+        run: |
+          python -m scripts.ingest_public_boards
+          python -m scripts.push_to_d1
+      - name: Slack 알림 (실패 시)
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -sf -X POST -H 'Content-Type: application/json' \
+            -d "{\"text\": \"Map-It 공개 게시판 ingest 실패 — ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\"}" \
+            "$SLACK_WEBHOOK_URL"
+
   wait-for-approval:
     runs-on: ubuntu-latest
     steps:

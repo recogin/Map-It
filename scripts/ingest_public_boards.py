@@ -5,9 +5,9 @@ Map-It — 알림사항/학사공지 프리페치 (Day 8)
 core.crawler.crawl_public_boards()는 로그인이 필요 없는 공개 API(kaist.ac.kr
 Open API)를 쓰기 때문에, 세미나 캘린더(ingest_seminars.py)와 달리 사람이 옆에서
 2FA를 승인해줄 필요가 없어서 완전 자동화가 가능하다. 그래도 지금은 둘 다 같은
-스크립트 형태로 유지한다 — 배포/스케줄링(cron 등)은 이번 스프린트 범위 밖이라
-지금은 "로컬에서 사람이 직접 실행" 전제가 동일하기 때문 (나중에 스케줄링을
-붙일 때 이 스크립트만 골라서 자동화하면 됨).
+스크립트 형태로 유지한다. 2026-10-02부터 GitHub Actions가 매일 포털 세미나와
+같은 시각에 승인 게이트 없이 따로 돌린다(.github/workflows/ingest-portal-seminars.yml
+의 public-boards 잡).
 
 하는 일: crawl_public_boards()로 이번 주 행사성 공지를 가져와 → 각 공지의
 subject+본문을 core.extractor.extract_events()에 그대로 태워 파싱 → 성공한
@@ -37,7 +37,9 @@ def ingest_board_candidates(candidates: list[dict]) -> dict:
     for item in candidates:
         subject = item.get("subject") or "제목 미상"
         text = f"{subject}\n{item.get('contents_plain', '')}"
-        events = extract_events(text)
+        # view_link(게시글 고유 URL)를 upsert 키로 — 없으면 제목+날짜 조합에만
+        # 의존해서, 공지 제목이 수정되면 매일 cron마다 중복 마커가 생김.
+        events = extract_events(text, source_url=item.get("view_link"))
 
         if not events:
             failed.append(subject)
