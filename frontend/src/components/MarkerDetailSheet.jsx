@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  formatDateRange,
-  formatTimeRange,
-  formatLocation,
-  kakaoDirectionsUrl,
-  sourceLinkLabel,
-  isLiveNow,
-  hasEnded,
-} from '../eventFormat'
+import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, hasEnded } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
-import { reportMarker } from '../api'
+import { reportMarker, sendFeedback } from '../api'
+import { CheckIcon } from '../icons'
 import { useOutsideClick } from '../useOutsideClick'
 
 const reportKey = (id, kind) => `mapit:reported:${id}:${kind}`
@@ -41,7 +34,7 @@ function clearReportedLocally(id, kind) {
 // 행사 사진 — 건물/장소 사진(가로)과 학회 포스터(세로) 둘 다 온다(2026-09-23
 // 방향 확정). 서버가 방향을 안 내려주므로 로드된 실제 이미지 크기로 판단:
 // 세로가 더 길면 포스터로 보고 꽉 안 채우고(contain, 높이 캡) 레터박스 허용,
-// 가로면 기존처럼 16:9로 크롭(cover)한다.
+// 가로면 Figma photo 칸(350×188)에 맞춰 크롭(cover)한다.
 function EventPhoto({ src, alt, onBack }) {
   const [orientation, setOrientation] = useState(null) // null(로딩중) | 'landscape' | 'portrait'
 
@@ -60,7 +53,7 @@ function EventPhoto({ src, alt, onBack }) {
         onLoad={handleLoad}
       />
       {onBack && (
-        <button className="sheet-back sheet-back--overlay" type="button" onClick={onBack} aria-label="목록으로">
+        <button className="detail-back detail-back--overlay" type="button" onClick={onBack} aria-label="목록으로">
           ←
         </button>
       )}
@@ -68,7 +61,8 @@ function EventPhoto({ src, alt, onBack }) {
   )
 }
 
-// S5 — 지도 마커를 클릭했을 때 뜨는 하단 상세 시트.
+// S5 — 지도 마커를 클릭했을 때 뜨는 하단 상세 시트. Figma Components "Bottom Sheet"
+// (18:26)와 Screens "01 기본 흐름"·"03 상세·현장 제보" 기준(2026-10-02).
 // group: 그 위치의 행사 배열. 1건이면 바로 상세, 2건 이상이면 목록 → 선택 → 상세.
 //
 // me: 내 위치({lat,lng} | null) — 거리 표시(§2-4)에 사용.
@@ -94,7 +88,42 @@ export default function MarkerDetailSheet({
   // 다른 위치를 열면 목록 화면으로 리셋한다.
   useEffect(() => {
     setSubIndex(null)
+    setDragY(0)
   }, [group])
+
+  // 손잡이를 아래로 끌어 닫기 — 손잡이가 보이면 사람들은 끌어 본다. 80px 넘게
+  // 내리면 닫고, 덜 내리면 제자리로 돌아온다.
+  const dragStartRef = useRef(null)
+  const [dragY, setDragY] = useState(0)
+
+  function handleGrabStart(e) {
+    dragStartRef.current = e.clientY
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+
+  function handleGrabMove(e) {
+    if (dragStartRef.current == null) return
+    setDragY(Math.max(0, e.clientY - dragStartRef.current))
+  }
+
+  function handleGrabEnd() {
+    if (dragStartRef.current == null) return
+    dragStartRef.current = null
+    if (dragY > 80) onClose()
+    setDragY(0)
+  }
+
+  // 키보드 사용자는 Esc로 닫는다.
+  const isOpen = Boolean(group && group.length > 0)
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen])
 
   if (!group || group.length === 0) return null
 
@@ -103,10 +132,28 @@ export default function MarkerDetailSheet({
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div ref={sheetRef} className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={sheetRef}
+        className={`sheet sheet--marker${dragY > 0 ? ' sheet--dragging' : ''}`}
+        style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
+        role="dialog"
+        aria-label={showList ? '이 위치의 행사 목록' : '행사 상세'}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* 닫기(✕)는 PC 전용 — 모바일은 손잡이 + 하단 "닫기" 버튼(App.css에서 전환) */}
         <button className="sheet-close" type="button" onClick={onClose} aria-label="닫기">
           ✕
         </button>
+        <div
+          className="sheet-grabber"
+          aria-hidden="true"
+          onPointerDown={handleGrabStart}
+          onPointerMove={handleGrabMove}
+          onPointerUp={handleGrabEnd}
+          onPointerCancel={handleGrabEnd}
+        >
+          <span />
+        </div>
 
         {showList ? (
           <SheetList group={group} me={me} now={now} endedThreshold={endedThreshold} onPick={setSubIndex} />
@@ -118,6 +165,7 @@ export default function MarkerDetailSheet({
             now={now}
             endedThreshold={endedThreshold}
             onBack={group.length > 1 ? () => setSubIndex(null) : null}
+            onClose={onClose}
             onReportSuccess={onReportSuccess}
             onReportError={onReportError}
             onRefreshMarkers={onRefreshMarkers}
@@ -128,53 +176,147 @@ export default function MarkerDetailSheet({
   )
 }
 
+// 겹침 목록 — Figma "03 겹침 목록"(20:105). 분류 태그는 데이터에 분류가 없어 넣지 않았다.
 function SheetList({ group, me, now, endedThreshold, onPick }) {
   const place = formatLocation(group[0])
   return (
-    <>
-      <p className="sheet-group-header">
+    <div className="detail-scroll detail-scroll--list">
+      <h2 className="t-heading detail-list-title">
         이 위치의 행사 {group.length}건{place ? ` · ${place}` : ''}
-      </p>
-      <ul className="sheet-group-list">
+      </h2>
+      <ul className="detail-list">
         {group.map((e, i) => {
-          const time = formatTimeRange(e)
           const ended = (e.ended_reports || 0) >= endedThreshold
           const live = isLiveNow(e, now)
           const dist = formatDistance(distanceTo(me, e))
           return (
             <li key={e.id ?? i}>
-              <button className="sheet-group-item" type="button" onClick={() => onPick(i)}>
-                <span className="sheet-group-item-title">
-                  {e.title}
-                  {live && <span className="sheet-badge sheet-badge--live sheet-badge--inline">LIVE</span>}
-                  {ended && <span className="sheet-badge sheet-badge--ended sheet-badge--inline">종료됨</span>}
+              <button className="detail-list-item" type="button" onClick={() => onPick(i)}>
+                <span className="detail-list-text">
+                  <span className="t-body-med detail-list-name">
+                    {e.title}
+                    {live && <span className="badge badge--live t-badge">LIVE</span>}
+                    {ended && <span className="badge badge--ended t-badge">종료됨</span>}
+                  </span>
+                  <span className="t-caption detail-list-meta">
+                    {formatWhen(e)}
+                    {dist ? ` · ${dist}` : ''}
+                  </span>
                 </span>
-                <span className="sheet-group-item-meta">
-                  {formatDateRange(e)}
-                  {time ? ` · ${time}` : ''}
-                  {dist ? ` · ${dist}` : ''}
+                <span className="detail-list-chevron" aria-hidden="true">
+                  ›
                 </span>
               </button>
             </li>
           )
         })}
       </ul>
-    </>
+    </div>
   )
 }
 
-function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, onReportError, onRefreshMarkers }) {
+// 내용 줄 — 백엔드가 summary를 실제 줄바꿈("\n")으로 구조화(2026-09-16):
+// "HH:MM 내용"은 시간을 별도 칸으로 분리해 표처럼 정렬하고, "[n] ..." 부스 항목은
+// 들여쓰기, 빈 줄은 그룹 사이 여백으로 그린다.
+// 길면 처음 다섯 줄만 보이고 "더 보기"로 펼친다 — 스크롤되는 시트 안에 또 스크롤
+// 영역을 두면 손가락이 어느 쪽을 움직이는지 헷갈려서 바꿨다(2026-10-02).
+const SUMMARY_LINES = 5
+
+function SummaryRow({ summary }) {
+  const [expanded, setExpanded] = useState(false)
+  const lines = summary.split('\n')
+  // 한 줄짜리 설명문은 header처럼 굵게 나오면 어색함 — 구조화된(여러 줄)
+  // summary에만 헤더/시간/항목 스타일을 적용한다(2026-09-16).
+  const structured = lines.length > 1
+  const tooLong = structured ? lines.length > SUMMARY_LINES : summary.length > 120
+  const shown = structured && !expanded ? lines.slice(0, SUMMARY_LINES) : lines
+
+  return (
+    <div className="detail-info-row">
+      <dt className="t-caption">내용</dt>
+      <dd className="t-body">
+        <div className={!structured && tooLong && !expanded ? 'detail-summary--clamp' : undefined}>
+          {shown.map((line, i) => {
+            if (line === '') return <div key={i} className="sheet-summary-gap" />
+            const timeMatch = structured && line.match(/^(\d{2}:\d{2})\s(.+)$/)
+            if (timeMatch) {
+              return (
+                <div key={i} className="sheet-summary-line sheet-summary-line--time">
+                  <span className="sheet-summary-time">{timeMatch[1]}</span>
+                  <span>{timeMatch[2]}</span>
+                </div>
+              )
+            }
+            if (structured && line.startsWith('[')) {
+              return (
+                <div key={i} className="sheet-summary-line sheet-summary-line--item">
+                  {line}
+                </div>
+              )
+            }
+            return (
+              <div key={i} className={`sheet-summary-line${structured ? ' sheet-summary-line--header' : ''}`}>
+                {line}
+              </div>
+            )
+          })}
+        </div>
+        {tooLong && (
+          <button type="button" className="t-caption detail-more" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+            {expanded ? '접기' : '더 보기'}
+          </button>
+        )}
+      </dd>
+    </div>
+  )
+}
+
+// 장소·일시(·거리·내용) 정보 줄 — Figma info/row: 라벨 Caption 52px + 값 Body.
+function InfoRows({ event, location, distanceLabel, compact }) {
+  return (
+    <dl className="detail-info">
+      {location && (
+        <div className="detail-info-row">
+          <dt className="t-caption">장소</dt>
+          <dd className="t-body">{location}</dd>
+        </div>
+      )}
+      <div className="detail-info-row">
+        <dt className="t-caption">일시</dt>
+        <dd className="t-body">{formatWhen(event)}</dd>
+      </div>
+      {!compact && distanceLabel && (
+        <div className="detail-info-row">
+          <dt className="t-caption">거리</dt>
+          <dd className="t-body">내 위치에서 {distanceLabel}</dd>
+        </div>
+      )}
+      {!compact && event.summary && <SummaryRow summary={event.summary} />}
+    </dl>
+  )
+}
+
+function SheetDetail({
+  event,
+  me,
+  now,
+  endedThreshold,
+  onBack,
+  onClose,
+  onReportSuccess,
+  onReportError,
+  onRefreshMarkers,
+}) {
   // 제보 성공 시 배지·버튼 상태를 즉시 반영하기 위한 로컬 사본(낙관적 업데이트).
   // 서버 재조회 없이도 같은 시트를 계속 보고 있는 동안 상태가 맞게 보인다.
   const [localEvent, setLocalEvent] = useState(event)
   const [reporting, setReporting] = useState(null) // 'ended' | 'moved' | null
-  // 현장에서 실수로 잘못 눌러 제보가 쌓이는 걸 막기 위한 확인 단계(2026-09-14,
-  // 카포전 현장 배포 전 요청) — 버튼을 눌러도 바로 제보되지 않고, 한 번 더
-  // "제보할게요"를 눌러야 실제로 reportMarker()가 호출된다.
-  const [confirmKind, setConfirmKind] = useState(null) // 'ended' | 'moved' | null
+  // 화면 단계 — detail: 상세 / confirm-ended: 종료 제보 확인(오조작 방지, 2026-09-14) /
+  // moved-form: 위치 변경 입력 / moved-done: 위치 변경 접수 완료.
+  const [mode, setMode] = useState('detail')
+  const [movedPlace, setMovedPlace] = useState('')
+  const [movedNote, setMovedNote] = useState('')
 
-  const dateRange = formatDateRange(localEvent)
-  const timeRange = formatTimeRange(localEvent)
   const location = formatLocation(localEvent)
   const directionsUrl = kakaoDirectionsUrl(localEvent)
   const distanceLabel = formatDistance(distanceTo(me, localEvent))
@@ -185,7 +327,8 @@ function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, 
   // admin이 제보를 초기화하면 서버는 카운트를 0으로 돌려주는데, 예전 로컬 플래그가
   // 남아있으면 그 기기에서만 버튼이 "제보했어요"로 영구 고정되는 버그가 있었다
   // (2026-09-14, 백엔드 세션 진단) — endedCount로 로컬 플래그를 다시 검증한다.
-  const reportedEnded = isEnded || (endedCount >= 1 && reportedLocally(localEvent.id, 'ended'))
+  const reportedEndedHere = endedCount >= 1 && reportedLocally(localEvent.id, 'ended')
+  const reportedEnded = isEnded || reportedEndedHere
   // location_changed는 마커 단위 사실(누가 제보했든 전역으로 하나)이라 서버 값만 믿으면
   // 충분 — 로컬스토리지로 따로 기억하면 admin이 해제해도 그 기기에서만 안 풀리는
   // 같은 버그가 재현된다.
@@ -196,175 +339,222 @@ function SheetDetail({ event, me, now, endedThreshold, onBack, onReportSuccess, 
     if (endedCount === 0) clearReportedLocally(localEvent.id, 'ended')
   }, [localEvent.id, endedCount])
 
-  function handleReport(kind) {
+  function applyReported(kind, res) {
+    markReportedLocally(localEvent.id, kind)
+    setLocalEvent((prev) => ({
+      ...prev,
+      ended_reports: kind === 'ended' ? (res?.ended_reports ?? (prev.ended_reports || 0) + 1) : prev.ended_reports,
+      location_changed: kind === 'moved' ? true : prev.location_changed,
+    }))
+    onReportSuccess?.('제보 완료. 고마워요!')
+    onRefreshMarkers?.()
+  }
+
+  function handleReportEnded() {
     if (reporting) return
-    setReporting(kind)
-    reportMarker(localEvent.id, kind)
+    setMode('detail')
+    setReporting('ended')
+    reportMarker(localEvent.id, 'ended')
+      .then((res) => applyReported('ended', res))
+      .catch((err) => onReportError?.(err.message))
+      .finally(() => setReporting(null))
+  }
+
+  // 위치 변경 제보 — 제보 API(POST /markers/{id}/report)는 kind만 받는다. 입력한
+  // 새 장소·설명은 기존 의견 API(POST /feedback)로 함께 보내 운영자가 확인할 수 있게
+  // 한다(백엔드 계약을 바꾸지 않기 위한 선택, 2026-10-02).
+  function handleReportMoved() {
+    const place = movedPlace.trim()
+    if (reporting || !place) return
+    const note = movedNote.trim()
+    const message = [
+      `[위치 변경 제보] ${localEvent.title} (id ${localEvent.id})`,
+      `지도 표시 장소: ${location || '없음'}`,
+      `현재 운영 장소: ${place}`,
+      note ? `추가 설명: ${note}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n')
+    setReporting('moved')
+    sendFeedback(message)
+      .then(() => reportMarker(localEvent.id, 'moved'))
       .then((res) => {
-        markReportedLocally(localEvent.id, kind)
-        setLocalEvent((prev) => ({
-          ...prev,
-          ended_reports: kind === 'ended' ? res.ended_reports ?? (prev.ended_reports || 0) + 1 : prev.ended_reports,
-          location_changed: kind === 'moved' ? true : prev.location_changed,
-        }))
-        onReportSuccess?.('제보 완료. 고마워요!')
-        onRefreshMarkers?.()
+        applyReported('moved', res)
+        setMode('moved-done')
       })
       .catch((err) => onReportError?.(err.message))
       .finally(() => setReporting(null))
   }
 
-  function handleConfirmReport() {
-    const kind = confirmKind
-    setConfirmKind(null)
-    handleReport(kind)
-  }
-
   const live = isLiveNow(localEvent, now)
   const ended = hasEnded(localEvent, now)
-  const hasBadge = live || endedCount >= 1 || localEvent.location_changed
+
+  const badges = (live || endedCount >= 1 || localEvent.location_changed) && (
+    <div className="detail-badges">
+      {live && <span className="badge badge--live t-badge">🔴 지금 진행 중</span>}
+      {isEnded && <span className="badge badge--ended t-badge">종료됨</span>}
+      {!isEnded && endedCount >= 1 && <span className="badge t-badge">⚠ 종료 제보 {endedCount}건</span>}
+      {localEvent.location_changed && <span className="badge t-badge">⚠ 장소변경</span>}
+    </div>
+  )
+
+  // ---- 위치 변경: 입력(229:4360) / 접수 완료(229:4602) ----
+  if (mode === 'moved-form' || mode === 'moved-done') {
+    return (
+      <div className="detail-scroll">
+        {badges}
+        <h2 className="t-title detail-title">{localEvent.title}</h2>
+        <InfoRows event={localEvent} location={location} compact />
+
+        {mode === 'moved-form' ? (
+          <div className="moved-form">
+            <h3 className="t-title">위치가 바뀌었어요</h3>
+            <label className="moved-field">
+              <span className="t-caption moved-label">현재 운영 장소</span>
+              <input
+                className="t-body moved-input"
+                type="text"
+                value={movedPlace}
+                onChange={(e) => setMovedPlace(e.target.value)}
+                disabled={reporting === 'moved'}
+              />
+            </label>
+            <label className="moved-field">
+              <span className="t-caption moved-label">추가 설명 (선택)</span>
+              <textarea
+                className="t-body moved-input moved-input--note"
+                value={movedNote}
+                onChange={(e) => setMovedNote(e.target.value)}
+                disabled={reporting === 'moved'}
+              />
+            </label>
+            <p className="t-caption detail-note">
+              {location ? `현재 지도 위치는 ${josa(location, '이에요', '예요')}. ` : ''}제보한 위치는 확인 후 반영돼요.
+            </p>
+            <div className="moved-actions">
+              <button type="button" className="btn btn--secondary t-button moved-cancel" onClick={() => setMode('detail')}>
+                취소
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary t-button"
+                onClick={handleReportMoved}
+                disabled={!movedPlace.trim()}
+                aria-busy={reporting === 'moved' || undefined}
+              >
+                {reporting === 'moved' && <span className="btn-spinner" aria-hidden="true" />}
+                {reporting === 'moved' ? '보내는 중…' : '위치 제보 보내기'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="moved-form">
+            <span className="report-done-check">
+              <CheckIcon />
+            </span>
+            <h3 className="t-title">위치 변경 제보를 받았어요</h3>
+            <div className="report-summary">
+              <p className="t-caption report-summary-label">제보한 현재 운영 장소</p>
+              <p className="t-body report-summary-text">{movedPlace.trim()}</p>
+            </div>
+            <p className="t-caption detail-note">
+              아직 위치가 확인되거나 변경된 것은 아니에요.
+              {location ? ` 확인 전까지 지도에는 ${josa(location, '으로', '로')} 표시돼요.` : ''}
+            </p>
+            <button type="button" className="btn btn--primary t-button" onClick={() => setMode('detail')}>
+              행사 상세로 돌아가기
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // ---- 상세(20:55) / 종료 제보 확인(229:4273) / 접수 후(229:4503) ----
+  const confirming = mode === 'confirm-ended'
 
   return (
     <>
-      {localEvent.image_url ? (
-        <EventPhoto src={localEvent.image_url} alt={localEvent.title} onBack={onBack} />
-      ) : (
-        onBack && (
-          <button className="sheet-back" type="button" onClick={onBack}>
-            ← 목록
-          </button>
-        )
-      )}
-
-      {hasBadge && (
-        <div className="sheet-badge-row">
-          {live && <span className="sheet-badge sheet-badge--live">🔴 지금 진행 중</span>}
-          {isEnded && <span className="sheet-badge sheet-badge--ended">종료됨</span>}
-          {!isEnded && endedCount >= 1 && <span className="sheet-badge">⚠ 종료 제보 {endedCount}건</span>}
-          {localEvent.location_changed && <span className="sheet-badge">⚠ 장소변경</span>}
-        </div>
-      )}
-
-      <h2 className="sheet-title">{localEvent.title}</h2>
-
-      <dl className="sheet-info">
-        {location && (
-          <div className="sheet-info-row">
-            <dt>장소</dt>
-            <dd>{location}</dd>
-          </div>
-        )}
-        <div className="sheet-info-row">
-          <dt>일시</dt>
-          <dd>
-            {dateRange}
-            {timeRange ? ` · ${timeRange}` : ''}
-          </dd>
-        </div>
-        {distanceLabel && (
-          <div className="sheet-info-row">
-            <dt>거리</dt>
-            <dd>내 위치에서 {distanceLabel}</dd>
-          </div>
-        )}
-        {localEvent.summary && (
-          <div className="sheet-info-row">
-            <dt>내용</dt>
-            <dd className="sheet-summary-scroll">
-              {/* 백엔드가 summary를 실제 줄바꿈("\n")으로 구조화(2026-09-16) —
-                  "HH:MM 내용"은 시간을 별도 칸으로 분리해 표처럼 정렬하고,
-                  "[n] ..." 부스 항목은 들여쓰기, 빈 줄은 그룹 사이 여백으로 렌더.
-                  Figma 시안(Bottom Sheet — 내용 예시) 컨펌 반영. 내용이 길면
-                  시트 전체가 늘어나지 않고 이 영역 안에서만 스크롤된다. */}
-              {(() => {
-                const lines = localEvent.summary.split('\n')
-                // 기본 요약문(축구/야구/해킹 등)은 줄바꿈 없는 한 줄짜리 설명문이라
-                // header처럼 굵게 나오면 어색함 — 구조화된(여러 줄) summary에만
-                // 헤더/시간/항목 스타일을 적용한다(2026-09-16, 백엔드 관찰 반영).
-                const structured = lines.length > 1
-                return lines.map((line, i) => {
-                  if (line === '') return <div key={i} className="sheet-summary-gap" />
-                  const timeMatch = structured && line.match(/^(\d{2}:\d{2})\s(.+)$/)
-                  if (timeMatch) {
-                    return (
-                      <div key={i} className="sheet-summary-line sheet-summary-line--time">
-                        <span className="sheet-summary-time">{timeMatch[1]}</span>
-                        <span>{timeMatch[2]}</span>
-                      </div>
-                    )
-                  }
-                  if (structured && line.startsWith('[')) {
-                    return (
-                      <div key={i} className="sheet-summary-line sheet-summary-line--item">
-                        {line}
-                      </div>
-                    )
-                  }
-                  return (
-                    <div key={i} className={`sheet-summary-line${structured ? ' sheet-summary-line--header' : ''}`}>
-                      {line}
-                    </div>
-                  )
-                })
-              })()}
-            </dd>
-          </div>
-        )}
-      </dl>
-
-      {ended ? (
-        <p className="sheet-confirm-hint">종료된 행사에요.</p>
-      ) : confirmKind ? (
-        <div className="sheet-confirm">
-          <p className="sheet-confirm-text">
-            {confirmKind === 'ended' ? '여기가 벌써 끝났나요?' : '위치가 실제로 바뀌었나요?'}
-          </p>
-          <p className="sheet-confirm-hint">
-            {confirmKind === 'ended'
-              ? '다른 방문자에게 "종료됨"으로 표시될 수 있어요. 확실할 때만 제보해 주세요.'
-              : '다른 방문자에게 ⚠ 장소변경 배지가 표시돼요.'}
-          </p>
-          <div className="sheet-confirm-actions">
-            <button className="sheet-report-btn" type="button" onClick={() => setConfirmKind(null)}>
-              취소
+      <div className="detail-scroll">
+        {localEvent.image_url ? (
+          <EventPhoto src={localEvent.image_url} alt={localEvent.title} onBack={onBack} />
+        ) : (
+          onBack && (
+            <button className="detail-back" type="button" onClick={onBack}>
+              ← 목록
             </button>
-            <button className="sheet-directions-btn" type="button" onClick={handleConfirmReport}>
-              제보할게요
+          )
+        )}
+        {badges}
+        <h2 className="t-title detail-title">{localEvent.title}</h2>
+        <InfoRows event={localEvent} location={location} distanceLabel={distanceLabel} />
+      </div>
+
+      <div className={`detail-actions${confirming ? ' detail-actions--confirm' : ''}`}>
+        {ended ? (
+          <p className="t-caption detail-note">종료된 행사예요.</p>
+        ) : confirming ? (
+          <div className="detail-confirm">
+            <p className="detail-confirm-title">여기 벌써 끝났어요 — 제보할까요?</p>
+            <p className="t-caption detail-confirm-desc">
+              현장에서 확인한 종료 정보를 알려주세요. 제보 접수는 주최 측의 종료 확인을 뜻하지 않아요.
+            </p>
+            <div className="detail-confirm-actions">
+              <button type="button" className="btn btn--subtle t-button" onClick={() => setMode('detail')}>
+                취소
+              </button>
+              <button type="button" className="btn btn--primary t-button" onClick={handleReportEnded}>
+                종료 제보 보내기
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="detail-chips">
+            <button
+              type="button"
+              className="chip"
+              disabled={reportedEnded || reporting === 'ended'}
+              onClick={() => setMode('confirm-ended')}
+            >
+              <span className="chip-icon" aria-hidden="true">
+                ⏱
+              </span>
+              {reporting === 'ended' ? '제보 중…' : reportedEnded ? '종료 제보 접수됨' : '여기 벌써 끝났어요'}
+            </button>
+            <button type="button" className="chip" disabled={reportedMoved} onClick={() => setMode('moved-form')}>
+              <span className="chip-icon" aria-hidden="true">
+                📍
+              </span>
+              {reportedMoved ? '위치 제보 접수됨' : '위치가 바뀌었어요'}
             </button>
           </div>
-        </div>
-      ) : (
-        <div className="sheet-report-row">
-          <button
-            className="sheet-report-btn"
-            type="button"
-            disabled={reportedEnded || reporting === 'ended'}
-            onClick={() => setConfirmKind('ended')}
-          >
-            {reporting === 'ended' ? '제보 중...' : reportedEnded ? '제보했어요' : '여기 벌써 끝났어요'}
-          </button>
-          <button
-            className="sheet-report-btn"
-            type="button"
-            disabled={reportedMoved || reporting === 'moved'}
-            onClick={() => setConfirmKind('moved')}
-          >
-            {reporting === 'moved' ? '제보 중...' : reportedMoved ? '제보했어요' : '위치가 바뀌었어요'}
-          </button>
-        </div>
-      )}
+        )}
 
-      {localEvent.source_url && (
-        <a className="sheet-source-btn" href={localEvent.source_url} target="_blank" rel="noreferrer">
-          {sourceLinkLabel(localEvent)} ↗
-        </a>
-      )}
+        {localEvent.source_url && (
+          <a className="btn btn--subtle t-button detail-source" href={localEvent.source_url} target="_blank" rel="noreferrer">
+            {sourceLinkLabel(localEvent)} ↗
+          </a>
+        )}
 
-      {directionsUrl && (
-        <a className="sheet-directions-btn" href={directionsUrl} target="_blank" rel="noreferrer">
-          길찾기
-        </a>
-      )}
+        <div className="detail-buttons">
+          {directionsUrl && (
+            <a className="btn btn--primary t-button" href={directionsUrl} target="_blank" rel="noreferrer">
+              🧭&nbsp;&nbsp;길찾기
+            </a>
+          )}
+          {!confirming && (
+            <button type="button" className="btn btn--secondary t-button detail-close" onClick={onClose}>
+              닫기
+            </button>
+          )}
+        </div>
+
+        {reportedEndedHere && !isEnded && !confirming && (
+          <p className="t-caption detail-note">
+            종료 제보를 받았어요. 주최 측 확인 전까지는 예정된 행사 정보가 유지돼요.
+          </p>
+        )}
+      </div>
     </>
   )
 }

@@ -5,7 +5,7 @@ import SearchPanel from './SearchPanel'
 import FeedbackSheet from './FeedbackSheet'
 import AgendaView from './AgendaView'
 import TabBar from './TabBar'
-import { LocationIcon, FeedbackIcon, AddIcon } from '../icons'
+import { LocationIcon, FeedbackIcon, AddIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon } from '../icons'
 import { isLiveNow } from '../eventFormat'
 import { useOutsideClick } from '../useOutsideClick'
 
@@ -218,6 +218,10 @@ export default function MapView({ onAddClick }) {
   // "특별 기간" 배너/마커색 — 평소엔 null(=비활성), admin이 설정한 기간에만
   // {active:true, name, start_date, end_date, marker_color}(2026-10-02).
   const [specialPeriod, setSpecialPeriod] = useState(null)
+  // 검색 결과가 0건일 때의 검색어(SearchPanel이 알려줌) — 안내 카드와 배지에 쓴다.
+  const [noResultQuery, setNoResultQuery] = useState(null)
+  // "검색 지우기" — key를 바꿔 SearchPanel을 새로 마운트하면 입력이 비워진다.
+  const [searchKey, setSearchKey] = useState(0)
 
   useEffect(() => {
     getSpecialPeriod().then((res) => {
@@ -275,13 +279,9 @@ export default function MapView({ onAddClick }) {
         if (!silent) dismissToast()
       })
       .catch(() => {
+        // 처음부터 못 불러온 경우는 지도 가운데 안내 카드(다시 시도)로 알린다 —
+        // Figma "지도 통신 오류"(226:12695). 조용한 재조회 실패는 화면을 건드리지 않는다.
         setMarkersFetchFailed(true)
-        if (!silent) {
-          showToast('error', '마커를 불러오지 못했어요.', {
-            actionLabel: '다시 시도',
-            onAction: () => fetchAndRenderMarkers(map, kakao),
-          })
-        }
       })
       .finally(() => {
         if (!silent) setMarkersLoading(false)
@@ -429,10 +429,13 @@ export default function MapView({ onAddClick }) {
     }
   }
 
-  // 일정 뷰 "다시 시도" — 조용한 폴링과 달리 로딩 스피너를 보여줘야 해서 silent 아님.
+  // "다시 시도" — 조용한 폴링과 달리 로딩 표시를 보여줘야 해서 silent 아님.
+  // 지도 자체를 못 띄운 경우(SDK 실패)는 다시 받을 방법이 없어 페이지를 새로 연다.
   function handleRetryMarkers() {
     if (mapObjRef.current && window.kakao) {
       fetchAndRenderMarkers(mapObjRef.current, window.kakao)
+    } else {
+      window.location.reload()
     }
   }
 
@@ -455,6 +458,12 @@ export default function MapView({ onAddClick }) {
       clearInterval(intervalId)
     }
   }, [])
+
+  const mapFailed = status === 'error' || status === 'no-key'
+  // 지도 가운데 상태 카드 — Figma "02 지도 상태". 한 번에 하나만 보인다.
+  const firstLoad = status === 'loading' || (status === 'ready' && markersLoading && allEvents.length === 0)
+  const loadFailed = status === 'ready' && !markersLoading && markersFetchFailed && allEvents.length === 0
+  const nothingToShow = status === 'ready' && !markersLoading && !markersFetchFailed && markerCount === 0
 
   return (
     <div className="map-view">
@@ -499,21 +508,29 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
-        {status === 'ready' && specialPeriod?.active && (
-          <div className="event-date-chip">
-            <span className="event-date-chip-dot" />
-            {specialPeriod.name}
-            {specialPeriod.start_date && ` · ${formatChipRange(specialPeriod.start_date, specialPeriod.end_date)}`}
+        {/* 지도 상단 — Figma "01 지도 홈"(20:2) top-controls: (특별 기간 칩) → 검색창 →
+            행사 수 배지를 위에서부터 쌓는다. PC는 CSS에서 각자 기존 자리로 흩어진다. */}
+        {!mapFailed && (
+          <div className={`map-top${toast ? ' map-top--toast' : ''}${selectedGroup ? ' map-top--under-sheet' : ''}`}>
+            {specialPeriod?.active && (
+              <div className="event-date-chip t-caption">
+                <span className="event-date-chip-dot" />
+                {specialPeriod.name}
+                {specialPeriod.start_date && ` · ${formatChipRange(specialPeriod.start_date, specialPeriod.end_date)}`}
+              </div>
+            )}
+            <div className={`map-toolbar${specialPeriod?.active ? ' map-toolbar--with-chip' : ''}`}>
+              <SearchPanel key={searchKey} onSelect={handleSearchSelect} me={me} onNoResults={setNoResultQuery} />
+            </div>
+            {noResultQuery ? (
+              <div className="map-status-badge t-badge">검색 결과 0건</div>
+            ) : (
+              markerCount > 0 && <div className="map-status-badge t-badge">행사 {markerCount}건 표시 중</div>
+            )}
           </div>
         )}
 
-        {status === 'ready' && (
-          <div className={`map-toolbar${specialPeriod?.active ? ' map-toolbar--with-chip' : ''}`}>
-            <SearchPanel onSelect={handleSearchSelect} me={me} />
-          </div>
-        )}
-
-        {status === 'ready' && activeView === 'agenda' && (
+        {activeView === 'agenda' && (
           <div className="agenda-panel" ref={agendaPanelRef}>
             <div className="agenda-panel-header">
               {/* 모바일: Figma "12 일정(아젠다) 뷰" 헤더(브랜드). PC: 팝업 제목 + 닫기.
@@ -537,22 +554,17 @@ export default function MapView({ onAddClick }) {
                 events={allEvents}
                 now={now}
                 onSelect={handleAgendaSelect}
-                loading={markersLoading}
-                error={!markersLoading && markersFetchFailed && allEvents.length === 0}
+                loading={!mapFailed && markersLoading}
+                error={mapFailed || (!markersLoading && markersFetchFailed && allEvents.length === 0)}
                 onRetry={handleRetryMarkers}
+                onGoMap={() => setActiveView('map')}
               />
             </div>
           </div>
         )}
 
-        {status === 'ready' && activeView === 'report' && (
-          <FeedbackSheet
-            variant="page"
-            onClose={() => setActiveView('map')}
-            onSent={(message) => showToast('success', message)}
-            onError={(message) => showToast('error', message)}
-          />
-        )}
+        {/* 제보 페이지는 성공·실패를 화면 안에서 직접 보여주므로 토스트를 띄우지 않는다 */}
+        {activeView === 'report' && <FeedbackSheet variant="page" onClose={() => setActiveView('map')} />}
 
         {status === 'no-key' && (
           <div className="map-overlay">
@@ -564,10 +576,73 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
-        {status === 'loading' && (
-          <div className="map-overlay">
-            <div className="spinner" />
-            <p>지도를 불러오는 중...</p>
+        {firstLoad && (
+          <div className="map-card map-card--narrow" role="status">
+            <span className="map-card-spinner">
+              <SpinnerArcIcon />
+            </span>
+            <p className="t-heading map-card-title">지도를 불러오고 있어요</p>
+            <p className="t-caption map-card-desc">
+              캠퍼스 지도와 행사 정보를 확인하고 있어요.
+              <br />
+              잠시만 기다려 주세요.
+            </p>
+          </div>
+        )}
+
+        {loadFailed && (
+          <div className="map-card" role="alert">
+            <span className="map-card-icon">
+              <CircleAlertIcon />
+            </span>
+            <p className="t-heading map-card-title">행사 정보를 불러오지 못했어요</p>
+            <p className="t-caption map-card-desc">
+              인터넷 연결을 확인한 뒤 다시 시도해 주세요.
+              <br />
+              일정과 제보 메뉴는 계속 사용할 수 있어요.
+            </p>
+            <button type="button" className="btn btn--primary btn--hug t-button" onClick={handleRetryMarkers}>
+              다시 시도
+            </button>
+          </div>
+        )}
+
+        {noResultQuery && !loadFailed && !firstLoad && (
+          <div className="map-card map-card--search">
+            <span className="map-card-icon">
+              <SearchXIcon />
+            </span>
+            <p className="t-heading map-card-title">‘{noResultQuery}’ 검색 결과가 없어요</p>
+            <p className="t-caption map-card-desc">
+              행사 이름이나 건물 이름을 확인해 주세요.
+              <br />
+              검색을 지우면 전체 행사를 볼 수 있어요.
+            </p>
+            <button
+              type="button"
+              className="btn btn--primary btn--hug t-button"
+              onClick={() => {
+                setNoResultQuery(null)
+                setSearchKey((k) => k + 1)
+              }}
+            >
+              검색 지우기
+            </button>
+          </div>
+        )}
+
+        {nothingToShow && !noResultQuery && (
+          <div className="map-card map-card--narrow">
+            <p className="t-heading map-card-title">지금 표시할 행사가 없어요</p>
+            <p className="t-caption map-card-desc">
+              다가오는 행사가 등록되면 여기에 표시돼요.
+              <br />
+              지도에 없는 행사를 알고 있다면 알려주세요.
+            </p>
+            {/* 빈 화면에서 할 수 있는 다음 행동을 하나 준다 */}
+            <button type="button" className="btn btn--primary btn--hug t-button" onClick={() => setActiveView('report')}>
+              행사 제보하기
+            </button>
           </div>
         )}
 
@@ -578,17 +653,20 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
-        {status === 'ready' && markerCount > 0 && (
-          <div className="map-status-badge t-badge">{markerCount}개 행사 표시 중</div>
-        )}
-
-        {status === 'ready' && toast && (
-          <div className={`map-toast${toast.type === 'error' ? ' map-toast--error' : ''}`}>
-            <span className="map-toast-message">{toast.message}</span>
+        {/* Figma Toast(13:9) — 점 + 메시지(+ 동작). 모바일은 검색창 바로 아래 왼쪽. */}
+        {toast && (
+          <div
+            className={`map-toast${toast.type === 'error' ? ' map-toast--error' : ''}${
+              specialPeriod?.active ? ' map-toast--with-chip' : ''
+            }`}
+            role="status"
+          >
+            <span className="map-toast-dot" />
+            <span className="t-body-sm map-toast-message">{toast.message}</span>
             {toast.actionLabel && (
               <button
                 type="button"
-                className="map-toast-action"
+                className="t-button map-toast-action"
                 onClick={() => {
                   toast.onAction?.()
                   dismissToast()
@@ -600,24 +678,19 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
-        {status === 'ready' && !markersLoading && !toast && markerCount === 0 && (
-          <div className="map-empty-state">
-            <p>지금 표시할 행사가 없어요.</p>
-            <p className="map-empty-state-hint">다가오는 행사가 등록되면 여기에 표시돼요.</p>
-          </div>
-        )}
-
-        {status === 'ready' && (
+        {!mapFailed && (
           <div className="map-controls">
             <button
               type="button"
               className="map-ctl-btn map-ctl-btn--location"
               onClick={handleLocateMe}
               disabled={locating}
-              aria-label="내 위치"
+              aria-busy={locating || undefined}
+              aria-label={locating ? '내 위치 찾는 중' : '내 위치'}
               title="내 위치"
             >
-              <LocationIcon />
+              {/* 위치를 찾는 몇 초 동안 눌린 것이 반영됐음을 보여 준다 */}
+              {locating ? <span className="map-ctl-spinner" /> : <LocationIcon />}
             </button>
             {onAddClick && (
               <button
@@ -653,7 +726,8 @@ export default function MapView({ onAddClick }) {
         )}
       </div>
 
-      {status === 'ready' && <TabBar active={activeView} onChange={setActiveView} />}
+      {/* 탭바는 지도 상태와 상관없이 항상 보인다 — 지도를 못 불러와도 일정·제보는 쓸 수 있다 */}
+      <TabBar active={activeView} onChange={setActiveView} />
     </div>
   )
 }

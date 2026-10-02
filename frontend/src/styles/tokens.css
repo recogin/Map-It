@@ -80,6 +80,9 @@
   --font-size-body-sm: 14px;
   --font-size-caption: 13px;
   --font-size-micro: 12px;
+  /* Figma 변수에는 없음 — 입력창 전용. 아이폰은 16px 미만 입력창을 누르면 화면을
+     확대해 버려서, 사용자가 글자를 치는 칸만 16px로 둔다(2026-10-02). */
+  --font-size-input: 16px;
 
   /* ---- Elevation ---- */
   --shadow-card: 0 1px 3px rgba(18, 20, 23, 0.08), 0 6px 16px rgba(18, 20, 23, 0.06);

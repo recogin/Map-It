@@ -131,76 +131,72 @@
   }
 }
 
+/* 행사 수 배지 — Figma 20:37. 모바일은 .map-top 안에서 검색창 아래 16px, 왼쪽 정렬
+   (.map-top의 gap 8px + 여기 8px). PC는 breakpoint에서 기존 절대 위치로. */
 .map-status-badge {
-  position: absolute;
-  top: 156px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 4;
+  margin-top: var(--spacing-sm);
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   background: var(--color-marker-cluster);
   color: var(--color-text-on-accent);
 }
 
-/* 하단 설문 배너·컨트롤 버튼과 겹치지 않게 토스트는 화면 상단 중앙에 띄운다
-   (2026-09-18 — 캠퍼스 경계 알림이 설문 배너에 가려서 안 보인다는 피드백). */
+/* 토스트 — Figma Toast(13:9): 점 8px + 메시지(Body/Small) + 동작(Label/Button).
+   모바일은 검색창 바로 아래 왼쪽(Figma 229:4571의 x16·y76)에 내용 길이만큼만.
+   상세 시트의 딤(z-index 20) 위에 보여야 해서 z-index가 높다. */
 .map-toast {
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  width: min(360px, calc(100% - 24px));
-  z-index: 8;
-  animation: toast-slide-down 0.2s ease-out;
+  top: calc(76px + env(safe-area-inset-top));
+  left: var(--spacing-lg);
+  max-width: calc(100% - 2 * var(--spacing-lg));
+  z-index: 30;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: var(--spacing-sm);
+  min-height: 44px;
+  padding: var(--spacing-md) var(--spacing-lg);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
-  font-size: var(--font-size-caption);
   color: var(--color-text-primary);
+  animation: toast-in 0.2s ease-out;
 }
 
-.map-toast::before {
-  content: '';
+/* 특별 기간 칩이 있으면 검색창이 한 줄(칩 34 + 간격 8) 내려가므로 같이 내린다 */
+.map-toast--with-chip {
+  top: calc(118px + env(safe-area-inset-top));
+}
+
+.map-toast-dot {
+  flex: none;
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-pill);
-  flex: none;
+  border-radius: 50%;
   background: var(--color-accent);
 }
 
-.map-toast--error::before {
+.map-toast--error .map-toast-dot {
   background: var(--color-status-danger);
-}
-
-.map-toast-message {
-  flex: 1;
 }
 
 .map-toast-action {
   flex: none;
-  font-family: inherit;
-  font-size: var(--font-size-micro);
-  font-weight: 700;
-  color: var(--color-accent);
-  background: none;
+  padding: 0;
   border: none;
+  background: none;
+  color: var(--color-accent);
+  white-space: nowrap;
   cursor: pointer;
-  padding: 2px;
 }
 
-@keyframes toast-slide-up {
+@keyframes toast-in {
   from {
-    transform: translateY(8px);
+    transform: translateY(-8px);
     opacity: 0;
   }
 }
 
+/* PC 토스트(가운데 정렬)용 — 아래 breakpoint에서 쓴다 */
 @keyframes toast-slide-down {
   from {
     transform: translateX(-50%) translateY(-8px);
@@ -212,41 +208,72 @@
   }
 }
 
-.map-empty-state {
+/* 지도 상태 카드 — Figma "02 지도 상태": 로딩 226:12607 / 빈 상태 22:135 /
+   검색 결과 없음 226:12674 / 통신 오류 226:12741. 지도 가운데(상단 검색 영역만큼
+   조금 아래)에 뜨고, 글자는 .t-heading / .t-caption / .t-button. */
+.map-card {
   position: absolute;
-  top: 50%;
+  top: calc(50% + 32px);
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 4;
-  animation: fade-in 0.2s ease-out;
-  max-width: 260px;
-  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  width: min(320px, calc(100% - 2 * var(--spacing-lg)));
+  padding: var(--spacing-2xl);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
   text-align: center;
-  font-size: var(--font-size-body-sm);
-  font-weight: 600;
+  animation: fade-in 0.2s ease-out;
+}
+
+.map-card--narrow {
+  width: min(300px, calc(100% - 2 * var(--spacing-lg)));
+}
+
+.map-card--empty {
+  gap: var(--spacing-sm);
+}
+
+.map-card-icon {
+  display: flex;
+  color: var(--color-text-muted);
+}
+
+.map-card-spinner {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+  animation: spin 0.8s linear infinite;
+}
+
+.map-card-spinner svg {
+  position: absolute;
+  top: -1.5px;
+  left: -1.5px;
+}
+
+.map-card-title {
   color: var(--color-text-primary);
 }
 
-.map-empty-state-hint {
-  margin-top: 6px;
-  font-size: var(--font-size-micro);
-  font-weight: 400;
+.map-card-desc {
   color: var(--color-text-muted);
-  line-height: 1.6;
 }
 
 /* 지도 우하단 컨트롤 버튼 — 내 위치 / 의견 보내기 / (숨김) 공지 등록 */
 .map-controls {
   position: absolute;
-  right: 16px;
-  bottom: var(--spacing-xl); /* map-stage 하단(=탭바 바로 위) 기준 */
+  right: var(--spacing-lg);
+  bottom: var(--spacing-lg); /* map-stage 하단(=탭바 바로 위) 기준 — Figma 20:2 bottom-actions */
   z-index: 4;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-md);
 }
 
 .map-ctl-btn {
@@ -272,6 +299,26 @@
   cursor: not-allowed;
 }
 
+/* 위치를 찾는 중에는 흐리게 하지 않고 돌아가는 표시로 진행 중임을 알린다 */
+.map-ctl-btn[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+}
+
+.map-ctl-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-bg-mint);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.map-ctl-btn:not(:disabled):active {
+  background: var(--color-bg-sunken);
+  transform: scale(0.96);
+}
+
 .map-ctl-btn:not(:disabled):hover {
   background: var(--color-bg-sunken);
 }
@@ -292,6 +339,14 @@
   cursor: pointer;
   transform: scale(var(--pin-scale, 1));
   transition: transform 0.15s ease-out;
+}
+
+/* 보이는 크기는 28px 그대로 두고 누를 수 있는 영역만 44px로 넓힌다 */
+.map-pin::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
 }
 
 .map-pin-dot {
@@ -366,12 +421,39 @@
 
 /* 지도 상단 툴바 — 검색창 + 종목 필터를 한 세로 묶음으로. 모바일은 배경 없이
    각 줄이 알아서 카드/필로 보이고, PC(미디어쿼리)에서는 통째로 중앙 카드가 된다. */
-.map-toolbar {
+/* 모바일: Figma "01 지도 홈" top-controls(230:688) — 화면 위 16px, 좌우 16px에서
+   (칩) → 검색창 → 배지를 8px 간격으로 쌓는다. 빈 곳은 지도를 그대로 만질 수 있게
+   컨테이너는 터치를 받지 않는다. */
+.map-top {
   position: absolute;
-  top: 56px;
-  left: 12px;
-  right: 12px;
+  top: calc(var(--spacing-lg) + env(safe-area-inset-top));
+  left: var(--spacing-lg);
+  right: var(--spacing-lg);
   z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  pointer-events: none;
+}
+
+.map-top > * {
+  pointer-events: auto;
+}
+
+/* 모바일에서 상세 시트가 열리면 지도 전체가 딤 처리된다 — Figma 상세 화면처럼
+   상단 검색 영역은 보이지 않게 한다(PC는 시트가 옆에 떠서 그대로 둠). */
+.map-top--under-sheet {
+  visibility: hidden;
+}
+
+/* 토스트가 배지 자리에 뜨므로, 떠 있는 동안 배지는 잠시 숨긴다 */
+.map-top--toast .map-status-badge {
+  visibility: hidden;
+}
+
+.map-toolbar {
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -384,34 +466,107 @@
   align-items: center;
 }
 
-.search-input {
+/* Figma Search Bar(13:10): 높이 48 필 + 돋보기 + Body/Small 글자 */
+.search-field {
   flex: 1;
   min-width: 0;
-  font-family: inherit;
-  font-size: var(--font-size-body-sm);
-  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  height: 48px;
+  padding: 0 var(--spacing-lg);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-pill);
   background: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
+  color: var(--color-text-muted);
+  cursor: text;
+}
+
+.search-field:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
+.search-field-icon {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 12px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  /* 입력 글자는 16px(--font-size-input) — 아이폰 자동 확대 방지 */
+  font: 400 var(--font-size-input) / 1.4 var(--font-family-base);
+  color: var(--color-text-primary);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.search-input::placeholder {
+  font-size: var(--font-size-body-sm); /* 안내 문구는 Figma 크기 그대로 */
+}
+
+/* 브라우저 기본 지우기(×)는 숨기고 아래 .search-clear 하나만 쓴다 */
+.search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-sunken);
+  font-size: var(--font-size-micro);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.search-clear:active {
+  background: var(--color-border-default);
+}
+
+.search-input::placeholder {
+  color: var(--color-text-muted);
 }
 
 .search-input:focus {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -1px;
+  outline: none;
+}
+
+/* 결과 목록 머리 — 건수 + 정렬. 정렬은 그것이 바꾸는 목록 바로 위에 둔다 */
+.search-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  min-height: 44px;
+  padding: var(--spacing-xs) var(--spacing-md) var(--spacing-xs) 14px;
+  border-bottom: 1px solid var(--color-border-default);
+  color: var(--color-text-muted);
 }
 
 .search-sort-toggle {
   flex: none;
   font-family: inherit;
   font-size: var(--font-size-micro);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-text-body);
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-pill);
-  padding: 10px 12px;
-  box-shadow: var(--shadow-card);
+  padding: var(--spacing-sm) var(--spacing-md);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -430,6 +585,11 @@
   overflow: hidden;
   max-height: 300px;
   overflow-y: auto;
+}
+
+/* 결과 0건은 모바일에서 지도 가운데 카드로 안내한다(PC는 breakpoint에서 되살림) */
+.search-results--empty {
+  display: none;
 }
 
 .search-status {
@@ -457,7 +617,8 @@
   border-bottom: none;
 }
 
-.search-result-item:hover {
+.search-result-item:hover,
+.search-result-item:active {
   background: var(--color-bg-sunken);
 }
 
@@ -515,6 +676,46 @@
   }
 }
 
+/* 마커 상세 시트 — Figma Bottom Sheet(18:26). 손잡이 + 스크롤 영역 + 하단 고정
+   동작 영역으로 나뉘고, 지도가 조금 보이도록 위 72px은 남긴다. */
+.sheet--marker {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 72px);
+  padding: 0;
+  border: none;
+  overflow: hidden;
+}
+
+.sheet--marker .sheet-close {
+  display: none; /* 모바일은 손잡이 + "닫기" 버튼. PC는 breakpoint에서 되살림 */
+}
+
+/* 손잡이 — 아래로 끌면 닫힌다. 보이는 막대는 4px이지만 잡는 영역은 28px 높이 */
+.sheet-grabber {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-md) 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet--marker {
+  transition: transform 0.2s ease-out; /* 끌다 놓았을 때 제자리로 */
+}
+
+.sheet--dragging {
+  transition: none;
+}
+
+.sheet-grabber span {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+
 .sheet-close {
   position: absolute;
   top: 12px;
@@ -534,38 +735,6 @@
   z-index: 1;
 }
 
-.sheet-badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 28px 8px 0;
-}
-
-.sheet-badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--color-status-warn-bg);
-  color: var(--color-status-warn-text);
-  font-size: var(--font-size-micro);
-  font-weight: 700;
-}
-
-.sheet-badge--ended {
-  background: var(--color-bg-sunken);
-  color: var(--color-marker-ended-text);
-}
-
-.sheet-badge--live {
-  background: #fbeaea;
-  color: #b32424;
-}
-
-.sheet-badge--inline {
-  margin-left: 8px;
-  vertical-align: middle;
-}
-
 .sheet-title {
   font-size: 18px;
   font-weight: 700;
@@ -577,8 +746,11 @@
    실제 로드된 이미지 크기로 방향을 가른다(EventPhoto). */
 .sheet-photo-wrap {
   position: relative;
-  width: calc(100% + 40px);
-  margin: -20px -20px 16px;
+  flex: none;
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-bg-sunken);
 }
 
 .sheet-photo {
@@ -588,7 +760,7 @@
 }
 
 .sheet-photo--landscape {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 350 / 188; /* Figma photo 칸 */
   object-fit: cover;
 }
 
@@ -603,59 +775,26 @@
   box-sizing: border-box;
 }
 
-/* 사진 위 목록 복귀 버튼 — 텍스트 링크가 사진 뒤에 가려지는 문제를 close
-   버튼과 같은 원형 오버레이로 해결. */
-.sheet-back--overlay {
-  position: absolute;
-  top: 16px;
-  left: 14px;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-body-sm);
-  font-weight: 700;
-  color: var(--color-text-primary);
-  padding: 0;
-}
-
-.sheet-info {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.sheet-info-row {
-  display: flex;
-  gap: 12px;
-  font-size: var(--font-size-body-sm);
-}
-
-.sheet-info-row dt {
-  flex: 0 0 40px;
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-
-.sheet-info-row dd {
-  flex: 1;
-  color: var(--color-text-primary);
-  line-height: 1.5;
-}
-
 .sheet-summary-line + .sheet-summary-line {
   margin-top: 4px;
 }
 
-/* 내용이 길어질 때(무대 시간표, 부스 요약 등) 시트 전체 높이가 카드마다 들쭉날쭉
-   늘어나지 않도록, 이 영역만 고정 높이로 자르고 안에서 스크롤한다(2026-09-16). */
-.sheet-summary-scroll {
-  max-height: 118px;
-  overflow-y: auto;
+/* 긴 내용은 다섯 줄까지만 보이고 "더 보기"로 펼친다(시트 안 중첩 스크롤 제거) */
+.detail-summary--clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+
+.detail-more {
+  margin-top: var(--spacing-xs);
+  padding: var(--spacing-xs) 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  cursor: pointer;
 }
 
 .sheet-summary-line--time {
@@ -664,9 +803,11 @@
 }
 
 .sheet-summary-time {
-  flex: 0 0 38px;
+  flex: none;
+  min-width: 44px; /* "16:00"이 두 줄로 꺾이지 않게 */
   font-weight: 700;
   color: var(--color-accent-pressed);
+  white-space: nowrap;
 }
 
 .sheet-summary-line--header {
@@ -680,89 +821,6 @@
 
 .sheet-summary-gap {
   height: 6px;
-}
-
-/* 사용자 제보 — "여기 벌써 끝났어요" / "위치가 바뀌었어요" */
-.sheet-report-row {
-  display: flex;
-  gap: 8px;
-  margin: 4px 0 14px;
-}
-
-.sheet-report-btn {
-  flex: 1;
-  font-family: inherit;
-  font-size: var(--font-size-caption);
-  font-weight: 600;
-  padding: 10px 8px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--color-bg-sunken);
-  color: var(--color-text-body);
-  cursor: pointer;
-}
-
-.sheet-report-btn:not(:disabled):hover {
-  background: var(--color-border-default);
-}
-
-.sheet-report-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-/* 제보 확인 단계 — 오조작 방지(현장 배포용). "여기 벌써 끝났어요" 등을 눌러도
-   바로 제보되지 않고, 한 번 더 확인해야 실제로 전송된다. */
-.sheet-confirm {
-  background: var(--color-bg-sunken);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  margin: 4px 0 14px;
-}
-
-.sheet-confirm-text {
-  font-size: var(--font-size-body-sm);
-  font-weight: 700;
-  color: var(--color-text-primary);
-  margin: 0 0 4px;
-}
-
-.sheet-confirm-hint {
-  font-size: var(--font-size-micro);
-  color: var(--color-text-muted);
-  line-height: 1.5;
-  margin: 0 0 12px;
-}
-
-.sheet-confirm-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.sheet-confirm-actions .sheet-directions-btn {
-  flex: 1;
-  margin: 0;
-}
-
-/* source_url — 원문 URL 노출 없이 "{제목} 소개 보기" 라벨 링크로(2026-09-16).
-   길찾기(강조 버튼)보다 낮은 위계라 Subtle 톤(bg-sunken)으로 구분. */
-.sheet-source-btn {
-  display: block;
-  text-align: center;
-  font-family: inherit;
-  font-size: var(--font-size-caption);
-  font-weight: 600;
-  color: var(--color-text-body);
-  background: var(--color-bg-sunken);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
-  margin: 0 0 8px;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.sheet-source-btn:hover {
-  background: var(--color-border-default);
 }
 
 .sheet-directions-btn {
@@ -789,62 +847,335 @@
   cursor: not-allowed;
 }
 
-/* 겹친 마커를 눌렀을 때 시트에 뜨는 행사 목록 */
-.sheet-group-header {
-  font-size: var(--font-size-caption);
-  font-weight: 600;
-  color: var(--color-text-muted);
-  margin: 0 28px 12px 0;
-}
-
-.sheet-group-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.sheet-group-item {
+/* ---- 마커 상세 시트 안쪽(Figma 20:75·230:669·20:125·229:4275·229:4362·229:4604) ---- */
+.detail-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  text-align: left;
-  font-family: inherit;
-  background: none;
+  gap: var(--spacing-md);
+  /* 위 여백은 손잡이(.sheet-grabber)의 아래 여백이 대신한다 */
+  padding: 0 var(--spacing-xl) var(--spacing-xl);
+  overflow-y: auto;
+  overscroll-behavior: contain; /* 시트 안을 끝까지 내려도 뒤 화면이 따라 움직이지 않게 */
+}
+
+.detail-scroll--list {
+  gap: var(--spacing-sm);
+}
+
+.detail-title {
+  color: var(--color-text-primary);
+  word-break: break-word;
+}
+
+/* Badge(11:8) — Warn·LocationChanged는 같은 색, Ended는 회색. 글자는 .t-badge */
+.detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  border-radius: var(--radius-pill);
+  background: var(--color-status-warn-bg);
+  color: var(--color-status-warn-text);
+  white-space: nowrap;
+}
+
+.badge--ended {
+  background: var(--color-bg-sunken);
+  color: var(--color-marker-ended-text);
+}
+
+/* LIVE 배지 색(#fae5e5/#bf2929)은 Figma 134:47 값 — 토큰에 아직 없음 */
+.badge--live {
+  padding: var(--spacing-xs) 10px;
+  background: #fae5e5;
+  color: #bf2929;
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.detail-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+}
+
+.detail-info-row dt {
+  flex: 0 0 52px;
+  color: var(--color-text-muted);
+}
+
+.detail-info-row dd {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-body);
+  word-break: break-word;
+}
+
+/* 겹침 목록에서 상세로 들어왔을 때의 복귀 버튼 */
+.detail-back {
+  align-self: flex-start;
+  padding: 0;
   border: none;
-  border-bottom: 1px solid var(--color-border-default);
-  padding: 12px 2px;
+  background: none;
+  font: 500 var(--font-size-caption) / 1.38 var(--font-family-base);
+  color: var(--color-accent);
   cursor: pointer;
 }
 
-.sheet-group-list li:last-child .sheet-group-item {
-  border-bottom: none;
-}
-
-.sheet-group-item:hover {
-  background: var(--color-bg-sunken);
-}
-
-.sheet-group-item-title {
-  font-size: var(--font-size-body-sm);
-  font-weight: 600;
+.detail-back--overlay {
+  position: absolute;
+  top: var(--spacing-sm);
+  left: var(--spacing-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.85);
+  font: 700 var(--font-size-body-sm) / 1 var(--font-family-base);
   color: var(--color-text-primary);
 }
 
-.sheet-group-item-meta {
-  font-size: var(--font-size-micro);
+/* 하단 동작 영역 — Figma bottom-actions(230:669): 위 구분선, 칩 줄 + 버튼 줄 */
+.detail-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-xl) var(--spacing-xl);
+  border-top: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+}
+
+/* 종료 제보 확인(229:4275)은 구분선 없이 내용에 이어진다 */
+.detail-actions--confirm {
+  padding-top: 0;
+  border-top: none;
+}
+
+.detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+/* Action Chip(204:27) — mint 배경 + green 글자, 높이 36 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  min-width: 140px;
+  height: 36px;
+  padding: 0 var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-mint);
+  font: 500 var(--font-size-body-sm) / 1.2 var(--font-family-base);
+  color: var(--color-accent);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip-icon {
+  font-size: 16px;
+}
+
+/* 폭이 좁은 기기(360px 등)에서는 칩 두 개가 한 줄에 들어가도록 안쪽 여백만 줄인다 */
+@media (max-width: 374px) {
+  .chip {
+    gap: var(--spacing-xs);
+    min-width: 0;
+    padding: 0 10px;
+  }
+}
+
+.chip:not(:disabled):active {
+  background: #dcefe3; /* mint를 한 단계 눌린 색으로 — 토큰에 없음 */
+}
+
+/* 접수된 제보(229:4506의 "종료 제보 접수됨") */
+.chip:disabled {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.detail-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md) 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-sunken);
+}
+
+.detail-confirm-title {
+  font: 400 var(--font-size-body-sm) / 1.62 var(--font-family-base);
+  color: var(--color-text-primary);
+}
+
+.detail-confirm-desc {
   color: var(--color-text-muted);
 }
 
-.sheet-back {
-  background: none;
+.detail-confirm-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.detail-confirm-actions .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-buttons {
+  display: flex;
+  gap: var(--spacing-md);
+}
+
+.detail-buttons .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-buttons:empty {
+  display: none;
+}
+
+.detail-note {
+  color: var(--color-text-muted);
+}
+
+/* 겹침 목록(20:125) */
+.detail-list-title {
+  color: var(--color-text-primary);
+}
+
+.detail-list {
+  list-style: none;
+}
+
+.detail-list li + li {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.detail-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  width: 100%;
+  padding: var(--spacing-md) 0;
   border: none;
-  font-family: inherit;
-  font-size: var(--font-size-caption);
-  font-weight: 600;
-  color: var(--color-accent);
+  background: none;
+  text-align: left;
   cursor: pointer;
-  padding: 0 0 12px;
+}
+
+.detail-list-item:active {
+  background: var(--color-bg-sunken);
+}
+
+.detail-list-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.detail-list-name {
+  color: var(--color-text-primary);
+}
+
+.detail-list-name .badge {
+  margin-left: var(--spacing-sm);
+  vertical-align: middle;
+}
+
+.detail-list-meta {
+  color: var(--color-text-muted);
+}
+
+.detail-list-chevron {
+  flex: none;
+  font: 500 20px / 1.38 var(--font-family-base);
+  color: var(--color-text-muted);
+}
+
+/* 위치 변경 제보 — 입력(229:4426) / 접수 완료(229:4668) */
+.moved-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-lg);
+  margin-top: var(--spacing-lg);
+  padding-bottom: var(--spacing-xs);
+  color: var(--color-text-primary);
+}
+
+.moved-form .report-done-check {
+  align-self: flex-start;
+}
+
+.moved-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.moved-label {
+  color: var(--color-text-primary);
+}
+
+.moved-input {
+  display: block;
+  width: 100%;
+  height: 52px;
+  font-size: var(--font-size-input); /* 아이폰 자동 확대 방지 */
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-sunken);
+  color: var(--color-text-body);
+}
+
+.moved-input--note {
+  height: 82px;
+  resize: none;
+}
+
+.moved-input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.moved-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.moved-actions .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.moved-actions .moved-cancel {
+  flex: none;
+  width: 96px;
 }
 
 /* 의견 보내기 시트 */
@@ -870,32 +1201,25 @@
 
 /* "특별 기간" 배너 — admin이 설정했을 때만 보인다(평소엔 숨김, 2026-10-02).
    모바일은 탭바가 FAB를 대신하므로 맨 위, 데스크톱은 FAB 바로 아래에 놓는다. */
+/* Figma Event Date Chip(19:15) — 글자는 .t-caption. 모바일은 .map-top 맨 위. */
 .event-date-chip {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 6;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius-pill);
   background: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
-  font-size: var(--font-size-caption);
-  font-weight: 700;
   color: var(--color-text-body);
+  white-space: nowrap;
 }
 
 .event-date-chip-dot {
-  width: 8px;
-  height: 8px;
+  flex: none;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--color-accent);
-}
-
-.map-toolbar--with-chip {
-  top: 54px !important;
 }
 
 .feedback-textarea:focus {
@@ -1241,7 +1565,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-2xl) var(--spacing-2xl) var(--spacing-xl);
+  padding: calc(var(--spacing-2xl) + env(safe-area-inset-top)) var(--spacing-2xl) var(--spacing-xl);
   border-bottom: 1px solid var(--color-border-default);
 }
 
@@ -1287,68 +1611,134 @@
 
 .agenda-panel-scroll {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.agenda-empty {
-  padding: 40px 24px;
-  text-align: center;
-  color: var(--color-text-muted);
+/* 일정 상태 — Figma "04 일정 상태". 없음(226:12824)·실패(226:12857)는 내용 영역
+   한가운데에 아이콘·제목·설명·버튼. 글자는 .t-heading / .t-caption / .t-button. */
+.agenda-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.agenda-loading {
-  padding: 60px 24px;
+.agenda-state-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-body-sm);
+  gap: var(--spacing-md);
+  width: 100%;
+  max-width: 320px;
+  padding: var(--spacing-2xl);
+  text-align: center;
 }
 
-.agenda-empty-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 10px;
-  border-radius: var(--radius-pill);
-  background: var(--color-bg-sunken);
-  font-size: 16px;
-  font-weight: 700;
+.agenda-state-icon {
+  display: flex;
   color: var(--color-text-muted);
 }
 
-.agenda-empty-title {
-  font-size: var(--font-size-body);
-  font-weight: 700;
+.agenda-state-title {
   color: var(--color-text-primary);
-  margin-bottom: 4px;
 }
 
-.agenda-empty-hint {
-  font-size: var(--font-size-caption);
-  line-height: 1.5;
+.agenda-state-desc {
+  color: var(--color-text-muted);
 }
 
-.agenda-empty-action {
-  margin-top: 14px;
-  font-family: inherit;
-  font-size: var(--font-size-caption);
-  font-weight: 700;
-  padding: 10px 20px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
-  cursor: pointer;
+/* 로딩(226:12762) — 안내 한 줄 + 실제 목록과 같은 자리의 뼈대. 뼈대 색 #e8ebed는
+   Figma 값이며 토큰에 아직 없음. */
+.agenda-loading-status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg) var(--spacing-2xl);
+  color: var(--color-text-muted);
 }
 
+.agenda-loading-spinner {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+  animation: spin 0.8s linear infinite;
+}
+
+.agenda-loading-spinner svg {
+  position: absolute;
+  top: -1.5px;
+  left: -1.5px;
+}
+
+.agenda-skel {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  border-radius: 4px;
+  background: #e8ebed;
+}
+
+.agenda-skel-date {
+  display: flex;
+}
+
+.agenda-skel-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  padding: 14px var(--spacing-2xl) 13px; /* Figma 줄 높이 62 = 여백 14+14 안에 구분선 1 포함 */
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.agenda-skel-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* 움직임 줄이기 설정에서도 "진행 중" 표시는 멈추면 고장처럼 보이므로 천천히 돌린다 */
+@media (prefers-reduced-motion: reduce) {
+  .agenda-loading-spinner,
+  .map-card-spinner,
+  .map-ctl-spinner,
+  .btn-spinner {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* 날짜 머리는 스크롤해도 위에 붙어 있어, 지금 보는 일정이 며칠 것인지 놓치지 않는다 */
 .agenda-date-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: var(--spacing-lg) var(--spacing-2xl) var(--spacing-sm);
+  background: var(--color-bg-surface);
   font-size: var(--font-size-body);
   font-weight: 700;
   line-height: 1.2;
+  color: var(--color-text-muted);
+}
+
+.agenda-date-header--today {
+  color: var(--color-accent);
+}
+
+.agenda-row:active {
+  background: var(--color-bg-sunken);
+}
+
+.agenda-row-chevron {
+  flex: none;
+  align-self: center;
+  font: 500 20px / 1 var(--font-family-base);
   color: var(--color-text-muted);
 }
 
@@ -1457,6 +1847,14 @@
   border-radius: var(--radius-pill);
 }
 
+.tab-bar-icon-wrap {
+  transition: transform 0.12s ease-out;
+}
+
+.tab-bar-btn:active .tab-bar-icon-wrap {
+  transform: scale(0.9);
+}
+
 .tab-bar-btn--active .tab-bar-icon-wrap {
   background: var(--color-accent);
   color: var(--color-text-on-accent);
@@ -1481,6 +1879,8 @@
   inset: 0;
   z-index: 16;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: env(safe-area-inset-top);
   background: var(--color-bg-surface);
 }
 
@@ -1514,6 +1914,7 @@
   display: block;
   width: 100%;
   height: 240px;
+  font-size: var(--font-size-input); /* .t-body(15px) 대신 — 아이폰 자동 확대 방지 */
   padding: var(--spacing-md) var(--spacing-lg);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
@@ -1620,8 +2021,6 @@
   border-radius: var(--radius-pill);
   background: var(--color-bg-mint);
   color: var(--color-accent);
-  font-size: 28px;
-  line-height: 1;
 }
 
 .report-done-desc {
@@ -1671,7 +2070,21 @@
   border: none;
   border-radius: var(--radius-md);
   white-space: nowrap;
+  text-decoration: none; /* <a>로 쓸 때(길찾기 등) */
   cursor: pointer;
+}
+
+/* 긴 제목이 들어가는 소개 링크 버튼은 말줄임 */
+.detail-source {
+  display: block;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+/* 글자 길이만큼만 차지하는 버튼(일정 상태 화면의 가운데 버튼) */
+.btn--hug {
+  width: auto;
 }
 
 .btn--primary {
@@ -1683,10 +2096,21 @@
   background: var(--color-accent-pressed);
 }
 
+/* Subtle = 회색 채움(취소·보조 링크 등) */
+.btn--subtle {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-body);
+}
+
 .btn--secondary {
   border: 1px solid var(--color-border-default);
   background: transparent;
   color: var(--color-text-body);
+}
+
+.btn--secondary:not(:disabled):active,
+.btn--subtle:not(:disabled):active {
+  background: var(--color-border-default);
 }
 
 /* 비활성 색 2개는 Figma "제보 입력 오류"(226:12890)의 값 — 토큰에 아직 없음 */
@@ -1733,18 +2157,58 @@
     min-height: 100dvh;
   }
 
-  .map-status-badge {
-    top: 88px;
-    left: 24px;
-    transform: none;
+  /* PC는 칩·검색 카드·배지가 각자 절대 위치 — 모바일용 묶음(.map-top)은 상자를 없앤다 */
+  .map-top {
+    display: contents;
   }
 
-  /* 데스크톱은 중앙 상단에 검색·필터 카드가 있어서 토스트는 그 아래로 */
-  .map-toast {
+  .map-status-badge {
+    position: absolute;
+    top: 88px;
+    left: 24px;
+    z-index: 4;
+    margin-top: 0;
+  }
+
+  /* 데스크톱은 중앙 상단에 검색·필터 카드가 있어서 토스트는 그 아래 가운데로 */
+  .map-toast,
+  .map-toast--with-chip {
     top: 168px;
+    left: 50%;
+    width: min(360px, calc(100% - 24px));
+    max-width: none;
+    transform: translateX(-50%);
+    animation: toast-slide-down 0.2s ease-out;
+  }
+
+  .map-toast-message {
+    flex: 1;
+  }
+
+  .map-top--toast .map-status-badge {
+    visibility: visible;
+  }
+
+  .map-top--under-sheet {
+    visibility: visible;
+  }
+
+  /* 검색 결과 0건: PC는 기존대로 드롭다운 안에서 알리고, 가운데 카드는 쓰지 않는다 */
+  .search-results--empty {
+    display: block;
+  }
+
+  .map-card--search {
+    display: none;
+  }
+
+  .map-card {
+    top: 50%;
   }
 
   .map-toolbar {
+    position: absolute;
+    z-index: 5;
     top: 24px;
     left: 50%;
     right: auto;
@@ -1756,13 +2220,42 @@
     padding: var(--spacing-lg);
   }
 
+  .map-toolbar--with-chip {
+    top: 54px;
+  }
+
+  /* PC 검색창은 10월 범위 밖 — 입력창 자체가 필 모양인 기존 형태 유지 */
+  .search-field {
+    display: contents;
+  }
+
+  .search-field-icon,
+  .search-clear {
+    display: none;
+  }
+
+  .search-input::-webkit-search-cancel-button {
+    display: revert;
+  }
+
   .search-input {
-    box-shadow: none;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-surface);
+    font-size: var(--font-size-body-sm);
+    line-height: normal;
+  }
+
+  .search-input:focus {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -1px;
   }
 
   .map-controls {
     right: 32px;
     bottom: 32px;
+    gap: var(--spacing-sm);
   }
 
   /* 상세 시트를 엣지 없는 우측 플로팅 카드로 — 배경 딤 없이, 카드만 pointer-events.
@@ -1783,6 +2276,39 @@
     margin: 160px 32px 32px 0;
   }
 
+  /* PC 마커 상세 카드: 손잡이·"닫기" 버튼 대신 우상단 ✕ */
+  .sheet--marker {
+    max-height: calc(100% - 192px);
+    border: 1px solid var(--color-border-default);
+  }
+
+  .sheet--marker .sheet-close {
+    display: flex;
+  }
+
+  .sheet-grabber,
+  .detail-close {
+    display: none;
+  }
+
+  .detail-scroll {
+    padding-top: var(--spacing-xl);
+  }
+
+  .agenda-row-chevron {
+    display: none;
+  }
+
+  .agenda-date-header {
+    position: static;
+  }
+
+  .detail-title,
+  .detail-badges,
+  .detail-list-title {
+    margin-right: 28px; /* ✕ 자리 */
+  }
+
   .feedback-fab {
     top: 24px;
     left: 32px;
@@ -1790,6 +2316,8 @@
 
   /* FAB 바로 아래 — 데스크톱 검색창은 중앙 상단이라 겹치지 않는다. */
   .event-date-chip {
+    position: absolute;
+    z-index: 6;
     top: 76px;
     left: 32px;
   }

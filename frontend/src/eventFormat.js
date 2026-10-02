@@ -76,3 +76,42 @@ export function sourceLinkLabel(event) {
   const title = (event.title || '').replace(/^\[.*?\]\s*/, '')
   return `${title} 소개 보기`
 }
+
+// ---- 화면 표기(Figma Screens 기준, 2026-10-02) ----
+// 상세 시트·겹침 목록은 "9월 18일 (금) · 16:30–21:30" 형태로 쓴다.
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+export function formatKoreanDate(dateStr) {
+  if (!dateStr) return ''
+  const d = new Date(`${dateStr}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return dateStr
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`
+}
+
+// 날짜(여러 날이면 범위) + 시간을 한 줄로.
+export function formatWhen(event) {
+  let date = formatKoreanDate(event.date_start)
+  if (event.is_multiday && event.date_end && event.date_end !== event.date_start) {
+    date = `${date} ~ ${formatKoreanDate(event.date_end)}`
+  }
+  let time = ''
+  if (event.time_start) {
+    time = event.time_end && event.time_end !== event.time_start ? `${event.time_start}–${event.time_end}` : event.time_start
+  }
+  return [date, time].filter(Boolean).join(' · ')
+}
+
+// 받침 유무에 따라 조사를 고른다 — josa('광장', '으로', '로') → '광장으로'.
+// 한글로 끝나지 않으면(숫자·영문) 판단할 수 없어 '(으)로'처럼 둘 다 적는다.
+export function josa(word, withBatchim, withoutBatchim) {
+  const last = (word || '').trim().slice(-1)
+  const code = last.charCodeAt(0)
+  if (!last || code < 0xac00 || code > 0xd7a3) {
+    const extra = withBatchim.slice(0, withBatchim.length - withoutBatchim.length)
+    return `${word}(${extra})${withoutBatchim}`
+  }
+  const jong = (code - 0xac00) % 28
+  // '으로/로'만 예외: ㄹ 받침은 받침 없는 쪽을 따른다(서울로).
+  const useWith = jong !== 0 && !(withoutBatchim === '로' && jong === 8)
+  return `${word}${useWith ? withBatchim : withoutBatchim}`
+}

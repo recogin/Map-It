@@ -9,3 +9,40 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
 }
+
+/* ---- 터치 기기 기본기(2026-10-02) ---- */
+html {
+  -webkit-text-size-adjust: 100%; /* 가로 회전 때 글자가 멋대로 커지지 않게 */
+}
+
+body {
+  overscroll-behavior: none; /* 화면 끝에서 페이지 전체가 튕기거나 새로고침되지 않게 */
+  -webkit-tap-highlight-color: transparent; /* 눌림 표시는 각 요소의 :active로 직접 준다 */
+}
+
+button,
+a {
+  touch-action: manipulation; /* 두 번 탭 확대로 인한 반응 지연 제거 */
+}
+
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 키보드로 이동할 때만 보이는 초점 표시 */
+:focus-visible {
+  outline: 2px solid var(--color-accent, #0e8a4c);
+  outline-offset: 2px;
+}
+
+/* 움직임 줄이기 설정을 켠 사용자에게는 등장·전환 애니메이션을 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

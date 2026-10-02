@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { sendFeedback } from '../api'
+import { CheckIcon } from '../icons'
 
 // 의견/제보 입력 — 2026-10-01 Figma 반영: 빈 값 제출 시 인라인 검증, 전송 전
 // 확인 단계, 전송 중/실패(재시도)/성공(요약 카드) 상태를 모두 보여준다.
@@ -159,8 +160,8 @@ function ReportPage({ step, message, trimmed, showValidation, onChange, onSubmit
         <div className="report-done">
           <h2 className="t-title">의견 보내기</h2>
           <div className="report-done-intro">
-            <span className="report-done-check" aria-hidden="true">
-              ✓
+            <span className="report-done-check">
+              <CheckIcon />
             </span>
             <p className="t-title">제보 완료. 고마워요!</p>
             <p className="t-body report-done-desc">

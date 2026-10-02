@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { searchMarkers } from '../api'
-import { formatDateRange, formatLocation } from '../eventFormat'
+import { formatLocation, formatWhen } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
+import { SearchIcon } from '../icons'
 
 // S4 — 지도 위에 떠 있는 검색창. 입력값이 바뀌면 300ms 디바운스 후
 // GET /markers/search?q=... 를 호출해서 결과를 드롭다운으로 보여준다.
 //
 // me: 내 위치({lat,lng} | null) — 있으면 결과에 거리 표시 + "가까운 순" 토글 가능(§2-4).
+// onNoResults: 검색 결과가 0건이면 검색어를, 아니면 null을 알린다 — 모바일은 드롭다운
+//   대신 지도 가운데 안내 카드(Figma "지도 검색 결과 없음" 226:12626)를 MapView가 그린다.
 const DEBOUNCE_MS = 300
 
-export default function SearchPanel({ onSelect, me }) {
+export default function SearchPanel({ onSelect, me, onNoResults }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [status, setStatus] = useState('idle') // idle | searching | done | error
@@ -36,6 +39,12 @@ export default function SearchPanel({ onSelect, me }) {
     return () => clearTimeout(timer)
   }, [query])
 
+  const noResults = status === 'done' && results.length === 0
+  useEffect(() => {
+    onNoResults?.(noResults ? query.trim() : null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noResults, query])
+
   const sortedResults = useMemo(() => {
     const withDist = results.map((e) => ({ event: e, dist: distanceTo(me, e) }))
     if (nearestFirst && me) {
@@ -58,31 +67,51 @@ export default function SearchPanel({ onSelect, me }) {
   return (
     <div className="search-panel">
       <div className="search-input-row">
-        <input
-          className="search-input"
-          type="search"
-          placeholder="행사 · 건물 검색"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        {me && (
-          <button
-            type="button"
-            className={`search-sort-toggle${nearestFirst ? ' is-active' : ''}`}
-            onClick={() => setNearestFirst((v) => !v)}
-            aria-pressed={nearestFirst}
-          >
-            가까운 순
-          </button>
-        )}
+        {/* Figma Search Bar(13:10): 필(pill) 안에 돋보기 + 입력. PC는 CSS에서 기존 모양 유지. */}
+        <label className="search-field">
+          <span className="search-field-icon">
+            <SearchIcon />
+          </span>
+          <input
+            className="search-input"
+            type="search"
+            placeholder="행사 · 건물 검색"
+            aria-label="행사 · 건물 검색"
+            enterKeyHint="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {/* 한 번에 지우기 — 모바일 브라우저는 검색창 기본 지우기 버튼이 없는 경우가 많다 */}
+          {query && (
+            <button type="button" className="search-clear" onClick={() => setQuery('')} aria-label="검색어 지우기">
+              ✕
+            </button>
+          )}
+        </label>
       </div>
 
       {query.trim() && (
-        <div className="search-results">
+        <div className={`search-results${noResults ? ' search-results--empty' : ''}`}>
           {status === 'searching' && <p className="search-status">검색 중...</p>}
           {status === 'error' && <p className="search-status">검색에 실패했습니다.</p>}
           {status === 'done' && sortedResults.length === 0 && (
             <p className="search-status">검색 결과가 없습니다.</p>
+          )}
+          {/* 정렬은 결과가 있을 때 결과 바로 위에 둔다 — 영향을 받는 목록 가까이에 */}
+          {status === 'done' && sortedResults.length > 0 && (
+            <div className="search-results-head">
+              <span className="t-caption">결과 {sortedResults.length}건</span>
+              {me && sortedResults.length > 1 && (
+                <button
+                  type="button"
+                  className={`search-sort-toggle${nearestFirst ? ' is-active' : ''}`}
+                  onClick={() => setNearestFirst((v) => !v)}
+                  aria-pressed={nearestFirst}
+                >
+                  가까운 순
+                </button>
+              )}
+            </div>
           )}
           {sortedResults.map(({ event, dist }) => (
             <button
@@ -93,7 +122,7 @@ export default function SearchPanel({ onSelect, me }) {
             >
               <span className="search-result-title">{event.title}</span>
               <span className="search-result-meta">
-                {formatLocation(event) || '위치 미상'} · {formatDateRange(event)}
+                {formatLocation(event) || '위치 미상'} · {formatWhen(event)}
                 {dist != null ? ` · ${formatDistance(dist)}` : ''}
               </span>
             </button>

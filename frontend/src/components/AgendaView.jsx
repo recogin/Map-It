@@ -1,4 +1,5 @@
 import { formatLocation, isLiveNow } from '../eventFormat'
+import { CalendarDaysIcon, CircleAlertIcon, SpinnerArcIcon } from '../icons'
 
 // S? — "전체 일정 한눈에 보기" 아젠다/타임테이블 뷰. 지도 탭 옆에서 전체 마커를
 // 시간순으로 보여준다(2026-09-16, 백엔드 제안 기능). GET /markers가 이미
@@ -26,6 +27,15 @@ function formatDateHeader(dateStr) {
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`
 }
 
+// 오늘·내일은 날짜를 계산하지 않아도 바로 알 수 있게 말로 붙인다.
+function relativeDay(dateStr, now) {
+  const d = new Date(`${dateStr}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return null
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const diff = Math.round((d - today) / 86400000)
+  return diff === 0 ? '오늘' : diff === 1 ? '내일' : null
+}
+
 function AgendaRow({ event, now, onSelect }) {
   const live = isLiveNow(event, now)
   const location = formatLocation(event)
@@ -40,34 +50,78 @@ function AgendaRow({ event, now, onSelect }) {
         </span>
         {location && <span className="agenda-row-meta">{location}</span>}
       </span>
+      {/* 누르면 지도에서 상세가 열린다는 표시 — 겹침 목록과 같은 화살표 */}
+      <span className="agenda-row-chevron" aria-hidden="true">
+        ›
+      </span>
     </button>
   )
 }
 
-// 일정 로딩/실패 상태 — 지도 핀과 같은 GET /markers 호출을 공유하므로
-// MapView의 markersLoading/실패 여부를 그대로 받는다(2026-10-01, Figma
-// "04 일정 상태" 반영 — 전엔 빈 상태 하나로만 뭉쳐 있었음).
-export default function AgendaView({ events, now, onSelect, loading, error, onRetry }) {
+// 로딩 뼈대 — Figma "일정 로딩"(226:12772)의 순서·너비 그대로.
+// d=날짜 줄(위아래 여백), r=일정 줄(제목 너비, 장소 너비).
+const SKELETON = [
+  { d: 12 },
+  { r: [195, 230] },
+  { r: [120, 185] },
+  { d: 16 },
+  { r: [120, 185] },
+  { r: [195, 230] },
+  { r: [120, 185] },
+  { r: [195, 230] },
+]
+
+// 일정 로딩/없음/실패 상태 — 지도 핀과 같은 GET /markers 호출을 공유하므로
+// MapView의 markersLoading/실패 여부를 그대로 받는다. 화면은 Figma Screens
+// "04 일정 상태"(로딩 226:12762, 없음 226:12824, 실패 226:12857) 기준(2026-10-02).
+export default function AgendaView({ events, now, onSelect, loading, error, onRetry, onGoMap }) {
   if (loading) {
     return (
-      <div className="agenda-loading">
-        <div className="spinner" />
-        <p>일정을 불러오고 있어요</p>
+      <div className="agenda-loading" role="status">
+        <div className="agenda-loading-status">
+          <span className="agenda-loading-spinner">
+            <SpinnerArcIcon />
+          </span>
+          <span className="t-caption">일정을 불러오고 있어요</span>
+        </div>
+        <div aria-hidden="true">
+          {SKELETON.map((item, i) =>
+            item.d ? (
+              <div key={i} className="agenda-skel-date" style={{ padding: `${item.d}px var(--spacing-2xl)` }}>
+                <span className="agenda-skel" style={{ width: 108, height: 15 }} />
+              </div>
+            ) : (
+              <div key={i} className="agenda-skel-row">
+                <span className="agenda-skel" style={{ width: 44, height: 13 }} />
+                <span className="agenda-skel-body">
+                  <span className="agenda-skel" style={{ width: item.r[0], height: 14 }} />
+                  <span className="agenda-skel" style={{ width: item.r[1], height: 12 }} />
+                </span>
+              </div>
+            ),
+          )}
+        </div>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="agenda-empty">
-        <span className="agenda-empty-icon" aria-hidden="true">
-          !
-        </span>
-        <p className="agenda-empty-title">일정을 불러오지 못했어요</p>
-        <p className="agenda-empty-hint">인터넷 연결을 확인해 주세요. 다시 시도하면 일정을 새로 불러와요.</p>
-        <button type="button" className="agenda-empty-action" onClick={onRetry}>
-          다시 시도
-        </button>
+      <div className="agenda-state">
+        <div className="agenda-state-box" role="alert">
+          <span className="agenda-state-icon">
+            <CircleAlertIcon />
+          </span>
+          <p className="t-heading agenda-state-title">일정을 불러오지 못했어요</p>
+          <p className="t-caption agenda-state-desc">
+            인터넷 연결을 확인해 주세요.
+            <br />
+            다시 시도하면 일정을 새로 불러와요.
+          </p>
+          <button type="button" className="btn btn--primary btn--hug t-button" onClick={onRetry}>
+            다시 시도
+          </button>
+        </div>
       </div>
     )
   }
@@ -76,12 +130,21 @@ export default function AgendaView({ events, now, onSelect, loading, error, onRe
 
   if (groups.length === 0) {
     return (
-      <div className="agenda-empty">
-        <span className="agenda-empty-icon" aria-hidden="true">
-          📅
-        </span>
-        <p className="agenda-empty-title">등록된 일정이 없어요</p>
-        <p className="agenda-empty-hint">지도에서 행사와 장소를 확인해 보세요.</p>
+      <div className="agenda-state">
+        <div className="agenda-state-box">
+          <span className="agenda-state-icon">
+            <CalendarDaysIcon />
+          </span>
+          <p className="t-heading agenda-state-title">등록된 일정이 없어요</p>
+          <p className="t-caption agenda-state-desc">
+            등록된 일정이 아직 없어요.
+            <br />
+            지도에서 행사와 장소를 확인해 보세요.
+          </p>
+          <button type="button" className="btn btn--primary btn--hug t-button" onClick={onGoMap}>
+            지도에서 보기
+          </button>
+        </div>
       </div>
     )
   }
@@ -90,7 +153,10 @@ export default function AgendaView({ events, now, onSelect, loading, error, onRe
     <div className="agenda-list">
       {groups.map(([date, dayEvents]) => (
         <div key={date} className="agenda-date-group">
-          <div className="agenda-date-header">{formatDateHeader(date)}</div>
+          <div className={`agenda-date-header${relativeDay(date, now) === '오늘' ? ' agenda-date-header--today' : ''}`}>
+            {relativeDay(date, now) ? `${relativeDay(date, now)} · ` : ''}
+            {formatDateHeader(date)}
+          </div>
           {dayEvents.map((e) => (
             <AgendaRow key={e.id ?? `${date}-${e.title}`} event={e} now={now} onSelect={onSelect} />
           ))}
