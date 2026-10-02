@@ -11,6 +11,7 @@ from email.message import EmailMessage
 import pytest
 
 import core.telemetry
+import scripts.ingest_dooray
 from scripts.ingest_dooray import (
     clean_body,
     clean_subject,
@@ -27,6 +28,35 @@ def _isolated_pipeline_log(monkeypatch, tmp_path):
     # (tests/test_telemetry.py처럼 명시적 path= 전달 대신, ingest_mail_candidates()가
     # record_extraction()을 내부에서 호출해 path를 노출하지 않으므로 모듈 상수를 바꾼다).
     monkeypatch.setattr(core.telemetry, "PIPELINE_LOG", tmp_path / "pipeline.jsonl")
+    # .env의 MAPIT_WORKER_URL로 실제 D1을 조회하지 않게 막음.
+    monkeypatch.setattr(scripts.ingest_dooray, "_load_existing_markers", lambda: [])
+
+
+_WORKSHOP_BODY = "□ 기간 : 2026.10.07 16:00:00\n□ 장소 : E11 1층 로비\n"
+
+
+def test_followup_mail_for_same_event_is_skipped_as_duplicate():
+    """같은 날 같은 행사 후속 메일(Q&A 사전 접수 안내)은 새 마커 안 만듦 (2026-10-02)."""
+    existing = [{"title": "[바이오및뇌공학과 동문초청워크숍 안내]: 10월 7일(수)", "date_start": "2026-10-07"}]
+    candidates = [{"subject": "10/7 동문초청워크숍 Q&A 질문 사전 접수 안내", "body": _WORKSHOP_BODY}]
+    summary = ingest_mail_candidates(candidates, existing)
+    assert summary["saved"] == 0
+    assert summary["duplicates"] == [(candidates[0]["subject"], existing[0]["title"])]
+
+
+def test_different_event_same_day_is_not_duplicate():
+    existing = [{"title": "PIM반도체설계연구센터 특별기획 세미나", "date_start": "2026-10-07"}]
+    candidates = [{"subject": "동문초청워크숍 안내", "body": _WORKSHOP_BODY}]
+    assert ingest_mail_candidates(candidates, existing)["saved"] == 1
+
+
+def test_duplicate_within_same_run_is_skipped():
+    candidates = [
+        {"subject": "동문초청워크숍 안내", "body": _WORKSHOP_BODY},
+        {"subject": "동문초청워크숍 Q&A 질문 접수 안내", "body": _WORKSHOP_BODY},
+    ]
+    summary = ingest_mail_candidates(candidates)
+    assert summary["saved"] == 1 and len(summary["duplicates"]) == 1
 
 
 def test_clean_subject_strips_repeated_prefixes():
@@ -102,7 +132,7 @@ def test_ingest_mail_candidates_saves_extractable_mail():
         }
     ]
     summary = ingest_mail_candidates(candidates)
-    assert summary == {"total": 1, "saved": 1, "failed": []}
+    assert summary == {"total": 1, "saved": 1, "failed": [], "duplicates": []}
 
 
 def test_ingest_mail_candidates_reports_failure_when_no_date_found():
@@ -116,7 +146,7 @@ def test_ingest_mail_candidates_skips_admin_notice_with_contact_building():
     """날짜가 있어도 문의처에만 건물이 있는 행정 공지는 마커로 안 만듦 (2026-09-02 복학 안내 오탐)."""
     candidates = [{"subject": "복학 안내", "body": "복학 기간: 2026.09.10\n문의: 학사팀(E3)"}]
     summary = ingest_mail_candidates(candidates)
-    assert summary == {"total": 1, "saved": 0, "failed": ["복학 안내"]}
+    assert summary == {"total": 1, "saved": 0, "failed": ["복학 안내"], "duplicates": []}
 
 class _FakeImap:
     """search/fetch/store가 전부 같은(진짜) UID를 쓰는지 검증하는 가짜 IMAP.
@@ -172,7 +202,7 @@ def test_process_mailbox_labels_the_same_uid_it_fetched():
 
     summary = process_mailbox(imap)
 
-    assert summary == {"total": 2, "saved": 1, "failed": ["안내"]}
+    assert summary == {"total": 2, "saved": 1, "failed": ["안내"], "duplicates": []}
     labeled = dict(imap.stored)
     assert labeled[b"101"] == "(mapit-done)"
     assert labeled[b"202"] == "(mapit-failed)"

@@ -27,13 +27,15 @@ import re
 from email.header import decode_header
 from email.message import Message
 
+import requests
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 
+from core.crawler import _notify_slack
 from core.extractor import extract_events
 from core.regex_utils import is_map_worthy
 from core.telemetry import record_extraction
-from core.ttl_manager import save_event
+from core.ttl_manager import get_active_markers, save_event
 
 load_dotenv()
 
@@ -44,7 +46,7 @@ IMAP_PORT = 993
 # 처리 여부 마커로 쓴다(ingest_public_boards.py의 DB 기반 중복 방지와 다른
 # 지점). mapit-failed만 빼먹으면 추출 실패한 메일을 매번 재시도하게 된다
 # (2026-09-30, 실행 후 라벨 카운트 확인하다 발견·수정).
-SEARCH_QUERY = 'X-GM-RAW "label:mapit -label:mapit-done -label:mapit-failed"'
+SEARCH_QUERY = 'X-GM-RAW "label:mapit -label:mapit-done -label:mapit-failed -label:mapit-dup"'
 # Gmail 필터의 "받은편지함 건너뛰기"가 매칭 메일을 INBOX 밖(전체보관함)으로
 # 옮기므로 INBOX가 아니라 전체보관함을 선택해야 한다. 폴더명이 한국어 등
 # 로케일별로 Modified UTF-7로 인코딩돼 있어(예: "전체보관함") 고정 문자열로
@@ -138,7 +140,47 @@ def parse_message(raw: bytes) -> dict:
     return {"subject": subject, "body": body}
 
 
-def ingest_mail_candidates(candidates: list[dict]) -> dict:
+# 같은 행사의 후속 메일("동문초청워크숍 Q&A 질문 사전 접수 안내")이 별도 마커로
+# 생기던 문제(2026-10-02). 날짜가 같고 제목이 특징적인 단어를 공유하면 중복.
+# 안내/세미나 같은 흔한 단어만 겹치는 건 다른 행사일 수 있어서 제외.
+_TITLE_TOKEN_RE = re.compile(r"[가-힣A-Za-z]{4,}")
+_GENERIC_TOKENS = {
+    "KAIST", "SEMINAR", "WORKSHOP", "LECTURE", "SPECIAL", "SYMPOSIUM",
+    "카이스트", "심포지엄", "오리엔테이션", "컨퍼런스", "콜로키움",
+}
+
+
+def _title_tokens(title: str | None) -> set[str]:
+    return {t.upper() for t in _TITLE_TOKEN_RE.findall(title or "")} - _GENERIC_TOKENS
+
+
+def find_duplicate(event, existing: list[dict]) -> dict | None:
+    """event와 date_start가 같고 제목 토큰(4글자+)이 겹치는 기존 마커. 없으면 None.
+    ponytail: 같은 날 같은 시리즈의 다른 회차("[양자대학원 세미나] A"/"B")도 걸림 —
+    그래서 건너뛸 때 mapit-dup 라벨 + Slack으로 사람이 확인하게 함."""
+    tokens = _title_tokens(event.title)
+    for m in existing:
+        if m.get("date_start") == event.date_start and tokens & _title_tokens(m.get("title")):
+            return m
+    return None
+
+
+def _load_existing_markers() -> list[dict]:
+    """로컬 DB + 배포 D1(GET /markers). CI 러너는 markers.db가 매번 새로 생겨서
+    D1을 같이 봐야 실제 중복을 잡는다. D1 조회 실패는 수집을 막지 않음."""
+    existing = [e.model_dump() for e in get_active_markers()]
+    worker_url = os.getenv("MAPIT_WORKER_URL", "").rstrip("/")
+    if worker_url:
+        try:
+            resp = requests.get(f"{worker_url}/markers", timeout=10)
+            resp.raise_for_status()
+            existing += resp.json()
+        except Exception as e:
+            print(f"[ingest_dooray] D1 마커 조회 실패, 로컬 DB만 비교: {e}")
+    return existing
+
+
+def ingest_mail_candidates(candidates: list[dict], existing: list[dict] | None = None) -> dict:
     """
     parse_message()가 만든 결과 리스트를 받아 추출 → 저장까지 실행하고,
     {"total": N, "saved": N, "failed": [subject, ...]} 요약을 반환한다.
@@ -148,6 +190,8 @@ def ingest_mail_candidates(candidates: list[dict]) -> dict:
     """
     saved_ids = []
     failed = []
+    duplicates = []  # [(메일 제목, 기존 마커 제목)]
+    existing = list(existing or [])
 
     for item in candidates:
         subject = item.get("subject") or "제목 미상"
@@ -165,14 +209,21 @@ def ingest_mail_candidates(candidates: list[dict]) -> dict:
             record_extraction("ingest_dooray", text, [], error="no events extracted")
             continue
 
+        dup = next((d for e in events if (d := find_duplicate(e, existing))), None)
+        if dup:
+            duplicates.append((subject, dup.get("title")))
+            record_extraction("ingest_dooray", text, events, error=f"duplicate of: {dup.get('title')}")
+            continue
+
         item_ids = []
         for event in events:
             event.id = save_event(event)
             item_ids.append(event.id)
+            existing.append(event.model_dump())
         saved_ids.extend(item_ids)
         record_extraction("ingest_dooray", text, events, saved_ids=item_ids)
 
-    return {"total": len(candidates), "saved": len(saved_ids), "failed": failed}
+    return {"total": len(candidates), "saved": len(saved_ids), "failed": failed, "duplicates": duplicates}
 
 
 def _select_all_mail(imap: imaplib.IMAP4_SSL) -> None:
@@ -207,11 +258,15 @@ def process_mailbox(imap: imaplib.IMAP4_SSL) -> dict:
         candidates.append(parse_message(msg_data[0][1]))
 
     print(f"신규 메일 {len(candidates)}건을 찾았습니다. 마커로 변환 중...")
-    summary = ingest_mail_candidates(candidates)
+    summary = ingest_mail_candidates(candidates, _load_existing_markers() if candidates else [])
 
     failed_subjects = set(summary["failed"])
+    dup_subjects = {s for s, _ in summary["duplicates"]}
     for uid, item in zip(uids, candidates):
-        label = "mapit-failed" if item["subject"] in failed_subjects else "mapit-done"
+        if item["subject"] in dup_subjects:
+            label = "mapit-dup"
+        else:
+            label = "mapit-failed" if item["subject"] in failed_subjects else "mapit-done"
         imap.uid("STORE", uid, "+X-GM-LABELS", f"({label})")
 
     return summary
@@ -231,6 +286,12 @@ def main() -> None:
         print(f"추출 실패 ({len(summary['failed'])}건, 마커가 만들어지지 않음):")
         for subject in summary["failed"]:
             print(f"  - {subject}")
+    if summary["duplicates"]:
+        # 확인 요청 — 실제로 다른 행사면 admin에서 수동 추가하거나 find_duplicate() 조정.
+        lines = [f"• {s}\n   ↳ 기존: {t}" for s, t in summary["duplicates"]]
+        msg = "Map-It Dooray: 중복 의심으로 건너뜀(Gmail 라벨 mapit-dup). 다른 행사면 확인 필요\n" + "\n".join(lines)
+        print(msg)
+        _notify_slack(msg)
 
 
 if __name__ == "__main__":
