@@ -1,20 +1,23 @@
 """
 api/main.py
-Map-It — FastAPI 백엔드 (Day 5)
+Map-It — FastAPI 백엔드 (로컬 개발·파이프라인 테스트 전용)
 
-지금까지 만든 core/ 파이프라인(crawler → extractor → geocoder → ttl_manager)을
-HTTP로 노출한다. 로컬 개발 기준으로 작성 — 배포는 이번 방학 스프린트 범위 밖
-(가을학기 중간고사 이후로 이연, 2주_방학_개발_계획.md 3절 참고).
+core/ 파이프라인(crawler → extractor → geocoder → ttl_manager)을 HTTP로
+노출한다. **실제 프로덕션 API는 이게 아니라 Cloudflare Worker**
+(`deploy/worker/src/index.js`, JS로 별도 구현)이고, 그쪽이
+`https://mapit-api.dlszing13.workers.dev`로 라이브 운영 중이다 — 이 FastAPI
+서버는 로컬에서 `core/` 파이프라인(특히 POST /analyze 경로)을 손으로 찔러보며
+개발·디버깅할 때만 쓴다.
 
 엔드포인트:
   GET  /                       — 헬스 체크
   GET  /markers                — 활성 마커 전체 조회 (TTL 만료 제외)
   GET  /markers/search?q=...   — 활성 마커 중 텍스트 검색 (레이어 토글 대신 검색 기반, v2 설계)
-  POST /analyze                — URL 또는 raw text를 받아 파이프라인 실행 후 마커 저장 (Day 5 task 2/3)
+  POST /analyze                — URL 또는 raw text를 받아 파이프라인 실행 후 마커 저장.
                                   url만 있으면 페이지를 fetch, text만 있으면 그대로 추출, 둘
                                   다 있으면 text로 추출하되 url을 source_url(중복방지 키)로 씀.
 
-에러 응답 정책 (Day 5 task 4):
+에러 응답 정책:
   모든 에러는 FastAPI 표준 형식 {"detail": "사람이 읽을 수 있는 한국어 메시지"}로
   통일한다. 상태 코드는 "누구 책임인가"로 나눈다:
     400 — 요청 자체가 잘못됨 (필수 값 누락 등, 사용자가 고치면 됨)
@@ -49,12 +52,12 @@ logger = logging.getLogger("mapit.api")
 app = FastAPI(
     title="Map-It API",
     description="공지 텍스트/URL → 지도 마커 변환 엔진 (KAIST MVP)",
-    version="0.5.0",  # Day 5 기준
+    version="0.5.0",
 )
 
-# 프론트(Day 6, Vite dev server 기본 포트)에서 로컬 개발 중 바로 붙일 수 있게.
-# 배포 전용 도메인 화이트리스트는 Day 10 인수인계 메모로 남기고 이번 스프린트에서는
-# 로컬 개발 편의를 우선함.
+# 프론트(Vite dev server 기본 포트)에서 로컬 개발 중 바로 붙일 수 있게. 이
+# 서버 자체는 로컬 전용이라(위 모듈 docstring 참고) 배포용 도메인 화이트리스트는
+# 필요 없음 — 프로덕션 CORS 설정은 deploy/worker/src/index.js 쪽에 있음.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
