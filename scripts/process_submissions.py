@@ -37,6 +37,7 @@ from dotenv import load_dotenv
 
 from core.crawler import NoticeFetchError, fetch_notice_text
 from core.extractor import extract_events
+from core.regex_utils import is_map_worthy
 from core.telemetry import record_extraction
 from core.ttl_manager import save_event
 
@@ -91,6 +92,17 @@ def process_pending_submissions(submissions: list[dict]) -> list[dict]:
                 outcomes.append({"id": sub["id"], "status": "failed", "result": str(e), "email": sub.get("email")})
                 record_extraction("process_submissions", "", None, error=f"fetch: {e}", meta={"url": url})
                 continue
+
+        # 공개 게시판 크롤러와 같은 1차 필터 — 순수 행정 공지/뉴스레터는 마커로 안 만듦.
+        if not is_map_worthy(text):
+            outcomes.append({
+                "id": sub["id"],
+                "status": "failed",
+                "result": "장소가 있는 행사 공지로 보이지 않아 지도에 올리지 않았습니다.",
+                "email": sub.get("email"),
+            })
+            record_extraction("process_submissions", text, [], error="not map-worthy", meta={"url": url})
+            continue
 
         events = extract_events(text, source_url=url)
         if not events:

@@ -470,7 +470,22 @@ def _load_named_building_alternation() -> str:
                 names.add(alias.strip())
 
     names_sorted = sorted((n for n in names if n), key=len, reverse=True)
-    return "|".join(re.escape(n) for n in names_sorted)
+    return "|".join(_bounded_if_short(n) for n in names_sorted)
+
+
+def _bounded_if_short(name: str) -> str:
+    """
+    2글자 이하 별칭("전자"/"신학"/"물리"/"KI" 등 학생 약칭)은 앞뒤에 다른 글자가
+    없을 때만 매칭한다. 그냥 부분 문자열로 찾으면 "전자금융"·"신학기"·"물리학"·
+    "thkim@kaist" 안에서 다 걸려서, 공개 게시판 공지 200건 중 등록금·수강신청
+    안내 같은 행정 공지 수십 건이 "건물 언급 있음"으로 통과했음(2026-10-02 확인).
+    ponytail: "창학에서"처럼 조사가 바로 붙은 약칭은 놓침 — 실제로 놓치는 사례가
+    나오면 뒤쪽에 흔한 조사(에서/에/의)만 허용하는 식으로 넓힐 것.
+    """
+    escaped = re.escape(name)
+    if len(name) > 2:
+        return escaped
+    return rf"(?<![가-힣A-Za-z0-9]){escaped}(?![가-힣A-Za-z0-9])"
 
 
 # 정식 코드(E3-2, W8-2 등)만 매칭 — "이름" 없이 코드만 있는지 확인할 때 씀.
@@ -495,21 +510,21 @@ _BUILDING_RE = re.compile(
     f"{_BUILDING_CODE_RE.pattern}|{_BUILDING_NAME_RE.pattern}",
     re.IGNORECASE,
 )
+# 온라인/zoom/웨비나는 장소 신호에서 뺐음 — 지도에 찍을 수 없는 데다, 공개 게시판
+# 행정 공지 대부분이 "온라인 신청"을 언급해서 필터가 사실상 무력했음(2026-10-02,
+# 게시판 200건 중 104건 통과 → 대부분 등록금·복학·학생증 안내).
 _LOCATION_RE = re.compile(
     r"장소\s*[:：]|위치\s*[:：]"
-    r"|강당|강의실|세미나실|회의실|로비|홀\b|층\b"
-    r"|온라인|zoom|웨비나",
+    r"|강당|강의실|세미나실|회의실|로비|홀\b|층\b",
     re.IGNORECASE,
 )
+# "모집/선발/참가/신청/참여/지원/발표"는 행정 공지에 더 흔한 말이라 뺐음(같은 측정).
 _EVENT_RE = re.compile(
-    r"세미나|특강|강연|강의|발표|포럼|워크숍|심포지엄"
-    r"|설명회|간담회|행사|이벤트|기념식|시상식|졸업식|입학식"
-    r"|모집|선발|참가|신청|참여|지원"
-    r"|컨퍼런스|conference|seminar|workshop|lecture|talk\b",
+    r"세미나|특강|강연|강의|발표회|포럼|워크숍|워크샵|심포지엄|콜로키움|토론회"
+    r"|설명회|간담회|행사|이벤트|기념식|시상식|졸업식|입학식|개막식|초청"
+    r"|축제|공연|전시|박람회|콘서트|대회|페어"
+    r"|컨퍼런스|conference|seminar|workshop|lecture|talk\b|symposium|colloquium|fair\b|festival",
     re.IGNORECASE,
-)
-_ADMIN_RE = re.compile(
-    r"제출|서류|신청서|증명서|학적|등록금|장학|환급|공문|지침|규정"
 )
 
 # ★장소변경★ 류 플래그 (mapit-v2_3.html 시나리오에서 검증됨)
@@ -533,14 +548,12 @@ def strip_contact_fields(text: str) -> str:
 
 
 def is_map_worthy(combined: str) -> bool:
+    """행사 신호가 있고, 건물이나 장소 신호가 같이 있어야 함. 예전엔 건물 언급만
+    있어도 통과였는데, 공사 공고·포상 공지 같은 비행사 글이 건물명을 언급해서 다 통과했음."""
     combined = strip_contact_fields(combined)
-    has_building = bool(_BUILDING_RE.search(combined))
-    has_location = bool(_LOCATION_RE.search(combined))
-    has_event = bool(_EVENT_RE.search(combined))
-    admin_only = bool(_ADMIN_RE.search(combined)) and not has_event and not has_building
-    if admin_only:
+    if not _EVENT_RE.search(combined):
         return False
-    return has_building or (has_location and has_event)
+    return bool(_BUILDING_RE.search(combined) or _LOCATION_RE.search(combined))
 
 
 def extract_building_code(text: str) -> str | None:

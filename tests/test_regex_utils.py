@@ -168,3 +168,13 @@ def test_extract_title_skips_greeting_line():
     from core.regex_utils import extract_title
 
     assert extract_title("안녕하세요, KAMF입니다.\n나태주 시인 초청 강연\n") == "나태주 시인 초청 강연"
+
+
+def test_is_map_worthy_rejects_admin_notices_seen_on_public_boards():
+    """2026-10-02 공개 게시판 실측: "온라인 신청" + 2글자 약칭("전자"금융/"신학"기) 부분 매치로 행정 공지가 통과했음."""
+    from core.regex_utils import is_map_worthy
+
+    assert not is_map_worthy("2026학년도 가을학기 복학 안내 학사시스템에서 온라인 신청 요함 전자금융 서비스 이용")
+    assert not is_map_worthy("신학기 등록금 납부 안내 thkim@kaist.ac.kr")
+    assert not is_map_worthy("장영신학생회관 증축공사 공사감독자 배치기준(안) 공고")
+    assert is_map_worthy("2025 상반기 KAIST 창업인 동반성장 Fair 개최 (5.26-27, KI빌딩 1층)")

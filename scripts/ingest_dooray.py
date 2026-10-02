@@ -31,6 +31,7 @@ from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 
 from core.extractor import extract_events
+from core.regex_utils import is_map_worthy
 from core.telemetry import record_extraction
 from core.ttl_manager import save_event
 
@@ -151,6 +152,12 @@ def ingest_mail_candidates(candidates: list[dict]) -> dict:
     for item in candidates:
         subject = item.get("subject") or "제목 미상"
         text = f"{subject}\n{item.get('body', '')}"
+        # 공개 게시판 크롤러와 같은 1차 필터 — Gmail 필터를 통과한 뉴스레터·행정 공지 거름.
+        if not is_map_worthy(text):
+            failed.append(subject)
+            record_extraction("ingest_dooray", text, [], error="not map-worthy")
+            continue
+
         events = extract_events(text)
 
         if not events:

@@ -112,6 +112,12 @@ def test_ingest_mail_candidates_reports_failure_when_no_date_found():
     assert summary["failed"] == ["안내"]
 
 
+def test_ingest_mail_candidates_skips_admin_notice_with_contact_building():
+    """날짜가 있어도 문의처에만 건물이 있는 행정 공지는 마커로 안 만듦 (2026-09-02 복학 안내 오탐)."""
+    candidates = [{"subject": "복학 안내", "body": "복학 기간: 2026.09.10\n문의: 학사팀(E3)"}]
+    summary = ingest_mail_candidates(candidates)
+    assert summary == {"total": 1, "saved": 0, "failed": ["복학 안내"]}
+
 class _FakeImap:
     """search/fetch/store가 전부 같은(진짜) UID를 쓰는지 검증하는 가짜 IMAP.
 

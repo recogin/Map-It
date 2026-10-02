@@ -41,13 +41,13 @@ def test_process_pending_submissions_marks_failed_extraction_as_failed():
 def test_process_pending_submissions_fetches_url_when_text_missing(monkeypatch):
     import scripts.process_submissions as mod
 
-    monkeypatch.setattr(mod, "fetch_notice_text", lambda url, timeout=10: "제목: 웹 공지\n기간: 2026.11.05\n장소: N1")
+    monkeypatch.setattr(mod, "fetch_notice_text", lambda url, timeout=10: "제목: 웹 공지 세미나\n기간: 2026.11.05\n장소: N1")
 
     submissions = [{"id": 3, "text": None, "url": "https://example.com/notice", "email": None}]
     outcomes = process_pending_submissions(submissions)
 
     assert outcomes[0]["status"] == "done"
-    assert outcomes[0]["result"] == "웹 공지"
+    assert outcomes[0]["result"] == "웹 공지 세미나"
 
 
 def test_process_pending_submissions_handles_fetch_failure(monkeypatch):
@@ -63,3 +63,10 @@ def test_process_pending_submissions_handles_fetch_failure(monkeypatch):
     outcomes = process_pending_submissions(submissions)
 
     assert outcomes == [{"id": 4, "status": "failed", "result": "요청 실패", "email": None}]
+
+
+def test_process_pending_submissions_rejects_non_map_worthy_text():
+    text = "복학 안내\n복학 기간: 2026.09.10\n문의: 학사팀(E3)"
+    outcomes = process_pending_submissions([{"id": 5, "text": text, "url": None, "email": None}])
+    assert outcomes[0]["status"] == "failed"
+    assert "지도에 올리지 않았습니다" in outcomes[0]["result"]
