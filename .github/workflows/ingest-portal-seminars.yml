@@ -17,7 +17,7 @@ name: 포털 세미나 캘린더 ingest → D1
 
 on:
   schedule:
-    - cron: "0 3 * * *" # 매일 12:00 KST(=UTC 03:00)
+    - cron: "7 3 * * *" # 매일 12:07 KST(=UTC 03:07) — 정각은 실행 누락이 잦아서 피함(ingest.yml 참고)
   workflow_dispatch: {}
 
 permissions:

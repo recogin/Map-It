@@ -9,7 +9,9 @@ name: Dooray + 제출 큐 ingest → D1
 
 on:
   schedule:
-    - cron: "0 * * * *" # 매시 정각(UTC) — 1시간마다
+    # 정각(:00)은 GitHub 전체 부하가 몰려 schedule 실행이 자주 누락됨 — 실제로
+    # 2026-09-30~10-01 "매시" cron이 4~7시간 간격으로만 돌았음. 정각을 피함.
+    - cron: "17 * * * *" # 매시 17분(UTC) — 1시간마다
   workflow_dispatch: {} # 수동 테스트 실행용
 
 jobs:

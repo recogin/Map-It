@@ -380,7 +380,7 @@ Dooray 메일 ─(전체 자동 전달, 메일 인증)─▶ mapit 전용 Gmail 
 ```
 
 **단계 4 — 무인 자동화 (2026-09-30, `.github/workflows/ingest.yml`).** GitHub
-Actions cron(매시 정각)이 `ingest_dooray` → `push_to_d1`을 순서대로 실행합니다.
+Actions cron(매시 17분 — 정각은 실행 누락이 잦아 피함)이 `ingest_dooray` → `push_to_d1`을 순서대로 실행합니다.
 러너가 매 실행마다 새로 뜨는 일회용 환경이라 `markers.db`는 영속화하지 않고
 매번 새로 만듭니다 — 중복 처리 방지는 Gmail 라벨(`mapit-done`/`mapit-failed`)이,
 중복 마커 방지는 D1의 `natural_key` upsert가 이미 담당하고 있어서 로컬 DB
@@ -651,7 +651,7 @@ URL만 있으면 되는 순수 프론트엔드 기능이라, `GET /markers`가 �
 어디서든 가능하다. 그래서 두 단계로 쪼갰다:
 
 1. **"지금 시작해도 될까" 승인 — 시간 제한 없음.** `.github/workflows/ingest-portal-seminars.yml`
-   이 매일 12:00 KST에 트리거되면, 먼저 GitHub 이슈를 만들어 승인을 기다린다
+   이 매일 12:07 KST에 트리거되면, 먼저 GitHub 이슈를 만들어 승인을 기다린다
    (`trstringer/manual-approval` 액션, 이슈 할당 알림이 이메일/GitHub 모바일
    앱 푸시로 감). 이슈에 `approve` 댓글을 달기 전까진 로그인 버튼도 안
    누른다 — 즉 KAIST 쪽 타이머가 아직 안 돈다.
@@ -682,7 +682,7 @@ GitHub Actions 이슈 승인 스텝에 `timeout-minutes: 60`을 둬서, 한 시�
 넣어서 그 액션이 받는 입력이 아니라 조용히 무시되고 있었음(step-level
 키로 옮겨야 함). 둘 다 고친 뒤 2차 시도는 승인→로그인→크롤링→D1 업로드까지
 전 구간 성공 — 이번 주 캘린더 4건 찾아서 4건 전부 반영됨. 내일부터는 매일
-12:00 KST 정규 cron이 이 경로 그대로 돈다.
+12:07 KST 정규 cron이 이 경로 그대로 돈다.
 
 #### ② Dooray(Gmail 경유)
 
