@@ -1,7 +1,8 @@
 /**
  * Map-It — Cloudflare Worker
- * 읽기 API + 카포전 현장 사용자 제보 + 관리 도구. Python/정규식 추출기는 로컬에 있고,
- * 여기는 D1에서 읽고 소량의 제보를 쓰기만 한다. docs/DEPLOYMENT.md
+ * 읽기 API + 사용자 제보/제출/설문 + 관리 도구. Python/정규식 추출기는 로컬·
+ * GitHub Actions(자동화 worktree)에 있고, 여기는 D1에서 읽고 소량의 쓰기만
+ * 한다. docs/DEPLOYMENT.md
  *
  *   GET    /                          health
  *   GET    /markers                   활성 마커 (+ ended_reports 카운트)
@@ -800,7 +801,7 @@ const ADMIN_HTML = `<!doctype html>
   <section>
     <h2>특별 기간 <span id="specialPeriodStatus" class="status"></span></h2>
     <div class="auth-box" style="flex-wrap:wrap;">
-      <input id="spName" placeholder="이름(예: 카포전)" style="flex:1 1 160px;" />
+      <input id="spName" placeholder="이름(예: 가을 축제)" style="flex:1 1 160px;" />
       <input id="spStart" type="date" style="flex:1 1 120px;" />
       <input id="spEnd" type="date" style="flex:1 1 120px;" />
       <input id="spColor" type="color" value="#1D4ED8" style="flex:0 0 48px;" />
