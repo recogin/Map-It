@@ -33,7 +33,7 @@ SYSTEM_PROMPT = """당신은 KAIST 행사 정보 파서입니다.
 - summary: 행사 내용 1~2문장 요약. 없으면 null."""
 
 
-def extract_events_claude(text: str) -> list[Event]:
+def extract_events_claude(text: str, source_url: str | None = None) -> list[Event]:
     client = anthropic.Anthropic()  # ANTHROPIC_API_KEY 환경 변수 사용
 
     response = client.messages.parse(
@@ -46,4 +46,7 @@ def extract_events_claude(text: str) -> list[Event]:
         }],
         output_format=EventList,
     )
-    return response.parsed_output.events
+    events = response.parsed_output.events
+    for e in events:
+        e.source_url = source_url
+    return events

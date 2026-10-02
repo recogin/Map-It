@@ -155,3 +155,16 @@ def test_truncate_title_cuts_at_word_boundary():
     assert result.endswith("…")
     assert not result[:-1].endswith(" ")  # 잘린 끝이 단어 중간이 아님
     assert len(result) <= 121  # 120자 + '…'
+
+
+def test_is_map_worthy_ignores_contact_field_building():
+    from core.regex_utils import is_map_worthy
+
+    assert not is_map_worthy("복학 안내 문의: 학사팀(E3)")
+    assert is_map_worthy("특강 장소: E11 문의: 학사팀(E3)")
+
+
+def test_extract_title_skips_greeting_line():
+    from core.regex_utils import extract_title
+
+    assert extract_title("안녕하세요, KAMF입니다.\n나태주 시인 초청 강연\n") == "나태주 시인 초청 강연"

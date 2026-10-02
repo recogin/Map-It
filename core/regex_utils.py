@@ -518,7 +518,22 @@ _LOCATION_CHANGED_RE = re.compile(
 )
 
 
+# "문의: 학사팀(E3)"처럼 담당 부서 주소에 붙은 건물코드를 행사 장소로 오인하는 문제
+# — "복학 안내" 같은 순수 행정 공지가 마커가 됨(2026-09-02 발표 때 재현). 라벨(콜론)
+# 붙은 형태만 지움: 공개 게시판은 strip_html()로 한 줄로 뭉쳐 들어와서, 라벨 없는
+# "문의"까지 지우면 본문 대부분이 날아감. 같은 이유로 다음 필드 불릿(□■◎※▶)에서 멈춤.
+_CONTACT_FIELD_RE = re.compile(
+    r"(?:문의\s*처?|연락\s*처|담당\s*(?:자|부서)?|Contacts?|Inquir(?:y|ies))\s*[:：][^\n□■◎※▶]*",
+    re.IGNORECASE,
+)
+
+
+def strip_contact_fields(text: str) -> str:
+    return _CONTACT_FIELD_RE.sub(" ", text)
+
+
 def is_map_worthy(combined: str) -> bool:
+    combined = strip_contact_fields(combined)
     has_building = bool(_BUILDING_RE.search(combined))
     has_location = bool(_LOCATION_RE.search(combined))
     has_event = bool(_EVENT_RE.search(combined))
@@ -575,7 +590,12 @@ def truncate_title(text: str) -> str:
 
 _BULLET_PREFIX_RE = re.compile(r"^[◎□•\-*]+\s*")
 _TITLE_LABEL_RE = re.compile(r"^(?:Event\s*Title|제목|행사명)\s*[:：]\s*(.+)", re.IGNORECASE)
-_SKIP_TITLE_LINE_RE = re.compile(r"^(?:WEBSITE|URL|링크)\s*[:：]|^https?://", re.IGNORECASE)
+# 인사말 첫 줄("안녕하세요, ~입니다")이 제목이 되는 문제 — 텍스트 입력 공지 3건(KAMF/
+# PwC/IT아카데미, 2026-09-09)에서 재현.
+_SKIP_TITLE_LINE_RE = re.compile(
+    r"^(?:WEBSITE|URL|링크)\s*[:：]|^https?://|^(?:안녕하세요|안녕하십니까|Dear\b|Hello\b)",
+    re.IGNORECASE,
+)
 
 
 def extract_title(text: str) -> str:

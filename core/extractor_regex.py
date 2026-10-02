@@ -20,7 +20,7 @@ geocode_source까지 한 번에 채움 (entrance 우선, centroid fallback — D
     아직 못 구해서 패턴을 추측으로 짜지 않기로 함)
 
 정규식이라 Claude 파서보다 정확도는 떨어짐 — NFR 목표치(90%대)는 못 채울 수 있음.
-그래도 파이프라인 전체가 실제로 동작하게 하는 게 이번 스프린트의 목표.
+정규식 실패 건만 Claude로 재시도하는 fallback이 계획돼 있음(docs/IMPLEMENTATION.md §4-3).
 """
 
 from .geocoder import geocode_building_code, resolve_building
@@ -33,6 +33,7 @@ from .regex_utils import (
     extract_room,
     extract_title,
     has_location_changed_flag,
+    strip_contact_fields,
 )
 from .schema import Event
 
@@ -56,7 +57,13 @@ def extract_events_regex(text: str, source_url: str | None = None) -> list[Event
     # _BUILDING_RE는 "E3-2" 같은 정식 코드뿐 아니라 "KI 빌딩"/"창의학습관"처럼
     # 코드가 아닌 이름도 그대로 뽑아낼 때가 있어서, buildings.json과 대조해서
     # 정식 코드로 정규화하고 표시용 이름도 같이 얻는다 (resolve_building).
-    raw_building = extract_building_code(text)
+    # "장소:" 라벨 값에서 먼저 찾고, 없으면 문의처 필드를 뺀 본문에서 찾는다 —
+    # 코드가 이름보다 우선이라, "장소: 창의학습관 / 문의: 전산학부(E3-1)"이면
+    # 본문 전체 검색은 문의처의 E3-1을 집어버림.
+    location_raw = extract_location_raw(text)
+    raw_building = (location_raw and extract_building_code(location_raw)) or extract_building_code(
+        strip_contact_fields(text)
+    )
     building_code, building_name = resolve_building(raw_building) if raw_building else (None, None)
 
     # building_code가 있으면 Building Dictionary(buildings.json)에서 좌표를 바로
@@ -73,7 +80,6 @@ def extract_events_regex(text: str, source_url: str | None = None) -> list[Event
 
     # "장소:" 라벨이 있으면 그 값 안에서, 없으면 텍스트 전체에서 room을 찾는다.
     # (라벨 값 안에서 찾는 게 더 좁고 정확한 검색 범위라 우선함)
-    location_raw = extract_location_raw(text)
     room = extract_room(location_raw) or extract_room(text)
 
     title = extract_title(text)

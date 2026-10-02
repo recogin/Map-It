@@ -83,3 +83,26 @@ def test_no_building_mentioned_leaves_location_fields_empty():
     event = events[0]
     assert event.building_code is None
     assert event.lat is None and event.lng is None
+
+
+def test_contact_field_building_is_not_event_location():
+    """문의처 주소의 건물코드("문의: 학사팀(E3)")를 행사 장소로 집으면 안 됨 (2026-09-02 복학 안내 오탐)."""
+    text = (
+        "2026학년도 가을학기 복학 안내\n"
+        "복학 신청 기간: 2026.09.10\n"
+        "문의: 학사팀(E3) 042-350-0000\n"
+    )
+    events = extract_events_regex(text)
+    assert events and events[0].building_code is None
+
+
+def test_location_field_wins_over_contact_code():
+    """코드가 이름보다 우선이라, 장소 필드를 먼저 보지 않으면 문의처 코드가 이김."""
+    text = (
+        "Event Title: 특강\n"
+        "□ 기간 : 2026.09.10 14:00:00 ~ 2026.09.10 16:00:00\n"
+        "□ 장소 : 창의학습관 1층\n"
+        "□ 문의 : 전산학부(E3-1)\n"
+    )
+    events = extract_events_regex(text)
+    assert events[0].building_code == "E11"
