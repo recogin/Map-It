@@ -4,15 +4,34 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- Noto Sans KR — tokens.css의 --font-family-base. 이 링크가 없으면 폰트가 설치되지
-         않은 기기에서 기본 글꼴로 대체돼 Figma와 글자 폭·줄바꿈이 달라진다(2026-10-02). -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Pretendard — tokens.css의 --font-family-base(사용자 결정, 2026-10-02). 이 링크가
+         없으면 글꼴이 설치되지 않은 기기에서 기본 글꼴로 바뀌어 글자 폭·줄바꿈이 달라진다.
+         dynamic-subset: 화면에 나온 글자가 들어 있는 조각만 내려받는다. 버전은 고정. -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
-    <title>Map-It</title>
+    <!-- 검색 결과·링크 공유 미리보기(문구는 사용자 결정, 2026-10-02). 그림은 public/og.png
+         (1200×630) — 주소는 절대 경로여야 해서 배포 주소가 바뀌면 og:url·og:image도 고칠 것. -->
+    <title>Map-It · 공지를 지도로</title>
+    <meta
+      name="description"
+      content="흩어진 KAIST 행사 공지를 지도 한 장에 모았어요. 언제 어디서 열리는지 핀으로 확인하세요."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Map-It" />
+    <meta property="og:title" content="Map-It · 공지를 지도로" />
+    <meta
+      property="og:description"
+      content="흩어진 KAIST 행사 공지를 지도 한 장에 모았어요. 언제 어디서 열리는지 핀으로 확인하세요."
+    />
+    <meta property="og:url" content="https://mapit.dlszing13.workers.dev/" />
+    <meta property="og:image" content="https://mapit.dlszing13.workers.dev/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:locale" content="ko_KR" />
   </head>
   <body>
     <div id="root"></div>

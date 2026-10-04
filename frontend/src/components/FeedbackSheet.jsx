@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { sendFeedback } from '../api'
 import { CheckIcon } from '../icons'
+import PageHeader from './PageHeader'
 
 // 의견/제보 입력 — 2026-10-01 Figma 반영: 빈 값 제출 시 인라인 검증, 전송 전
 // 확인 단계, 전송 중/실패(재시도)/성공(요약 카드) 상태를 모두 보여준다.
 // variant="modal": 데스크톱 FAB에서 여는 배경 딤 바텀시트(기존 동작 유지).
-// variant="page": 모바일 하단 탭(TabBar "제보")에서 여는 전체 페이지 — 배경 딤 없음,
-// 닫기(✕) 없이 탭 전환으로만 나간다. 화면은 Figma Screens "05 일반 제보" 6개 상태를
-// 그대로 옮긴 ReportPage가 그린다(2026-10-02). 상태 로직은 두 variant가 공유한다.
-export default function FeedbackSheet({ onClose, onSent, onError, variant = 'modal' }) {
+// variant="page": 모바일 제보 탭의 "오류 제보" 화면(ReportView가 띄운다) — 배경 딤 없음.
+// 화면은 Figma Screens "05 일반 제보" 6개 상태를 옮긴 ReportPage가 그리되, 제목은
+// 본문 대신 공통 제목 줄(PageHeader)에 둔다(2026-10-02). 상태 로직은 두 variant가 공유한다.
+export default function FeedbackSheet({ onClose, onBack, onSent, onError, hidden, variant = 'modal' }) {
   const [message, setMessage] = useState('')
   const [step, setStep] = useState('editing') // editing | confirming | sending | success | error
   const [showValidation, setShowValidation] = useState(false)
@@ -132,7 +133,16 @@ export default function FeedbackSheet({ onClose, onSent, onError, variant = 'mod
         onEdit={() => setStep('editing')}
         onSend={handleSend}
         onReset={handleReset}
-        onClose={onClose}
+        onBack={() => {
+          if (step === 'sending') return
+          if (step === 'confirming') setStep('editing')
+          onBack?.()
+        }}
+        onClose={() => {
+          handleReset()
+          onClose()
+        }}
+        hidden={hidden}
       />
     )
   }
@@ -153,12 +163,26 @@ export default function FeedbackSheet({ onClose, onSent, onError, variant = 'mod
 //   입력 오류 226:12890 / 보내기 전 확인 229:4241 / 전송 중 226:12915 /
 //   전송 실패 226:12941 / 전송 성공 229:4471 (입력 기본형은 Components "Mode=Feedback").
 // 글자는 tokens.css의 텍스트 스타일(.t-*)만, 버튼은 Button 컴포넌트(.btn)만 쓴다.
-function ReportPage({ step, message, trimmed, showValidation, onChange, onSubmit, onEdit, onSend, onReset, onClose }) {
+function ReportPage({
+  step,
+  message,
+  trimmed,
+  showValidation,
+  onChange,
+  onSubmit,
+  onEdit,
+  onSend,
+  onReset,
+  onBack,
+  onClose,
+  hidden,
+}) {
   if (step === 'success') {
     return (
-      <div className="report-page">
+      <div className="report-page" hidden={hidden}>
+        <PageHeader title="오류 제보" />
+        <div className="report-body">
         <div className="report-done">
-          <h2 className="t-title">의견 보내기</h2>
           <div className="report-done-intro">
             <span className="report-done-check">
               <CheckIcon />
@@ -185,6 +209,7 @@ function ReportPage({ step, message, trimmed, showValidation, onChange, onSubmit
             </button>
           </div>
         </div>
+        </div>
       </div>
     )
   }
@@ -194,11 +219,12 @@ function ReportPage({ step, message, trimmed, showValidation, onChange, onSubmit
   const confirming = step === 'confirming'
 
   return (
-    <div className={`report-page${confirming ? ' report-page--confirming' : ''}`}>
+    <div className={`report-page${confirming ? ' report-page--confirming' : ''}`} hidden={hidden}>
+      <PageHeader title="오류 제보" onBack={onBack} backLabel="제보 종류 선택으로 돌아가기" />
+      <div className="report-body">
       <div className="report-form">
-        <h2 className="t-title">의견 보내기</h2>
         <div className="report-hint t-caption">
-          <p>지도에 없는 행사, 잘못된 위치·정보 등 무엇이든 알려주세요.</p>
+          <p>잘못된 장소·시간, 이미 끝난 행사, 쓰면서 불편했던 점을 알려 주세요.</p>
           {showValidation && (
             <p className="report-hint-sub report-hint-sub--error" role="alert">
               내용을 입력해 주세요. 공백만으로는 보낼 수 없어요.
@@ -209,9 +235,10 @@ function ReportPage({ step, message, trimmed, showValidation, onChange, onSubmit
 
         <textarea
           className={`report-textarea t-body${showValidation ? ' report-textarea--invalid' : ''}`}
-          placeholder="여기에 입력…"
+          placeholder="예) 10월 7일 동문초청워크숍 장소가 207호가 아니라 1층 로비예요."
           value={message}
           onChange={(e) => onChange(e.target.value)}
+          aria-label="오류 제보 내용"
           disabled={sending}
           aria-invalid={showValidation || undefined}
         />
@@ -247,6 +274,7 @@ function ReportPage({ step, message, trimmed, showValidation, onChange, onSubmit
           )}
         </div>
       )}
+      </div>
 
       {confirming && (
         <div className="report-confirm-scrim">

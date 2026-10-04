@@ -141,3 +141,12 @@ export function SearchXIcon() {
     </svg>
   )
 }
+
+// 화면 제목 줄의 뒤로 가기. Figma에 없는 아이콘 — 같은 선 굵기(1.6~2)로 직접 그림(2026-10-02).
+export function ChevronLeftIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M15 5L8 12L15 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}

@@ -266,14 +266,62 @@
 }
 
 /* 지도 우하단 컨트롤 버튼 — 내 위치 / 의견 보내기 / (숨김) 공지 등록 */
-.map-controls {
+/* 지도 아래쪽 스택 — 위에서부터 내 위치 버튼, 첫 방문 안내 카드(있을 때만).
+   map-stage 하단(=탭바 바로 위) 기준 — Figma 20:2 bottom-actions, 270:795.
+   빈 곳은 지도 조작이 그대로 되도록 스택 자체는 눌림을 받지 않는다. */
+.map-bottom {
   position: absolute;
+  left: var(--spacing-lg);
   right: var(--spacing-lg);
-  bottom: var(--spacing-lg); /* map-stage 하단(=탭바 바로 위) 기준 — Figma 20:2 bottom-actions */
+  bottom: var(--spacing-lg);
   z-index: 4;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: var(--spacing-md);
+  pointer-events: none;
+}
+
+.map-bottom > * {
+  pointer-events: auto;
+}
+
+.map-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+/* 첫 방문 안내 카드 (Figma 270:795) — 한 번 닫으면 다시 뜨지 않는다 */
+.intro-card {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-xl);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+  animation: fade-in 0.2s ease-out;
+}
+
+.intro-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  word-break: keep-all;
+}
+
+.intro-card-eyebrow {
+  color: var(--color-accent);
+}
+
+.intro-card-title {
+  color: var(--color-text-primary);
+}
+
+.intro-card-desc {
+  color: var(--color-text-body);
 }
 
 .map-ctl-btn {
@@ -1158,6 +1206,27 @@
   resize: none;
 }
 
+.moved-input--invalid {
+  border-color: var(--color-status-danger);
+}
+
+/* 아이폰은 날짜·시간 칸의 글자를 가운데로 놓고 폭을 넘치게 그린다 */
+.moved-input[type='date'],
+.moved-input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  text-align: left;
+}
+
+.moved-input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.moved-input::placeholder {
+  color: var(--color-text-muted);
+}
+
 .moved-input:focus {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
@@ -1561,35 +1630,59 @@
 
 /* 모바일 기본값 = Figma "12 일정(아젠다) 뷰"(134:373) 헤더: 브랜드만, 닫기 없음
    (화면 전환은 탭바). PC 팝업의 "전체 일정 + ✕"는 아래 breakpoint에서 되살린다. */
+/* ---------- 공통 제목 줄 (일정·제보) ----------
+   지도를 뺀 화면 맨 위에 같은 높이·같은 글자로 놓인다. 뒤로 가기가 있든 없든 높이가
+   같도록 제목 칸 자체를 44px(누르는 영역 최소 크기)로 잡는다. */
+.page-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: calc(var(--spacing-sm) + env(safe-area-inset-top)) var(--spacing-xl) var(--spacing-sm);
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+}
+
+.page-header-title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text-primary);
+}
+
+.page-header-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px; /* 화살표 선이 본문 왼쪽 여백에 맞게 */
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.page-header-back:active {
+  background: var(--color-bg-sunken);
+}
+
+/* 모바일: 공통 제목 줄(.page-header)이 여백·구분선을 갖는다. PC: 아래 브레이크포인트에서
+   팝업 제목 + 닫기로 바뀐다. */
 .agenda-panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(var(--spacing-2xl) + env(safe-area-inset-top)) var(--spacing-2xl) var(--spacing-xl);
-  border-bottom: 1px solid var(--color-border-default);
 }
 
-.agenda-panel-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
+.agenda-panel-header .page-header {
+  flex: 1;
+  padding-left: var(--spacing-2xl); /* 일정 목록의 왼쪽 여백과 맞춤 */
+  padding-right: var(--spacing-2xl);
 }
 
-.agenda-panel-brand-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-accent);
-}
-
-.agenda-panel-brand-name {
-  font-size: var(--font-size-title);
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--color-text-primary);
-}
-
-.agenda-panel-header h2 {
+.agenda-panel-title {
   display: none;
   font-size: var(--font-size-heading);
   font-weight: 700;
@@ -1874,26 +1967,152 @@
    (226:12890, 229:4241, 226:12915, 226:12941, 229:4471). 헤더 없이 map-stage를
    꽉 채우고, 내용은 위에서부터 쌓는다. 글자 스타일은 .t-* 유틸(tokens.css)로만
    지정하므로 여기서는 font-size/weight를 적지 않는다. */
-.report-page {
+.report-view {
   position: absolute;
   inset: 0;
   z-index: 16;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-top: env(safe-area-inset-top);
   background: var(--color-bg-surface);
 }
 
 /* 확인 창의 딤이 탭바(z-index 25)까지 덮어야 해서, 확인 중에만 탭바 위로 올린다 */
-.report-page--confirming {
+.report-view:has(.report-page--confirming) {
   z-index: 30;
+}
+
+/* 종류 선택·행사 제보·오류 제보가 각각 한 장. 제목 줄은 고정, 본문만 스크롤. */
+.report-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface);
+}
+
+/* 안내 문장은 낱말 단위로 줄을 바꾼다("주/세요"처럼 끊기지 않게) */
+.report-page p,
+.report-page span {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.report-view[hidden],
+.report-page[hidden] {
+  display: none;
+}
+
+.report-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.report-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xl);
+}
+
+.report-kinds-lead {
+  color: var(--color-text-body);
+}
+
+.report-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  width: 100%;
+  padding: var(--spacing-lg);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.report-kind:active {
+  background: var(--color-bg-sunken);
+}
+
+.report-kind-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-mint);
+  color: var(--color-accent);
+}
+
+.report-kind-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.report-kind-title {
+  color: var(--color-text-primary);
+}
+
+.report-kind-desc {
+  color: var(--color-text-muted);
+}
+
+.report-kind-chevron {
+  flex: none;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+.report-extra-title {
+  margin-bottom: var(--spacing-xs);
+  color: var(--color-text-primary);
+}
+
+.report-field-error {
+  color: var(--color-status-danger);
+}
+
+.report-field-help {
+  color: var(--color-text-muted);
+}
+
+.report-extra-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  color: var(--color-text-body);
+}
+
+.report-extra-row {
+  display: flex;
+  gap: var(--spacing-md);
+}
+
+.report-extra-row dt {
+  flex: none;
+  width: 36px;
+  color: var(--color-text-muted);
+}
+
+.report-extra-row dd {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
 }
 
 .report-form {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
-  padding: var(--spacing-md) var(--spacing-xl) var(--spacing-xl);
+  padding: var(--spacing-xl);
   color: var(--color-text-primary);
 }
 
@@ -1921,6 +2140,11 @@
   background: var(--color-bg-sunken);
   color: var(--color-text-body);
   resize: none;
+}
+
+/* 공지 원문은 길어서 칸을 더 크게 */
+.report-textarea--notice {
+  height: 280px;
 }
 
 .report-textarea::placeholder {
@@ -2009,7 +2233,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--spacing-lg);
-  padding: var(--spacing-4xl) 0 var(--spacing-sm);
+  padding: var(--spacing-xl) 0 var(--spacing-sm);
 }
 
 .report-done-check {
@@ -2044,6 +2268,12 @@
   color: var(--color-text-body);
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* 긴 공지는 여섯 줄만 보이고 안에서 스크롤 */
+.report-summary-text--clamp {
+  max-height: 9.72em;
+  overflow-y: auto;
 }
 
 .report-note {
@@ -2252,10 +2482,25 @@
     outline-offset: -1px;
   }
 
+  /* PC는 스택을 풀고 예전 자리 그대로 — 버튼은 오른쪽 아래, 안내 카드는 왼쪽 아래 */
+  .map-bottom {
+    display: contents;
+  }
+
   .map-controls {
+    position: absolute;
     right: 32px;
     bottom: 32px;
+    z-index: 4;
     gap: var(--spacing-sm);
+  }
+
+  .intro-card {
+    position: absolute;
+    left: 32px;
+    bottom: 32px;
+    z-index: 4;
+    width: 358px;
   }
 
   /* 상세 시트를 엣지 없는 우측 플로팅 카드로 — 배경 딤 없이, 카드만 pointer-events.
@@ -2343,15 +2588,16 @@
 
   .agenda-panel-header {
     padding: 20px 20px 12px;
+    border-bottom: 1px solid var(--color-border-default);
   }
 
   /* PC 일정 팝업은 10월 작업 범위 밖 — 모바일 기본값을 이전 값으로 되돌려 기존
      화면 그대로 유지한다(제목 + 닫기, 여백, 줄 높이). */
-  .agenda-panel-brand {
+  .agenda-panel-header .page-header {
     display: none;
   }
 
-  .agenda-panel-header h2 {
+  .agenda-panel-title {
     display: block;
   }
 

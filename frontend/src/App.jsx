@@ -23,9 +23,9 @@ function App() {
 
   return (
     <div className="app-shell">
-      {/* Figma 모바일 화면에서 "Map-It" 헤더는 일정 화면에만 있다(지도·제보는 헤더 없이
-          화면 전체 사용) — 일정 화면의 헤더는 MapView의 agenda-panel 안에서 그린다.
-          여기 헤더는 Figma 시안이 없는 공지 등록(S1) 화면에서만 유지(2026-10-02). */}
+      {/* 지도·일정·제보 화면에는 서비스 이름 헤더를 두지 않는다 — 일정·제보는 화면 이름을
+          적은 공통 제목 줄(PageHeader)을 쓰고, 지도는 검색창이 맨 위다(2026-10-02).
+          여기 헤더는 로컬 개발용 공지 등록(S1) 화면에서만 남아 있다. */}
       {screen === 'input' && (
         <header className="app-header">
           <span className="brand-dot" />

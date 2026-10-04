@@ -3,6 +3,8 @@ import { getMarkers, getSpecialPeriod } from '../api'
 import MarkerDetailSheet from './MarkerDetailSheet'
 import SearchPanel from './SearchPanel'
 import FeedbackSheet from './FeedbackSheet'
+import ReportView from './ReportView'
+import PageHeader from './PageHeader'
 import AgendaView from './AgendaView'
 import TabBar from './TabBar'
 import { LocationIcon, FeedbackIcon, AddIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon } from '../icons'
@@ -180,6 +182,17 @@ function createMeOverlay(kakao, map, position) {
   })
 }
 
+// 첫 방문 안내를 이미 닫았는지 — 기기에 저장한다. 저장을 못 읽는 환경(프라이빗 모드 등)
+// 에서는 매번 뜨는 대신 아예 띄우지 않는다(들어올 때마다 막아서는 것보다 낫다).
+const INTRO_SEEN_KEY = 'mapit:intro-seen'
+function readIntroSeen() {
+  try {
+    return localStorage.getItem(INTRO_SEEN_KEY) === '1'
+  } catch {
+    return true
+  }
+}
+
 export default function MapView({ onAddClick }) {
   const mapContainerRef = useRef(null)
   const mapObjRef = useRef(null)
@@ -205,6 +218,8 @@ export default function MapView({ onAddClick }) {
   // 2026-10-01 하단 탭바 추가로 'report' 확장 — Figma Mobile Apps Prototyping Kit
   // Tab bar 패턴 반영, 카포전 검증 "하단이 비어 쏠려 보인다" 피드백 해결).
   const [activeView, setActiveView] = useState('map') // 'map' | 'agenda' | 'report'
+  const [reportKind, setReportKind] = useState(null) // null(종류 선택) | 'event' | 'issue'
+  const [introSeen, setIntroSeen] = useState(readIntroSeen)
   // "지금 진행 중"(LIVE) 재계산용 시계 — 1분마다 갱신되면 핀/시트/아젠다가 같이 갱신된다.
   const [now, setNow] = useState(() => new Date())
   // 45초 폴링의 stale closure가 마운트 시점의 now(과거 시각)로 LIVE 판정을
@@ -390,6 +405,22 @@ export default function MapView({ onAddClick }) {
     handleSearchSelect(event)
   }
 
+  function dismissIntro() {
+    setIntroSeen(true)
+    try {
+      localStorage.setItem(INTRO_SEEN_KEY, '1')
+    } catch {
+      // 저장이 막힌 환경 — 이번 방문 동안만 닫힌 채로 둔다
+    }
+  }
+
+  // 탭을 바꾸면 열려 있던 행사 상세는 닫는다 — 안 닫으면 일정·제보 화면 위에 지도
+  // 화면의 시트가 그대로 덮여 남는다(배포본에서 확인, 2026-10-02).
+  function handleTabChange(view) {
+    if (view !== activeView) setSelectedGroup(null)
+    setActiveView(view)
+  }
+
   // 내 위치 — one-shot. 버튼을 다시 누르면 재요청(§2-2).
   function handleLocateMe() {
     if (!navigator.geolocation) {
@@ -461,6 +492,10 @@ export default function MapView({ onAddClick }) {
 
   const mapFailed = status === 'error' || status === 'no-key'
   // 지도 가운데 상태 카드 — Figma "02 지도 상태". 한 번에 하나만 보인다.
+  // 첫 방문 안내 카드(Figma 270:795) — 핀이 실제로 보일 때만, 다른 것을 보고 있지 않을 때만.
+  const introVisible =
+    !introSeen && status === 'ready' && markerCount > 0 && !noResultQuery && !selectedGroup && activeView === 'map'
+
   const firstLoad = status === 'loading' || (status === 'ready' && markersLoading && allEvents.length === 0)
   const loadFailed = status === 'ready' && !markersLoading && markersFetchFailed && allEvents.length === 0
   const nothingToShow = status === 'ready' && !markersLoading && !markersFetchFailed && markerCount === 0
@@ -533,13 +568,10 @@ export default function MapView({ onAddClick }) {
         {activeView === 'agenda' && (
           <div className="agenda-panel" ref={agendaPanelRef}>
             <div className="agenda-panel-header">
-              {/* 모바일: Figma "12 일정(아젠다) 뷰" 헤더(브랜드). PC: 팝업 제목 + 닫기.
+              {/* 모바일: 제보 화면과 같은 공통 제목 줄(PageHeader). PC: 팝업 제목 + 닫기.
                   어느 쪽을 보일지는 App.css 브레이크포인트에서 정한다. */}
-              <div className="agenda-panel-brand">
-                <span className="agenda-panel-brand-dot" />
-                <span className="agenda-panel-brand-name">Map-It</span>
-              </div>
-              <h2>전체 일정</h2>
+              <PageHeader title="일정" />
+              <h2 className="agenda-panel-title">전체 일정</h2>
               <button
                 type="button"
                 className="agenda-panel-close"
@@ -563,8 +595,14 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
-        {/* 제보 페이지는 성공·실패를 화면 안에서 직접 보여주므로 토스트를 띄우지 않는다 */}
-        {activeView === 'report' && <FeedbackSheet variant="page" onClose={() => setActiveView('map')} />}
+        {/* 제보 화면은 성공·실패를 화면 안에서 직접 보여주므로 토스트를 띄우지 않는다.
+            다른 탭에 다녀와도 쓰던 글이 남도록 항상 띄워 두고 hidden으로만 가린다. */}
+        <ReportView
+          hidden={activeView !== 'report'}
+          kind={reportKind}
+          onKindChange={setReportKind}
+          onGoMap={() => setActiveView('map')}
+        />
 
         {status === 'no-key' && (
           <div className="map-overlay">
@@ -640,7 +678,16 @@ export default function MapView({ onAddClick }) {
               지도에 없는 행사를 알고 있다면 알려주세요.
             </p>
             {/* 빈 화면에서 할 수 있는 다음 행동을 하나 준다 */}
-            <button type="button" className="btn btn--primary btn--hug t-button" onClick={() => setActiveView('report')}>
+            <button type="button" className="btn btn--primary btn--hug t-button" onClick={() => {
+                // PC에는 제보 탭이 없다 — 기존 의견 보내기 창을 연다(App.css 브레이크포인트와 동일).
+                if (window.innerWidth >= 860) {
+                  setFeedbackOpen(true)
+                  return
+                }
+                setReportKind('event')
+                setActiveView('report')
+              }}
+            >
               행사 제보하기
             </button>
           </div>
@@ -678,6 +725,9 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
+        {/* 지도 아래쪽에 쌓이는 것들 — 내 위치 버튼, 그 아래 첫 방문 안내 카드.
+            한 줄로 쌓아 두면 카드 높이가 달라져도 버튼이 카드에 가려지지 않는다. */}
+        <div className="map-bottom">
         {!mapFailed && (
           <div className="map-controls">
             <button
@@ -706,6 +756,24 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
+        {introVisible && (
+          <section className="intro-card" aria-label="Map-It 안내">
+            <div className="intro-card-copy">
+              <p className="t-badge intro-card-eyebrow">Map-It</p>
+              <p className="t-heading intro-card-title">KAIST 행사를 지도에서 찾아보세요</p>
+              <p className="t-body-sm intro-card-desc">
+                핀을 누르면 시간과 장소가 나와요.
+                <br />
+                지도에 없는 행사는 제보 탭에서 알려 주세요.
+              </p>
+            </div>
+            <button type="button" className="btn btn--primary t-button" onClick={dismissIntro}>
+              확인
+            </button>
+          </section>
+        )}
+        </div>
+
         <MarkerDetailSheet
           group={selectedGroup}
           onClose={() => setSelectedGroup(null)}
@@ -727,7 +795,7 @@ export default function MapView({ onAddClick }) {
       </div>
 
       {/* 탭바는 지도 상태와 상관없이 항상 보인다 — 지도를 못 불러와도 일정·제보는 쓸 수 있다 */}
-      <TabBar active={activeView} onChange={setActiveView} />
+      <TabBar active={activeView} onChange={handleTabChange} />
     </div>
   )
 }
