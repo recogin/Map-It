@@ -176,6 +176,24 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .setting-row > div:first-child { flex: 1; min-width: 240px; }
   .buttons { display: flex; gap: 8px; }
 
+  /* 제목 바로 고치기 · 행사 수정 창 (Figma 285:2, 286:39) */
+  .title-btn { padding: 0; border: none; background: none; text-align: left; cursor: text; }
+  .title-btn:hover { color: var(--accent); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; }
+  .title-edit { display: flex; flex-direction: column; gap: 4px; }
+  .title-edit .input { height: 36px; background: var(--surface); outline: 2px solid var(--accent); outline-offset: -2px; }
+  .scrim.scrim--drawer { z-index: 15; align-items: stretch; justify-content: flex-end; padding: 0; } /* 확인 창(.scrim, 20)보다 아래 */
+  .drawer { width: min(480px, 100%); background: var(--surface); box-shadow: var(--shadow-sheet); }
+  .drawer-form { display: flex; flex-direction: column; height: 100%; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; height: 70px; padding: 0 24px; border-bottom: 1px solid var(--border); }
+  .drawer-close { width: 36px; height: 36px; border: none; border-radius: 8px; background: none; color: var(--text-muted); }
+  .drawer-close:hover { background: var(--sunken); }
+  .drawer-body { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 24px; overflow-y: auto; }
+  .input--area { height: 160px; padding: 10px 12px; resize: vertical; line-height: 1.52; }
+  .drawer-info { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 8px; background: var(--sunken); }
+  .drawer-info > div { display: flex; gap: 12px; }
+  .drawer-info > div > span:first-child { flex: none; width: 36px; }
+  .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); }
+
   /* 들어가기 · 확인 창 · 알림 */
   .gate { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
   .gate-card { display: flex; flex-direction: column; gap: 20px; width: min(400px, 100%); padding: 32px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-card); }
@@ -251,6 +269,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     </div>
   </div>
 </div>
+<div id="drawer" class="scrim scrim--drawer" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script>
@@ -264,11 +283,15 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   var ENDED_THRESHOLD = 2;
   // 백엔드에 기능이 생기면 true로 — docs/ADMIN_REDESIGN.md "2단계".
   var CAN = {
+    edit: false,   // PATCH /admin/markers/:id { title?, summary? } — 제목·내용 고치기
     expire: false, // POST /admin/markers/:id/expire — 지도에서 내리고 며칠 남겨 두기
   };
+  var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게
+  var SUMMARY_MAX = 2000;
 
   var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null };
-  var U = { route: "overview", inboxTab: "field", evPeriod: "upcoming", evSearch: "", evFixOnly: false, evSelected: {}, evPage: 1, subOpen: {} };
+  var U = { route: "overview", inboxTab: "field", evPeriod: "upcoming", evSearch: "", evFixOnly: false, evSelected: {}, evPage: 1, subOpen: {},
+    evEditing: null, evDraft: "", drawerId: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var view = $("view");
@@ -383,6 +406,10 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     return flags;
   }
   function needsFix(m) { return markerFlags(m).length > 0; }
+  // 백엔드가 hand_edited_fields(손으로 고친 칸 이름 목록)를 내려 줄 때만 보인다.
+  function editedNote(m) {
+    return Array.isArray(m.hand_edited_fields) && m.hand_edited_fields.length ? [["done", "손으로 고침"]] : [];
+  }
   function labelsHtml(flags) {
     if (!flags.length) return '<span class="muted">—</span>';
     return '<div class="labels">' + flags.map(function (f) { return '<span class="label label--' + f[0] + '">' + esc(f[1]) + "</span>"; }).join("") + "</div>";
@@ -586,12 +613,15 @@ export const ADMIN_HTML = String.raw`<!doctype html>
         rows.map(function (m) {
           var on = !!U.evSelected[m.id];
           return '<tr class="' + (on ? "selected" : "") + '"><td><input class="check" type="checkbox" data-act="ev-select" data-id="' + m.id + '" aria-label="선택"' + (on ? " checked" : "") + " /></td>" +
-            '<td><span class="cell-title">' + esc(m.title) + "</span></td>" +
+            "<td>" + titleCellHtml(m) + "</td>" +
             '<td class="nowrap">' + esc(fmtWhen(m)) + "</td>" +
             "<td>" + (place(m) ? esc(place(m)) : '<span class="muted">장소 없음</span>') + "</td>" +
-            "<td>" + labelsHtml(markerFlags(m)) + "</td>" +
-            '<td><div class="cell-actions">' + (isWebLink(m.source_url) ? '<a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 ↗</a>' : "") +
-            '<button class="link danger" data-act="ev-delete" data-id="' + m.id + '">삭제</button></div></td></tr>';
+            "<td>" + labelsHtml(markerFlags(m).concat(editedNote(m))) + "</td>" +
+            '<td><div class="cell-actions">' + (String(U.evEditing) === String(m.id)
+              ? '<button class="link" data-act="ev-title-save">저장</button><button class="link muted" data-act="ev-title-cancel">취소</button>'
+              : (isWebLink(m.source_url) ? '<a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 ↗</a>' : "") +
+                (CAN.edit ? '<button class="link" data-act="ev-edit" data-id="' + m.id + '">수정</button>' : "") +
+                '<button class="link danger" data-act="ev-delete" data-id="' + m.id + '">삭제</button>') + "</div></td></tr>";
         }).join("") + "</tbody></table></div>";
       var pager = "";
       if (pages > 1) {
@@ -602,6 +632,76 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       html += '<div class="table-footer"><span class="t-caption muted">' + list.length + "건 중 " + (start + 1) + "–" + (start + rows.length) + "</span>" + pager + "</div>";
     }
     $("evBody").innerHTML = html;
+    var editInput = $("evTitleInput");
+    if (editInput) { editInput.focus(); editInput.setSelectionRange(editInput.value.length, editInput.value.length); }
+  }
+  // 제목 칸 — 고칠 수 있으면 제목을 누르는 것으로 바로 고치기를 연다(Figma 285:2).
+  function titleCellHtml(m) {
+    if (String(U.evEditing) === String(m.id)) {
+      return '<form class="title-edit" data-form="ev-title"><input id="evTitleInput" class="input" maxlength="' + TITLE_MAX + '" aria-label="제목" value="' + esc(U.evDraft) + '" />' +
+        '<span class="t-caption muted">지금 제목: ' + esc(m.title) + " · Enter로 저장, Esc로 취소</span></form>";
+    }
+    if (!CAN.edit) return '<span class="cell-title">' + esc(m.title) + "</span>";
+    return '<button class="cell-title title-btn" data-act="ev-title" data-id="' + m.id + '" title="눌러서 제목 고치기">' + esc(m.title) + "</button>";
+  }
+  function markerById(id) { return S.markers.filter(function (x) { return String(x.id) === String(id); })[0]; }
+  // 고친 값을 서버에 보내고, 돌려받은 행사로 목록의 그 줄만 바꾼다.
+  async function patchMarker(id, body, doneMessage) {
+    try {
+      var updated = await api("/admin/markers/" + id, { method: "PATCH", body: body });
+      var m = markerById(id);
+      if (m && updated && updated.id != null) Object.assign(m, updated); else await loadAll(true);
+      toast(doneMessage);
+      return true;
+    } catch (e) {
+      if (e.message !== "unauthorized") toast("고치지 못했어요. 잠시 뒤 다시 해 주세요.", true);
+      return false;
+    }
+  }
+  async function saveTitle() {
+    var id = U.evEditing, m = markerById(id);
+    var title = U.evDraft.trim();
+    if (!m) { U.evEditing = null; updateEvents(); return; }
+    if (!title) { toast("제목을 입력해 주세요.", true); return; }
+    if (title === m.title) { U.evEditing = null; updateEvents(); return; }
+    if (await patchMarker(id, { title: title }, "제목을 고쳤어요.")) U.evEditing = null;
+    updateEvents();
+  }
+
+  /* ---------- 03 행사 수정 창 ---------- */
+  // 지금은 제목과 내용만 고친다. 날짜·시간·장소는 읽기만(장소는 좌표를 다시 잡아야 해서 뒤로 미룸).
+  function openDrawer(id) {
+    var m = markerById(id);
+    if (!m) return;
+    U.drawerId = id; U.evEditing = null;
+    $("drawer").innerHTML =
+      '<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><form id="drawerForm" class="drawer-form">' +
+      '<div class="drawer-head"><h2 id="drawerTitle" class="t-title">행사 수정</h2><button type="button" class="drawer-close" data-act="drawer-close" aria-label="닫기">✕</button></div>' +
+      '<div class="drawer-body">' +
+      '<label class="field"><span class="t-caption">제목</span><input id="edTitle" class="input" maxlength="' + TITLE_MAX + '" value="' + esc(m.title) + '" /></label>' +
+      '<label class="field"><span class="t-caption">내용</span><textarea id="edSummary" class="input input--area" maxlength="' + SUMMARY_MAX + '" placeholder="사용자 화면의 행사 상세에 보이는 글">' + esc(m.summary || "") + "</textarea></label>" +
+      '<div class="drawer-info"><div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" +
+      '<div><span class="t-caption muted">장소</span><span>' + (place(m) ? esc(place(m)) : "장소 없음") + "</span></div>" +
+      (isWebLink(m.source_url) ? '<div><span class="t-caption muted">원문</span><a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a></div>' : "") +
+      '<p class="t-caption muted">날짜·시간·장소는 아직 여기서 고칠 수 없어요.</p></div>' +
+      "</div>" +
+      '<div class="drawer-foot"><button type="button" class="btn btn--danger" data-act="ev-delete" data-id="' + m.id + '">이 행사 삭제</button>' +
+      '<div class="buttons"><button type="button" class="btn" data-act="drawer-close">취소</button><button type="submit" class="btn btn--primary">저장</button></div></div>' +
+      "</form></div>";
+    $("drawer").hidden = false;
+    $("edTitle").focus();
+  }
+  function closeDrawer() { U.drawerId = null; $("drawer").hidden = true; $("drawer").innerHTML = ""; }
+  async function saveDrawer() {
+    var id = U.drawerId, m = markerById(id);
+    if (!m) { closeDrawer(); return; }
+    var title = $("edTitle").value.trim(), summary = $("edSummary").value.trim();
+    if (!title) { toast("제목을 입력해 주세요.", true); $("edTitle").focus(); return; }
+    var body = {};
+    if (title !== m.title) body.title = title;
+    if (summary !== (m.summary || "")) body.summary = summary || null;
+    if (!Object.keys(body).length) { closeDrawer(); return; }
+    if (await patchMarker(id, body, "행사를 고쳤어요.")) { closeDrawer(); if (U.route === "events") updateEvents(); else render(); }
   }
   async function deleteEvents(ids) {
     var one = ids.length === 1;
@@ -612,6 +712,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     act(async function () {
       for (var i = 0; i < ids.length; i++) await api("/admin/markers/" + ids[i], { method: "DELETE" });
       ids.forEach(function (id) { delete U.evSelected[id]; });
+      if (U.drawerId != null && ids.map(String).indexOf(String(U.drawerId)) >= 0) closeDrawer();
     }, one ? "행사를 삭제했어요." : ids.length + "건을 삭제했어요.");
   }
 
@@ -783,6 +884,11 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       updateEvents();
     }
     else if (a === "ev-clear") { U.evSelected = {}; updateEvents(); }
+    else if (a === "ev-title") { var tm = markerById(id); if (tm) { U.evEditing = id; U.evDraft = tm.title; updateEvents(); } }
+    else if (a === "ev-title-save") saveTitle();
+    else if (a === "ev-title-cancel") { U.evEditing = null; updateEvents(); }
+    else if (a === "ev-edit") openDrawer(id);
+    else if (a === "drawer-close") closeDrawer();
     else if (a === "ev-delete") deleteEvents([id]);
     else if (a === "ev-delete-selected") deleteEvents(Object.keys(U.evSelected));
     else if (a === "inbox-tab") { location.hash = "#/inbox/" + v; }
@@ -827,6 +933,18 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       }
     }
   });
+  // 제목 바로 고치기 · 수정 창의 입력과 저장
+  document.addEventListener("input", function (e) { if (e.target.id === "evTitleInput") U.evDraft = e.target.value; });
+  document.addEventListener("submit", function (e) {
+    if (e.target.dataset.form === "ev-title") { e.preventDefault(); saveTitle(); }
+    else if (e.target.id === "drawerForm") { e.preventDefault(); saveDrawer(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !$("confirm").hidden) return;
+    if (U.drawerId != null) closeDrawer();
+    else if (U.evEditing != null) { U.evEditing = null; updateEvents(); }
+  });
+  $("drawer").addEventListener("mousedown", function (e) { if (e.target === $("drawer")) closeDrawer(); });
   $("refreshBtn").addEventListener("click", function () { loadAll(true).then(function (ok) { if (ok) toast("새로 불러왔어요."); }); });
   $("logoutBtn").addEventListener("click", function () { showGate(); });
   $("gateForm").addEventListener("submit", function (e) {

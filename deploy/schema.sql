@@ -123,6 +123,15 @@ CREATE TABLE IF NOT EXISTS submissions (
   processed_at TEXT
 );
 
+-- 지운 행사의 natural_key 묘비. 관리자 삭제·정리 cron이 마커를 지울 때 여기 넣고,
+-- /admin/ingest는 이 키를 건너뛴다 — 로컬 markers.db에 남은 행사가 다음 push에서
+-- 되살아나는 걸 막기 위함(docs/ADMIN_REDESIGN.md 5절 2번).
+CREATE TABLE IF NOT EXISTS marker_tombstones (
+  natural_key  TEXT PRIMARY KEY,
+  deleted_at   TEXT NOT NULL,
+  reason       TEXT
+);
+
 -- "특별 기간"(축제/대회 등) 배너·마커색 — 이력 관리 없이 "현재값 하나"만
 -- 유지(프론트 요청, 2026-10-01). id=1로 고정해 항상 한 행만 있게 강제하고,
 -- 관리자가 POST /admin/special-period로 덮어쓴다. active 여부는 저장 안 하고

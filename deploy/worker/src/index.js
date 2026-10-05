@@ -63,17 +63,28 @@ const PURGE_GRACE_DAYS = 3;
 async function purgeExpiredMarkers(env) {
   const cutoff = new Date(Date.now() - PURGE_GRACE_DAYS * 86400000).toISOString();
   const { results } = await env.DB
-    .prepare(`SELECT id FROM markers WHERE expires_at <= ?1`)
+    .prepare(`SELECT id, natural_key FROM markers WHERE expires_at <= ?1`)
     .bind(cutoff)
     .all();
-  const ids = (results || []).map((r) => r.id);
-  if (ids.length === 0) return 0;
+  const rows = results || [];
+  if (rows.length === 0) return 0;
+  const ids = rows.map((r) => r.id);
   const placeholders = ids.map((_, i) => `?${i + 1}`).join(",");
   await env.DB.batch([
+    ...tombstoneStatements(env, rows, "purged"),
     env.DB.prepare(`DELETE FROM marker_reports WHERE marker_id IN (${placeholders})`).bind(...ids),
     env.DB.prepare(`DELETE FROM markers WHERE id IN (${placeholders})`).bind(...ids),
   ]);
   return ids.length;
+}
+
+function tombstoneStatements(env, rows, reason) {
+  const now = new Date().toISOString();
+  return rows
+    .filter((r) => r.natural_key)
+    .map((r) => env.DB
+      .prepare(`INSERT OR REPLACE INTO marker_tombstones (natural_key, deleted_at, reason) VALUES (?1, ?2, ?3)`)
+      .bind(r.natural_key, now, reason));
 }
 
 async function adminPurgeExpired(request, env, cors) {
@@ -641,8 +652,12 @@ async function adminIngest(request, env, cors) {
     `INSERT INTO markers (${MARKER_COLS.join(", ")}) VALUES (${placeholders}) ` +
     `ON CONFLICT(natural_key) DO UPDATE SET ${updates}`;
 
+  const { results: tombRows } = await env.DB.prepare(`SELECT natural_key FROM marker_tombstones`).all();
+  const tombstoned = new Set((tombRows || []).map((r) => r.natural_key));
+  const accepted = markers.filter((m) => !tombstoned.has(m.natural_key));
+
   const now = new Date().toISOString();
-  const stmts = markers.map((m) => {
+  const stmts = accepted.map((m) => {
     const vals = MARKER_COLS.map((c) => {
       if (c === "created_at" || c === "updated_at") return m[c] || now;
       if (c === "is_multiday" || c === "location_changed") return m[c] ? 1 : 0;
@@ -650,8 +665,8 @@ async function adminIngest(request, env, cors) {
     });
     return env.DB.prepare(sql).bind(...vals);
   });
-  await env.DB.batch(stmts);
-  return json({ upserted: markers.length }, 200, cors);
+  if (stmts.length) await env.DB.batch(stmts);
+  return json({ upserted: accepted.length, skipped: markers.length - accepted.length }, 200, cors);
 }
 
 async function adminRead(request, env, cors, what) {
@@ -738,10 +753,14 @@ async function adminDeleteRow(request, env, cors, table, id) {
 // 안 하므로, 구조가 바뀌어 통짜 마커를 세분화한 경우처럼 이 방법으로 치워야 한다.
 async function adminDeleteMarker(request, env, cors, id) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
-  await env.DB.batch([
-    env.DB.prepare(`DELETE FROM marker_reports WHERE marker_id = ?1`).bind(id),
-    env.DB.prepare(`DELETE FROM markers WHERE id = ?1`).bind(id),
-  ]);
+  const marker = await env.DB.prepare(`SELECT id, natural_key FROM markers WHERE id = ?1`).bind(id).first();
+  if (marker) {
+    await env.DB.batch([
+      ...tombstoneStatements(env, [marker], "admin"),
+      env.DB.prepare(`DELETE FROM marker_reports WHERE marker_id = ?1`).bind(id),
+      env.DB.prepare(`DELETE FROM markers WHERE id = ?1`).bind(id),
+    ]);
+  }
   return json({ ok: true }, 200, cors);
 }
 
