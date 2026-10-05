@@ -191,7 +191,18 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .drawer-close { width: 36px; height: 36px; border: none; border-radius: 8px; background: none; color: var(--text-muted); }
   .drawer-close:hover { background: var(--sunken); }
   .drawer-body { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 24px; overflow-y: auto; }
-  .input--area { height: 160px; padding: 10px 12px; resize: vertical; line-height: 1.52; }
+  .input--area { height: 160px; padding: 10px 12px; resize: vertical; line-height: 1.52; font-family: inherit; font-size: 14px; }
+  .area-tools { display: flex; align-items: center; gap: 10px; }
+  .btn--small { height: 30px; padding: 0 10px; font-size: 13px; }
+  .btn--small b { font-weight: 700; }
+  .preview { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .preview-body { padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-primary); line-height: 1.52; word-break: break-word; }
+  .preview-body strong { font-weight: 700; }
+  .pv-line + .pv-line { margin-top: 4px; }
+  .pv-line--time { display: flex; gap: 8px; }
+  .pv-time { flex: none; min-width: 44px; font-weight: 700; color: var(--accent-pressed); white-space: nowrap; }
+  .pv-line--item { padding-left: 8px; color: var(--text-body); }
+  .pv-gap { height: 6px; }
   .drawer-info { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 8px; background: var(--sunken); }
   .drawer-info > div { display: flex; gap: 12px; }
   .drawer-info > div > span:first-child { flex: none; width: 36px; }
@@ -288,6 +299,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   var CAN = {
     edit: true,    // PATCH /admin/markers/:id { title?, summary? } — 제목·내용 고치기
     expire: false, // POST /admin/markers/:id/expire — 지도에서 내리고 며칠 남겨 두기
+    bold: false,   // 내용의 **굵게** 표시 — 사용자 화면이 같은 규칙으로 그리게 된 뒤에 켠다(docs/OPEN_ITEMS.md 3절)
   };
   var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게
   var SUMMARY_MAX = 2000;
@@ -686,7 +698,9 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       '<div class="drawer-head"><h2 id="drawerTitle" class="t-title">행사 수정</h2><button type="button" class="drawer-close" data-act="drawer-close" aria-label="닫기">✕</button></div>' +
       '<div class="drawer-body">' +
       '<div class="field">' + fieldHead(m, "title", "edTitle") + '<input id="edTitle" class="input" maxlength="' + TITLE_MAX + '" value="' + esc(m.title) + '" /></div>' +
-      '<div class="field">' + fieldHead(m, "summary", "edSummary") + '<textarea id="edSummary" class="input input--area" maxlength="' + SUMMARY_MAX + '" placeholder="사용자 화면의 행사 상세에 보이는 글">' + esc(m.summary || "") + "</textarea></div>" +
+      '<div class="field">' + fieldHead(m, "summary", "edSummary") + '<textarea id="edSummary" class="input input--area" maxlength="' + SUMMARY_MAX + '" placeholder="사용자 화면의 행사 상세에 보이는 글">' + esc(m.summary || "") + "</textarea>" +
+      (CAN.bold ? '<div class="area-tools"><button type="button" class="btn btn--small" data-act="ev-bold" title="선택한 글자를 굵게 (Ctrl+B)"><b>굵게</b></button><span class="t-caption muted">굵게 할 글자를 선택하고 누르세요. 한 번 더 누르면 풀려요.</span></div>' +
+        '<div class="preview"><span class="t-caption muted">사용자 화면에 보이는 모습</span><div id="edPreview" class="preview-body">' + summaryPreviewHtml(m.summary || "") + "</div></div>" : "") + "</div>" +
       '<div class="drawer-info"><div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" +
       '<div><span class="t-caption muted">장소</span><span>' + (place(m) ? esc(place(m)) : "장소 없음") + "</span></div>" +
       (isWebLink(m.source_url) ? '<div><span class="t-caption muted">원문</span><a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a></div>' : "") +
@@ -698,6 +712,46 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     $("drawer").hidden = false;
     $("edTitle").focus();
   }
+  // 사용자 화면(MarkerDetailSheet의 SummaryRow)과 같은 규칙으로 내용을 그린다:
+  // **글자**만 굵게, 두 줄 이상이면 "HH:MM 글"은 시간 칸을 나누고 "["로 시작하는 줄은 들여쓴다.
+  function boldHtml(line) { return esc(line).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }
+  function summaryPreviewHtml(text) {
+    text = String(text || "").trim();
+    if (!text) return '<span class="muted">내용 없음</span>';
+    var lines = text.split("\n"), structured = lines.length > 1;
+    return lines.map(function (line) {
+      if (line === "") return '<div class="pv-gap"></div>';
+      var t = structured && line.match(/^(\d{2}:\d{2})\s(.+)$/);
+      if (t) return '<div class="pv-line pv-line--time"><span class="pv-time">' + esc(t[1]) + "</span><span>" + boldHtml(t[2]) + "</span></div>";
+      if (structured && line.charAt(0) === "[") return '<div class="pv-line pv-line--item">' + boldHtml(line) + "</div>";
+      return '<div class="pv-line">' + boldHtml(line) + "</div>";
+    }).join("");
+  }
+  // 선택한 글자를 **로 감싸거나 푼다. 굵게는 한 줄 안에서만 통하므로 여러 줄을 고르면 줄마다 감싼다.
+  function toggleBold() {
+    var ta = $("edSummary");
+    if (!ta) return;
+    var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+    if (a === b) { toast("굵게 할 글자를 먼저 선택해 주세요.", true); ta.focus(); return; }
+    // 선택 바깥에 바로 **가 붙어 있으면 그것까지 포함해서 본다(굵은 글자 안쪽만 골랐을 때 풀리게).
+    if (v.slice(a - 2, a) === "**" && v.slice(b, b + 2) === "**") { a -= 2; b += 2; }
+    var sel = v.slice(a, b);
+    function split3(seg) { var m = seg.match(/^(\s*)([\s\S]*?)(\s*)$/); return [m[1], m[2], m[3]]; }
+    function isBold(core) { return core.length > 4 && core.slice(0, 2) === "**" && core.slice(-2) === "**" && core.slice(2, -2).indexOf("**") < 0; }
+    var segs = sel.split("\n").map(split3);
+    // 고른 줄이 모두 이미 굵으면 풀고, 아니면 모두 굵게
+    var allBold = segs.filter(function (p) { return p[1]; }).every(function (p) { return isBold(p[1]); });
+    var parts = segs.map(function (p) {
+      if (!p[1]) return p.join("");
+      return p[0] + (allBold ? p[1].slice(2, -2) : "**" + p[1].split("**").join("") + "**") + p[2];
+    });
+    var out = parts.join("\n");
+    if ((v.length - sel.length + out.length) > SUMMARY_MAX) { toast("내용이 너무 길어요. " + SUMMARY_MAX + "자까지 쓸 수 있어요.", true); return; }
+    ta.value = v.slice(0, a) + out + v.slice(b);
+    ta.focus(); ta.setSelectionRange(a, a + out.length);
+    updatePreview();
+  }
+  function updatePreview() { var p = $("edPreview"), ta = $("edSummary"); if (p && ta) p.innerHTML = summaryPreviewHtml(ta.value); }
   // 칸 이름 줄. 손으로 고친 칸이면 "자동 값으로 되돌리기"가 붙는다.
   function fieldHead(m, field, inputId) {
     var edited = handEdited(m).indexOf(field) >= 0;
@@ -922,6 +976,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else if (a === "ev-edit") openDrawer(id);
     else if (a === "drawer-close") closeDrawer();
     else if (a === "ev-reset-field") resetField(id, el.dataset.field);
+    else if (a === "ev-bold") toggleBold();
     else if (a === "ev-delete") deleteEvents([id]);
     else if (a === "ev-delete-selected") deleteEvents(Object.keys(U.evSelected));
     else if (a === "inbox-tab") { location.hash = "#/inbox/" + v; }
@@ -967,7 +1022,13 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     }
   });
   // 제목 바로 고치기 · 수정 창의 입력과 저장
-  document.addEventListener("input", function (e) { if (e.target.id === "evTitleInput") U.evDraft = e.target.value; });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "evTitleInput") U.evDraft = e.target.value;
+    else if (e.target.id === "edSummary") updatePreview();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (CAN.bold && e.target.id === "edSummary" && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "b" || e.key === "B")) { e.preventDefault(); toggleBold(); }
+  });
   document.addEventListener("submit", function (e) {
     if (e.target.dataset.form === "ev-title") { e.preventDefault(); saveTitle(); }
     else if (e.target.id === "drawerForm") { e.preventDefault(); saveDrawer(); }
