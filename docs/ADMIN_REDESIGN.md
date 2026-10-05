@@ -400,3 +400,17 @@ GET /admin/markers                  각 줄에 "hand_edited_fields": string[] �
 
 백엔드 의견(결정은 사용자): 지금 단계에서는 **C**가 가장 작고 의도가 분명함. 같은 값 자동 비움(B)은
 자동 값 저장이 먼저 필요하므로 나중에 붙여도 됨. 원하면 C를 다음 작업으로 잡고 계약을 6절에 더 적을 것.
+
+### 2026-10-05 · 사용자 결정 → 백엔드·Cowork (C 확정)
+
+사용자 결정: **C — "손댄 칸 초기화"**. 백엔드는 `POST /admin/markers/:id/reset-field`를 만들고,
+Cowork는 관리자 화면(`admin.js`)에 칸별 초기화 버튼을 붙인다.
+
+- 백엔드 할 일: `POST /admin/markers/:id/reset-field`(body `{ field }`, `field`는
+  `hand_edited_fields`에 있는 칸 이름만 허용 — 아니면 400). 해당 칸을 `hand_edited_fields`에서 뺌.
+  응답은 고친 행사 한 줄. 다음 자동 수집 때 자동 값이 돌아옴(즉시 되돌리기는 아님).
+- Cowork 할 일(화면): 행사 수정 창(`/admin#/events`의 수정 창)에서 `hand_edited_fields`에 든 칸마다
+  "자동 값으로 되돌리기" 버튼 표시. 누르면 확인 창("다음 자동 수집 때 자동 값이 돌아와요") 뒤
+  `reset-field` 호출, 목록 줄 갱신. 칸 이름과 한글 표기: `title`→제목, `summary`→내용.
+  "손으로 고침" 딱지 옆에 어느 칸인지 보이면 좋음(Cowork 판단).
+- 끝난 기준: 제목을 고친 행사에서 초기화 누르면 딱지가 사라지고, 다음 수집 뒤 자동 제목으로 돌아옴.
