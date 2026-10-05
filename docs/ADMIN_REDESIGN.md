@@ -28,7 +28,7 @@
   `/admin/ingest`가 그 키를 건너뛰고 `skipped` 수 응답, 정리 cron의 완전 삭제도 기록
   (설계: 6절 2026-10-05 백엔드 답 1). 끝난 기준: 관리자 화면에서 지운 행사가 다음 수집 뒤에도
   안 돌아옴.
-- [ ] B2. 손으로 고친 칸을 자동 수집이 덮어쓰지 않게 — `markers.hand_edited_fields`(JSON 배열),
+- [x] B2(로컬 검증 완료·미커밋 아님·미배포, 원격 마이그레이션 먼저 필요: `deploy/migrations/2026-10-05_hand_edited_fields.sql`). 손으로 고친 칸을 자동 수집이 덮어쓰지 않게 — `markers.hand_edited_fields`(JSON 배열),
   `/admin/ingest`는 줄마다 그 칸을 빼고 갱신. `MARKER_COLS`에는 넣지 않음. 끝난 기준: 제목을
   고친 행사가 다음 수집 뒤에도 고친 제목 그대로.
 - [ ] B3. 제목·내용 수정 API — 계약은 4-2절. `PATCH /admin/markers/:id`(`title`, `summary`만),

@@ -645,16 +645,33 @@ async function adminIngest(request, env, cors) {
   const markers = Array.isArray(body.markers) ? body.markers : [];
   if (!markers.length) return json({ detail: "markers 배열이 비어 있습니다." }, 400, cors);
 
-  const placeholders = MARKER_COLS.map((_, i) => `?${i + 1}`).join(", ");
-  const updates = MARKER_COLS.filter((c) => c !== "natural_key")
-    .map((c) => `${c} = excluded.${c}`).join(", ");
-  const sql =
-    `INSERT INTO markers (${MARKER_COLS.join(", ")}) VALUES (${placeholders}) ` +
-    `ON CONFLICT(natural_key) DO UPDATE SET ${updates}`;
-
   const { results: tombRows } = await env.DB.prepare(`SELECT natural_key FROM marker_tombstones`).all();
   const tombstoned = new Set((tombRows || []).map((r) => r.natural_key));
   const accepted = markers.filter((m) => !tombstoned.has(m.natural_key));
+
+  const { results: handRows } = await env.DB
+    .prepare(`SELECT natural_key, hand_edited_fields FROM markers WHERE hand_edited_fields IS NOT NULL`)
+    .all();
+  const handEdited = new Map(
+    (handRows || []).map((r) => [r.natural_key, new Set(JSON.parse(r.hand_edited_fields))]),
+  );
+
+  const placeholders = MARKER_COLS.map((_, i) => `?${i + 1}`).join(", ");
+  const sqlByProtected = new Map();
+  const sqlFor = (protectedFields) => {
+    const key = [...protectedFields].sort().join(",");
+    if (!sqlByProtected.has(key)) {
+      const updates = MARKER_COLS
+        .filter((c) => c !== "natural_key" && !protectedFields.has(c))
+        .map((c) => `${c} = excluded.${c}`).join(", ");
+      sqlByProtected.set(
+        key,
+        `INSERT INTO markers (${MARKER_COLS.join(", ")}) VALUES (${placeholders}) ` +
+          `ON CONFLICT(natural_key) DO UPDATE SET ${updates}`,
+      );
+    }
+    return sqlByProtected.get(key);
+  };
 
   const now = new Date().toISOString();
   const stmts = accepted.map((m) => {
@@ -663,7 +680,8 @@ async function adminIngest(request, env, cors) {
       if (c === "is_multiday" || c === "location_changed") return m[c] ? 1 : 0;
       return m[c] ?? null;
     });
-    return env.DB.prepare(sql).bind(...vals);
+    const protectedFields = handEdited.get(m.natural_key) || new Set();
+    return env.DB.prepare(sqlFor(protectedFields)).bind(...vals);
   });
   if (stmts.length) await env.DB.batch(stmts);
   return json({ upserted: accepted.length, skipped: markers.length - accepted.length }, 200, cors);

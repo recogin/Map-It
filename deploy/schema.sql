@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS markers (
   source_url      TEXT,
   expires_at      TEXT    NOT NULL,      -- ISO8601, UTC. WHERE expires_at > now 로 TTL 필터
   created_at      TEXT    NOT NULL,
-  updated_at      TEXT    NOT NULL
+  updated_at      TEXT    NOT NULL,
+  hand_edited_fields TEXT                -- JSON 배열, 관리자가 손댄 칸. /admin/ingest가 그 칸은 덮어쓰지 않음
 );
 
 CREATE INDEX IF NOT EXISTS idx_markers_expires ON markers (expires_at);
