@@ -213,6 +213,19 @@ Figma: Map-It 파일 "Admin (백오피스)" 페이지 `284:2`. 뼈대(왼쪽 메
 - 5절 6번(행사 낱말 없는 글이 버려짐): 4-3 전까지는 관리자가 직접 올릴 수 없는 게 맞음.
   `is_map_worthy()` 조정은 자동화 쪽 소관(`docs/OPEN_ITEMS.md` 3절과 같이 봐야 함).
 
+**계획 변경 (2026-10-05, 사용자 요청):** 4-2 중 **장소 수정**(건물·호실 바꾸고 좌표 다시 잡기)을
+중간고사 전에 끝냄 — 그 다음 작업(행사 수정 전체, 4-3)이 이 위에 얹히므로. 우선순위:
+1) tombstone(5절 2번) → 2) `hand_edited_fields` + ingest가 손댄 칸 건너뛰기 → 3) 장소 수정
+(`PATCH /admin/markers/:id`: `building_code`·`room`·`location_raw`) → 4) `hidden_at`(4-1).
+
+장소 수정 설계 제안(백엔드 확인 필요):
+- 좌표: Worker에 건물 사전이 없으므로 D1 `buildings(code PK, name, lat, lng)` 테이블을
+  `maps/kaist/buildings.json`에서 생성한 SQL로 채움. 화면은 건물 목록을 `GET /admin/buildings`로 받아
+  고르게 함(직접 좌표 입력 없음). 좌표는 `geocode_source='manual'`.
+- 손댄 칸은 `hand_edited_fields`(JSON 배열, 예 `["building_code","lat","lng"]`)에 기록. ingest 업서트는
+  이 칸들을 SET에서 뺌 — 그래야 자동 수집이 다시 와도 손댄 장소가 안 돌아감.
+- 응답: `PATCH` 후 `GET /markers`에 즉시 반영.
+
 **배포 기록 (2026-10-05, Claude Code 세션):** 커밋 `43426fd`, `wrangler deploy` 버전
 `2b556ef6`. 라이브 확인: `/admin` 200 (시크릿 입력 화면 정상, 콘솔 오류 없음),
 `/markers`·`/special-period` 200, `/admin/markers` 인증 없이 401. 실제 데이터로 9개 화면
