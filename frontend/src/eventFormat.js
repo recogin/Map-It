@@ -115,3 +115,24 @@ export function josa(word, withBatchim, withoutBatchim) {
   const useWith = jong !== 0 && !(withoutBatchim === '로' && jong === 8)
   return `${word}${useWith ? withBatchim : withoutBatchim}`
 }
+
+// 내용 줄의 **글자**를 굵게 — 한 줄 안에서만 짝을 맞추고, 짝이 안 맞는 **는 그대로 둔다.
+// 관리자 미리보기(deploy/worker/src/admin.js의 boldHtml)와 같은 규칙이어야 한다.
+export function splitBold(line) {
+  const parts = []
+  const re = /\*\*(.+?)\*\*/g
+  let last = 0
+  let m
+  while ((m = re.exec(line)) !== null) {
+    if (m.index > last) parts.push({ text: line.slice(last, m.index), bold: false })
+    parts.push({ text: m[1], bold: true })
+    last = re.lastIndex
+  }
+  if (last < line.length) parts.push({ text: line.slice(last), bold: false })
+  return parts
+}
+
+// ** 표시를 뺀 글자 — 길이 판단("더 보기")에 쓴다.
+export function stripBold(text) {
+  return text.replace(/\*\*(.+?)\*\*/g, '$1')
+}

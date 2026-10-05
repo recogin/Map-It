@@ -45,7 +45,7 @@ function AgendaRow({ event, now, onSelect }) {
       <span className={`agenda-row-time${live ? ' agenda-row-time--live' : ''}`}>{event.time_start || ''}</span>
       <span className="agenda-row-body">
         <span className="agenda-row-title-line">
-          <span className="agenda-row-title">{event.title.replace(/^\[.*?\]\s*/, '')}</span>
+          <span className="agenda-row-title">{event.title}</span>
           {live && <span className="agenda-live-badge">LIVE</span>}
         </span>
         {location && <span className="agenda-row-meta">{location}</span>}

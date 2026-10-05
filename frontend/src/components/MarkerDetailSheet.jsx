@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, hasEnded } from '../eventFormat'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, hasEnded, splitBold, stripBold } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { CheckIcon } from '../icons'
@@ -222,13 +222,17 @@ function SheetList({ group, me, now, endedThreshold, onPick }) {
 // 영역을 두면 손가락이 어느 쪽을 움직이는지 헷갈려서 바꿨다(2026-10-02).
 const SUMMARY_LINES = 5
 
+// 내용 한 줄의 **글자**를 <strong>으로. 사용자 제보 글도 들어오므로 HTML로 넣지 않고 React 요소로 그린다.
+function renderBold(line) {
+  return splitBold(line).map((p, j) => (p.bold ? <strong key={j}>{p.text}</strong> : <Fragment key={j}>{p.text}</Fragment>))
+}
+
 function SummaryRow({ summary }) {
   const [expanded, setExpanded] = useState(false)
   const lines = summary.split('\n')
-  // 한 줄짜리 설명문은 header처럼 굵게 나오면 어색함 — 구조화된(여러 줄)
-  // summary에만 헤더/시간/항목 스타일을 적용한다(2026-09-16).
+  // 굵기는 관리자가 `**글자**`로 감싼 부분만 준다(자동으로 굵히지 않음, 2026-10-05).
   const structured = lines.length > 1
-  const tooLong = structured ? lines.length > SUMMARY_LINES : summary.length > 120
+  const tooLong = structured ? lines.length > SUMMARY_LINES : stripBold(summary).length > 120
   const shown = structured && !expanded ? lines.slice(0, SUMMARY_LINES) : lines
 
   return (
@@ -243,20 +247,20 @@ function SummaryRow({ summary }) {
               return (
                 <div key={i} className="sheet-summary-line sheet-summary-line--time">
                   <span className="sheet-summary-time">{timeMatch[1]}</span>
-                  <span>{timeMatch[2]}</span>
+                  <span>{renderBold(timeMatch[2])}</span>
                 </div>
               )
             }
             if (structured && line.startsWith('[')) {
               return (
                 <div key={i} className="sheet-summary-line sheet-summary-line--item">
-                  {line}
+                  {renderBold(line)}
                 </div>
               )
             }
             return (
-              <div key={i} className={`sheet-summary-line${structured ? ' sheet-summary-line--header' : ''}`}>
-                {line}
+              <div key={i} className="sheet-summary-line">
+                {renderBold(line)}
               </div>
             )
           })}

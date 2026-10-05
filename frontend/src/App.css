@@ -858,10 +858,6 @@
   white-space: nowrap;
 }
 
-.sheet-summary-line--header {
-  font-weight: 700;
-}
-
 .sheet-summary-line--item {
   padding-left: 8px;
   color: var(--color-text-body);
@@ -1013,19 +1009,20 @@
   border-top: none;
 }
 
+/* 아래 .detail-buttons와 간격·폭을 맞춘다 — 칩 두 개가 줄을 반씩 채움 */
 .detail-chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-md);
 }
 
 /* Action Chip(204:27) — mint 배경 + green 글자, 높이 36 */
 .chip {
   display: inline-flex;
+  flex: 1 1 0;
+  min-width: 0;
   align-items: center;
   justify-content: center;
   gap: var(--spacing-sm);
-  min-width: 140px;
   height: 36px;
   padding: 0 var(--spacing-md);
   border: none;
@@ -1045,7 +1042,6 @@
 @media (max-width: 374px) {
   .chip {
     gap: var(--spacing-xs);
-    min-width: 0;
     padding: 0 10px;
   }
 }
@@ -1871,11 +1867,17 @@
 
 .agenda-row-title-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
 }
 
+/* 제목은 두 줄까지만 — 넘치면 말줄임. LIVE 딱지는 첫 줄에 맞춘다 */
 .agenda-row-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
   font-size: var(--font-size-body-sm);
   font-weight: 700;
   line-height: 1.2;
@@ -1884,6 +1886,7 @@
 
 .agenda-live-badge {
   flex: none;
+  margin-top: 1px;
   padding: 2px 6px;
   border-radius: var(--radius-pill);
   background: #d14343;
