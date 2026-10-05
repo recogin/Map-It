@@ -299,7 +299,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   var CAN = {
     edit: true,    // PATCH /admin/markers/:id { title?, summary? } — 제목·내용 고치기
     expire: false, // POST /admin/markers/:id/expire — 지도에서 내리고 며칠 남겨 두기
-    bold: false,   // 내용의 **굵게** 표시 — 사용자 화면이 같은 규칙으로 그리게 된 뒤에 켠다(docs/OPEN_ITEMS.md 3절)
+    bold: true,    // 내용의 **굵게** 표시 — 사용자 화면이 같은 규칙으로 그리게 된 뒤에 켠다(docs/OPEN_ITEMS.md 3절)
   };
   var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게
   var SUMMARY_MAX = 2000;
