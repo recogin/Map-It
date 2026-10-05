@@ -18,6 +18,7 @@
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
  *   PATCH  /admin/markers/:id         Bearer — { title?, summary? } 제목·내용 수정(고친 칸은 hand_edited_fields로 보호)
+ *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
  *                                     구조 변경으로 natural_key가 아예 없어진 옛 마커 정리용
  *   POST   /survey/sus                { q1..q10: 1-5, affiliation, tlx_mental..tlx_frustration: 0-100, comment? }
@@ -211,6 +212,10 @@ export default {
       const resolveMatch = pathname.match(/^\/admin\/markers\/(\d+)\/resolve$/);
       if (request.method === "POST" && resolveMatch) {
         return await adminResolveMarker(request, env, cors, Number(resolveMatch[1]));
+      }
+      const resetFieldMatch = pathname.match(/^\/admin\/markers\/(\d+)\/reset-field$/);
+      if (request.method === "POST" && resetFieldMatch) {
+        return await adminResetField(request, env, cors, Number(resetFieldMatch[1]));
       }
       const resultMatch = pathname.match(/^\/admin\/markers\/(\d+)\/result$/);
       if (request.method === "POST" && resultMatch) {
@@ -712,6 +717,27 @@ async function adminListMarkers(request, env, cors) {
 
 function toAdminRow(r) {
   return { ...rowToEvent(r), hand_edited_fields: r.hand_edited_fields ? JSON.parse(r.hand_edited_fields) : [] };
+}
+
+// 손댄 칸 하나를 자동 수집 쪽으로 되돌린다. 다음 수집 때 자동 값이 돌아옴(즉시 아님).
+async function adminResetField(request, env, cors, id) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const body = await request.json().catch(() => ({}));
+  const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
+  if (!row) return json({ detail: `id=${id} 마커 없음` }, 404, cors);
+
+  const handEdited = row.hand_edited_fields ? JSON.parse(row.hand_edited_fields) : [];
+  if (typeof body.field !== "string" || !handEdited.includes(body.field)) {
+    return json({ detail: "손으로 고친 칸이 아닙니다." }, 400, cors);
+  }
+  const remaining = handEdited.filter((f) => f !== body.field);
+  await env.DB
+    .prepare(`UPDATE markers SET hand_edited_fields = ?1, updated_at = ?2 WHERE id = ?3`)
+    .bind(remaining.length ? JSON.stringify(remaining) : null, new Date().toISOString(), id)
+    .run();
+
+  const updated = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
+  return json(toAdminRow(updated), 200, cors);
 }
 
 // 제목·내용만 고친다(4-2절). 고친 칸은 hand_edited_fields에 쌓여서 다음 수집이 덮어쓰지 않는다(B2).
