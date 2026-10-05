@@ -283,7 +283,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   var ENDED_THRESHOLD = 2;
   // 백엔드에 기능이 생기면 true로 — docs/ADMIN_REDESIGN.md "2단계".
   var CAN = {
-    edit: false,   // PATCH /admin/markers/:id { title?, summary? } — 제목·내용 고치기
+    edit: true,    // PATCH /admin/markers/:id { title?, summary? } — 제목·내용 고치기
     expire: false, // POST /admin/markers/:id/expire — 지도에서 내리고 며칠 남겨 두기
   };
   var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게

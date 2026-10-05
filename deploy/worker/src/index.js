@@ -17,6 +17,7 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
+ *   PATCH  /admin/markers/:id         Bearer — { title?, summary? } 제목·내용 수정(고친 칸은 hand_edited_fields로 보호)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
  *                                     구조 변경으로 natural_key가 아예 없어진 옛 마커 정리용
  *   POST   /survey/sus                { q1..q10: 1-5, affiliation, tlx_mental..tlx_frustration: 0-100, comment? }
@@ -227,6 +228,9 @@ export default {
       if (request.method === "DELETE" && markerIdMatch) {
         return await adminDeleteMarker(request, env, cors, Number(markerIdMatch[1]));
       }
+      if (request.method === "PATCH" && markerIdMatch) {
+        return await adminPatchMarker(request, env, cors, Number(markerIdMatch[1]));
+      }
       if (request.method === "POST" && pathname === "/survey/sus") {
         return await postSusSurvey(request, env, cors);
       }
@@ -256,7 +260,7 @@ function corsHeaders(request, env) {
   const allow = allowed.includes("*") ? "*" : (allowed.includes(origin) ? origin : allowed[0] || "*");
   return {
     "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin",
   };
@@ -703,7 +707,48 @@ async function adminListMarkers(request, env, cors) {
   const { results } = await env.DB
     .prepare(`SELECT * FROM markers ORDER BY date_start, COALESCE(time_start, '99:99')`)
     .all();
-  return json((results || []).map(rowToEvent), 200, cors);
+  return json((results || []).map(toAdminRow), 200, cors);
+}
+
+function toAdminRow(r) {
+  return { ...rowToEvent(r), hand_edited_fields: r.hand_edited_fields ? JSON.parse(r.hand_edited_fields) : [] };
+}
+
+// 제목·내용만 고친다(4-2절). 고친 칸은 hand_edited_fields에 쌓여서 다음 수집이 덮어쓰지 않는다(B2).
+async function adminPatchMarker(request, env, cors, id) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const body = await request.json().catch(() => ({}));
+  const changes = {};
+  if (body.title !== undefined) {
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    if (!title || title.length > 120) return json({ detail: "제목은 앞뒤 공백을 뺀 1~120자여야 합니다." }, 400, cors);
+    changes.title = title;
+  }
+  if (body.summary !== undefined) {
+    if (body.summary !== null && (typeof body.summary !== "string" || body.summary.length > 2000)) {
+      return json({ detail: "내용은 2000자 이하 문자열이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.summary = body.summary === null ? null : body.summary.trim() || null;
+  }
+  const cols = Object.keys(changes);
+  if (!cols.length) return json({ detail: "title 또는 summary 중 하나 이상이 필요합니다." }, 400, cors);
+
+  const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
+  if (!row) return json({ detail: `id=${id} 마커 없음` }, 404, cors);
+
+  const handEdited = [...new Set([
+    ...(row.hand_edited_fields ? JSON.parse(row.hand_edited_fields) : []),
+    ...cols,
+  ])];
+  const setSql = cols.map((c, i) => `${c} = ?${i + 1}`).join(", ");
+  const n = cols.length;
+  await env.DB
+    .prepare(`UPDATE markers SET ${setSql}, hand_edited_fields = ?${n + 1}, updated_at = ?${n + 2} WHERE id = ?${n + 3}`)
+    .bind(...cols.map((c) => changes[c]), JSON.stringify(handEdited), new Date().toISOString(), id)
+    .run();
+
+  const updated = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
+  return json(toAdminRow(updated), 200, cors);
 }
 
 // 경기 결과(카포전 깃발) 설정 — admin 페이지 "경기 결과" 섹션 전용.

@@ -31,7 +31,7 @@
 - [x] B2(로컬 검증 완료·미커밋 아님·미배포, 원격 마이그레이션 먼저 필요: `deploy/migrations/2026-10-05_hand_edited_fields.sql`). 손으로 고친 칸을 자동 수집이 덮어쓰지 않게 — `markers.hand_edited_fields`(JSON 배열),
   `/admin/ingest`는 줄마다 그 칸을 빼고 갱신. `MARKER_COLS`에는 넣지 않음. 끝난 기준: 제목을
   고친 행사가 다음 수집 뒤에도 고친 제목 그대로.
-- [ ] B3. 제목·내용 수정 API — 계약은 4-2절. `PATCH /admin/markers/:id`(`title`, `summary`만),
+- [x] B3(배포 version 653d5c68, 라이브 검증 완료). 제목·내용 수정 API — 계약은 4-2절. `PATCH /admin/markers/:id`(`title`, `summary`만),
   `GET /admin/markers` 각 줄에 `hand_edited_fields` 추가. 배포할 때 `admin.js`의 `CAN.edit`를
   `true`로 바꿈(화면은 이미 만들어져 있음 — 3-2절). 끝난 기준: `/admin#/events`에서 제목을 눌러
   고치면 사용자 화면(`GET /markers`)에도 바로 바뀌고, `GET /markers` 응답에는
