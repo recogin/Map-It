@@ -60,6 +60,8 @@ python -m scripts.pull_reports        # 현장 제보·의견 조회 (터미널 
 
 ## 관리 페이지 — `/admin`
 
+화면 코드는 `deploy/worker/src/admin.js`(HTML 문자열 하나), API·라우팅은 `index.js`에 있음.
+
 **`https://mapit-api.<계정>.workers.dev/admin`** — 제보·의견을 폰/브라우저에서 보고
 처리하는 웹 페이지. `INGEST_SECRET`을 입력하면 `localStorage`에 저장돼 다음에 또
 안 물어봄(기기별로 한 번씩).

@@ -1,0 +1,843 @@
+// Map-It 관리 화면(/admin) — 화면 코드만 따로 둔 파일. index.js가 그대로 내려보낸다.
+// 설계·단계·백엔드와 주고받을 내용: docs/ADMIN_REDESIGN.md, Figma "Admin (백오피스)" 페이지.
+//
+// String.raw 템플릿이라 역슬래시는 그대로 써도 되지만(정규식 등), 안에서 백틱과
+// 달러-중괄호는 쓰면 안 된다 — 그래서 화면 스크립트는 문자열 더하기로만 쓴다.
+export const ADMIN_HTML = String.raw`<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Map-It 관리</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+  /* 색·간격·글자 크기는 frontend/src/styles/tokens.css 와 같은 값(같은 Figma 변수). */
+  :root {
+    color-scheme: light;
+    --surface: #ffffff; --sunken: #f1f2f3; --mint: #edf8f1;
+    --text-primary: #121417; --text-body: #373d47; --text-muted: #676c73;
+    --border: #d9d8d4; --accent: #0e8a4c; --accent-pressed: #0b6b3a;
+    --warn-text: #b45309; --warn-bg: #fef3c7; --danger: #d14343; --danger-bg: rgba(209, 67, 67, 0.12);
+    --blue-text: #2563eb; --blue-bg: #dbeafe; --gray-text: #6b7178;
+    --shadow-card: 0 1px 3px rgba(18, 20, 23, 0.08), 0 6px 16px rgba(18, 20, 23, 0.06);
+    --shadow-sheet: 0 -2px 24px rgba(18, 20, 23, 0.14), 0 -8px 40px rgba(18, 20, 23, 0.08);
+    --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { font: 400 14px/1.52 var(--font); background: var(--sunken); color: var(--text-body); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+
+  /* 글자 — Figma 텍스트 스타일 */
+  .t-display { font-weight: 700; font-size: 24px; line-height: 1.32; letter-spacing: -0.01em; color: var(--text-primary); }
+  .t-title { font-weight: 700; font-size: 19px; line-height: 1.4; color: var(--text-primary); }
+  .t-heading { font-weight: 700; font-size: 17px; line-height: 1.44; color: var(--text-primary); }
+  .t-body { font-size: 15px; line-height: 1.62; color: var(--text-primary); }
+  .t-body-med { font-weight: 500; font-size: 15px; line-height: 1.5; color: var(--text-primary); }
+  .t-caption { font-weight: 500; font-size: 13px; line-height: 1.38; }
+  .muted { color: var(--text-muted); }
+  .danger { color: var(--danger); }
+  .warn { color: var(--warn-text); }
+
+  /* 뼈대 — Figma Admin 페이지: 왼쪽 메뉴 240, 위 줄 70 */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { flex: none; width: 240px; display: flex; flex-direction: column; gap: 4px; padding: 0 16px 24px; background: var(--surface); border-right: 1px solid var(--border); position: sticky; top: 0; height: 100vh; }
+  .logo { flex: none; display: flex; align-items: center; gap: 8px; height: 70px; padding-left: 16px; white-space: nowrap; }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .nav-group { padding: 16px 16px 6px; }
+  .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0 12px 0 16px; border-radius: 12px; }
+  .nav-item:hover { background: var(--sunken); }
+  .nav-item[aria-current="page"] { background: var(--accent); color: #fff; font-weight: 500; font-size: 15px; }
+  .count { padding: 2px 8px; border-radius: 999px; background: var(--mint); color: var(--accent); font-weight: 700; font-size: 12px; line-height: 1.28; }
+  .nav-item[aria-current="page"] .count { background: var(--surface); }
+  .sidebar-spacer { flex: 1; }
+  .sidebar-link { display: flex; align-items: center; width: 100%; height: 40px; padding: 0 16px; border: none; border-radius: 12px; background: none; color: var(--text-muted); text-align: left; }
+  .sidebar-link:hover { background: var(--sunken); }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 70px; padding: 0 32px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .live { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--mint); color: var(--accent); }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .view { display: flex; flex-direction: column; gap: 20px; padding: 32px; max-width: 1200px; width: 100%; }
+  .page-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .page-title p { margin-top: 4px; }
+
+  /* 조각 */
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-body); white-space: nowrap; }
+  .btn:hover { background: var(--sunken); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn--primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .btn--primary:hover { background: var(--accent-pressed); }
+  .btn--danger { border-color: var(--danger); color: var(--danger); }
+  .btn--ghost { border-color: transparent; background: none; color: var(--accent); }
+  .btn--lg { height: 44px; }
+  .link { padding: 4px 0; border: none; background: none; font-weight: 500; font-size: 13px; color: var(--accent); white-space: nowrap; }
+  .link:hover { text-decoration: underline; }
+  .link.danger { color: var(--danger); }
+  .link.muted { color: var(--text-muted); }
+  .label { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12px; line-height: 1.28; white-space: nowrap; }
+  .label--wait { background: var(--warn-bg); color: var(--warn-text); }
+  .label--done { background: var(--mint); color: var(--accent); }
+  .label--fail { background: var(--danger-bg); color: var(--danger); }
+  .label--info { background: var(--blue-bg); color: var(--blue-text); }
+  .label--neutral { background: var(--sunken); color: var(--gray-text); }
+  .card { background: var(--surface); border-radius: 16px; padding: 24px; }
+  .empty { padding: 48px 24px; text-align: center; color: var(--text-muted); }
+  .input { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--sunken); color: var(--text-primary); min-width: 0; }
+  .input:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--surface); }
+  .check { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .segment { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .segment button { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: none; }
+  .segment button:hover { background: var(--sunken); }
+  .segment button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 500; font-size: 15px; }
+  .segment .count { background: var(--sunken); color: var(--text-muted); }
+  .segment button[aria-pressed="true"] .count { background: var(--surface); color: var(--accent); }
+  .segment--sm button { height: 32px; padding: 0 12px; font-weight: 500; font-size: 13px; color: var(--text-muted); }
+  .segment--sm button[aria-pressed="true"] { background: var(--mint); color: var(--accent); font-size: 13px; }
+
+  /* 표 */
+  .table-card { background: var(--surface); border-radius: 16px; overflow-x: auto; }
+  table { width: 100%; min-width: 760px; border-collapse: collapse; } /* 좁은 화면에서는 표만 옆으로 민다 */
+  th { padding: 14px 8px; font-weight: 500; font-size: 13px; color: var(--text-muted); text-align: left; white-space: nowrap; }
+  td { padding: 16px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+  th:first-child, td:first-child { padding-left: 20px; }
+  th:last-child, td:last-child { padding-right: 20px; }
+  tr.selected td { background: var(--mint); }
+  .cell-actions { display: flex; justify-content: flex-end; gap: 12px; white-space: nowrap; }
+  .cell-title { font-weight: 500; font-size: 15px; color: var(--text-primary); word-break: break-word; }
+  .nowrap { white-space: nowrap; }
+  .labels { display: flex; flex-wrap: wrap; gap: 6px; }
+  .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pagination { display: flex; gap: 4px; }
+  .pagination button { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-weight: 500; font-size: 13px; }
+  .pagination button[aria-current="page"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .pagination button:disabled { opacity: 0.4; cursor: default; }
+
+  /* 현황 */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  .stat { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 16px; background: var(--surface); }
+  .stat-value { display: flex; align-items: baseline; gap: 4px; }
+  .columns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 220px; }
+  .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; min-width: 0; font-weight: 500; font-size: 12px; color: var(--text-muted); }
+  .bar i { display: block; width: 100%; min-height: 3px; border-radius: 4px 4px 0 0; background: rgba(14, 138, 76, 0.35); }
+  .bar--now i { background: var(--accent); }
+  .bar--now b { color: var(--accent); }
+  .bar--empty i { background: var(--border); }
+  .bar b { font-weight: 500; }
+  .todo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .todo:first-of-type { border-top: none; }
+  .todo:hover .t-body-med { color: var(--accent); }
+  .todo-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .todo > div { min-width: 0; }
+
+  /* 행사 */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .toolbar .input { width: 300px; }
+  .toggle { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-weight: 500; font-size: 13px; cursor: pointer; }
+  #evBody { display: flex; flex-direction: column; gap: 20px; }
+  .bulk { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 12px 8px 20px; border-radius: 12px; background: var(--mint); }
+  .bulk .t-body-med { color: var(--accent); }
+  .bulk .btn--danger { background: var(--surface); }
+  .bulk-actions { display: flex; gap: 8px; }
+
+  /* 제보함 */
+  .tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .report-cards { display: flex; flex-direction: column; gap: 12px; }
+  .report-card { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 16px; border-radius: 16px; background: var(--surface); }
+  .report-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .report-event { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 6px; }
+  .report-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .report-rows { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .report-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .report-row > span { min-width: 0; word-break: break-word; }
+  .report-row b { margin-right: 10px; font-weight: 500; font-size: 13px; color: var(--text-body); }
+  .sub-rest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
+  .sub-extra { display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 6px; background: var(--sunken); font-weight: 500; font-size: 13px; }
+  .sub-full { padding: 12px 14px; border-radius: 8px; background: var(--sunken); white-space: pre-wrap; word-break: break-word; color: var(--text-primary); }
+  .feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 18px 24px; border-top: 1px solid var(--border); }
+  .feedback:first-child { border-top: none; }
+  .feedback > div:first-child { flex: 1; min-width: 240px; }
+  .feedback p.t-body { white-space: pre-wrap; word-break: break-word; }
+  .feedback-actions { display: flex; gap: 8px; }
+
+  /* 설정 */
+  .fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 16px 0; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field--grow { flex: 1; min-width: 200px; }
+  .field .input[type="color"] { width: 72px; padding: 4px; }
+  .setting-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
+  .setting-row > div:first-child { flex: 1; min-width: 240px; }
+  .buttons { display: flex; gap: 8px; }
+
+  /* 들어가기 · 확인 창 · 알림 */
+  .gate { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+  .gate-card { display: flex; flex-direction: column; gap: 20px; width: min(400px, 100%); padding: 32px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-card); }
+  .gate-card .logo { height: auto; padding: 0; }
+  .scrim { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(18, 20, 23, 0.45); }
+  .dialog { display: flex; flex-direction: column; gap: 12px; width: min(420px, 100%); padding: 24px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sheet); }
+  .dialog .buttons { justify-content: flex-end; margin-top: 8px; }
+  .toast { position: fixed; left: 50%; bottom: 32px; z-index: 30; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 12px; background: var(--text-primary); color: #fff; box-shadow: var(--shadow-card); }
+  .toast--error { background: var(--danger); }
+
+  /* 좁은 화면 — 메뉴를 위로 올린다(휴대폰으로 급히 확인할 때) */
+  @media (max-width: 900px) {
+    .app { flex-direction: column; }
+    .sidebar { position: static; flex-direction: row; align-items: center; width: 100%; height: auto; padding: 8px 12px; gap: 4px; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .sidebar .logo { height: 44px; padding: 0 8px; }
+    .nav-group, .sidebar-spacer, .sidebar-link { display: none; }
+    .nav-item { flex: none; }
+    .topbar { position: static; height: 56px; padding: 0 16px; }
+    .view { padding: 20px 16px; }
+    .columns { grid-template-columns: minmax(0, 1fr); }
+    .toolbar .input { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate" hidden>
+  <form id="gateForm" class="gate-card">
+    <div class="logo"><span class="logo-dot"></span><span class="t-title">Map-It</span><span class="t-caption muted">관리</span></div>
+    <div>
+      <p class="t-heading">관리자 시크릿을 입력해 주세요</p>
+      <p class="muted" style="margin-top:6px">한 번 입력하면 이 브라우저에 저장돼요.</p>
+    </div>
+    <input id="secret" class="input" type="password" autocomplete="current-password" aria-label="관리자 시크릿" />
+    <p id="gateError" class="t-caption danger" role="alert" hidden></p>
+    <button class="btn btn--primary btn--lg" type="submit">들어가기</button>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-dot"></span><span class="t-title">Map-It</span><span class="t-caption muted">관리</span></div>
+    <div class="nav-group t-caption muted">운영</div>
+    <a class="nav-item" href="#/overview" data-route="overview">현황</a>
+    <a class="nav-item" href="#/events" data-route="events">행사</a>
+    <a class="nav-item" href="#/inbox" data-route="inbox">제보함 <span id="navInboxCount" class="count" hidden></span></a>
+    <div class="nav-group t-caption muted">기타</div>
+    <a class="nav-item" href="#/survey" data-route="survey">설문</a>
+    <a class="nav-item" href="#/settings" data-route="settings">설정</a>
+    <div class="sidebar-spacer"></div>
+    <a class="sidebar-link" href="https://mapit.dlszing13.workers.dev/" target="_blank" rel="noopener">사용자 화면 열기 ↗</a>
+    <button id="logoutBtn" class="sidebar-link" type="button">나가기</button>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <span id="loadedAt" class="t-caption muted"></span>
+      <div class="topbar-right">
+        <span class="live t-caption">지금 접속 <span id="activeUsers">-</span>명</span>
+        <button id="refreshBtn" class="btn" type="button">새로 고침</button>
+      </div>
+    </header>
+    <main id="view" class="view"></main>
+  </div>
+</div>
+
+<div id="confirm" class="scrim" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+    <p id="confirmTitle" class="t-heading"></p>
+    <p id="confirmDesc" class="muted"></p>
+    <div class="buttons">
+      <button id="confirmCancel" class="btn" type="button">취소</button>
+      <button id="confirmOk" class="btn btn--primary" type="button"></button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+  // Map-It 관리 화면 — Figma "Admin (백오피스)" 페이지(284:2) 시안 1단계.
+  // 설계·남은 일·백엔드와 주고받을 내용은 docs/ADMIN_REDESIGN.md.
+  // 이 파일은 String.raw 템플릿 안에 들어가므로 백틱과 달러-중괄호를 쓰지 말 것.
+
+  var LS_KEY = "mapit_admin_secret";
+  var PAGE_SIZE = 20;
+  // 사용자 화면이 "종료됨"으로 표시하기 시작하는 종료 제보 수(frontend VITE_ENDED_THRESHOLD).
+  var ENDED_THRESHOLD = 2;
+  // 백엔드에 기능이 생기면 true로 — docs/ADMIN_REDESIGN.md "2단계".
+  var CAN = {
+    expire: false, // POST /admin/markers/:id/expire — 지도에서 내리고 며칠 남겨 두기
+  };
+
+  var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null };
+  var U = { route: "overview", inboxTab: "field", evPeriod: "upcoming", evSearch: "", evFixOnly: false, evSelected: {}, evPage: 1, subOpen: {} };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var view = $("view");
+
+  /* ---------- 공통 ---------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  // 원문 주소는 사용자 제보에서 올 수도 있다 — http(s)만 링크로 만든다(javascript: 등 차단).
+  function isWebLink(url) { return /^https?:\/\//i.test(url || ""); }
+  function authHeaders(extra) {
+    return Object.assign({ Authorization: "Bearer " + (localStorage.getItem(LS_KEY) || "") }, extra || {});
+  }
+  async function api(path, opts) {
+    opts = opts || {};
+    var headers = authHeaders(opts.body ? { "Content-Type": "application/json" } : null);
+    var res = await fetch(path, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    if (res.status === 401) { showGate("시크릿이 맞지 않아요. 다시 입력해 주세요."); throw new Error("unauthorized"); }
+    if (!res.ok) throw new Error("요청 실패 (" + res.status + ")");
+    return res.json();
+  }
+
+  var toastTimer = null;
+  function toast(message, isError) {
+    var el = $("toast");
+    el.textContent = message;
+    el.className = "toast" + (isError ? " toast--error" : "");
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 3500);
+  }
+  // 지우는 동작 앞에 띄우는 확인 창. 확인을 누르면 true.
+  function ask(title, desc, okLabel, danger) {
+    return new Promise(function (resolve) {
+      $("confirmTitle").textContent = title;
+      $("confirmDesc").textContent = desc;
+      var ok = $("confirmOk");
+      ok.textContent = okLabel;
+      ok.className = "btn " + (danger ? "btn--danger" : "btn--primary");
+      $("confirm").hidden = false;
+      $("confirmCancel").focus();
+      function close(result) {
+        $("confirm").hidden = true;
+        ok.onclick = null; $("confirmCancel").onclick = null; document.removeEventListener("keydown", onKey);
+        resolve(result);
+      }
+      function onKey(e) { if (e.key === "Escape") close(false); }
+      ok.onclick = function () { close(true); };
+      $("confirmCancel").onclick = function () { close(false); };
+      document.addEventListener("keydown", onKey);
+    });
+  }
+  // 한 가지 일을 하고 목록을 다시 불러온다. 실패하면 알림만 띄운다.
+  async function act(fn, doneMessage) {
+    try {
+      await fn();
+      await loadAll(true);
+      if (doneMessage) toast(doneMessage);
+    } catch (e) {
+      if (e.message !== "unauthorized") toast("처리하지 못했어요. 잠시 뒤 다시 해 주세요.", true);
+    }
+  }
+
+  /* ---------- 날짜 ---------- */
+  var WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+  function kstNow() { return new Date(Date.now() + 9 * 3600000); } // UTC 필드로 읽으면 한국 시각
+  function kstDateStr(d) { return d.toISOString().slice(0, 10); }
+  function fmtDate(dateStr) {
+    if (!dateStr) return "";
+    var d = new Date(dateStr + "T00:00:00Z");
+    if (isNaN(d)) return dateStr;
+    return (d.getUTCMonth() + 1) + "월 " + d.getUTCDate() + "일 (" + WEEKDAYS[d.getUTCDay()] + ")";
+  }
+  function fmtWhen(m) {
+    var date = fmtDate(m.date_start);
+    if (m.date_end && m.date_end !== m.date_start) date += " ~ " + fmtDate(m.date_end);
+    var time = m.time_start ? (m.time_end && m.time_end !== m.time_start ? m.time_start + "–" + m.time_end : m.time_start) : "";
+    return [date, time].filter(Boolean).join(" · ");
+  }
+  // 제보·제출이 들어온 시각: 오늘 16:05 / 어제 13:55 / 10월 2일
+  function fmtAgo(iso) {
+    if (!iso) return "";
+    var t = new Date(iso);
+    if (isNaN(t)) return "";
+    var k = new Date(t.getTime() + 9 * 3600000);
+    var day = kstDateStr(k), today = kstDateStr(kstNow()), yesterday = kstDateStr(new Date(kstNow().getTime() - 86400000));
+    var hm = String(k.getUTCHours()).padStart(2, "0") + ":" + String(k.getUTCMinutes()).padStart(2, "0");
+    if (day === today) return "오늘 " + hm;
+    if (day === yesterday) return "어제 " + hm;
+    return (k.getUTCMonth() + 1) + "월 " + k.getUTCDate() + "일";
+  }
+  function eventEnd(m) {
+    return new Date((m.date_end || m.date_start) + "T" + (m.time_end || "23:59") + ":00+09:00");
+  }
+  function isPast(m) { return eventEnd(m).getTime() < Date.now(); }
+  function place(m) {
+    var parts = [m.building_name || m.location_raw, m.building_name ? m.room : null].filter(Boolean);
+    return parts.join(" · ");
+  }
+
+  /* ---------- 행사 상태 ---------- */
+  // 자동으로 읽은 제목에 날짜·메일 머리말 등이 그대로 붙은 경우 — 사람이 봐야 함.
+  var TITLE_SUSPECT = /^\s*(?:re|fwd?)\s*:|\d{4}\s*[.\-\/]\s*\d{1,2}\s*[.\-\/]\s*\d{1,2}|\d{1,2}:\d{2}|안내\s*드립니다|^\s*\[[^\]]*\]\s*$|제목 미상/i;
+  function markerFlags(m) {
+    var flags = [];
+    if (m.ended_reports > 0) flags.push(["wait", "종료 제보 " + m.ended_reports]);
+    if (m.location_changed) flags.push(["info", "장소변경"]);
+    if (m.lat == null || m.lng == null) flags.push(["neutral", "좌표 없음"]);
+    if (TITLE_SUSPECT.test(m.title || "")) flags.push(["neutral", "제목 확인"]);
+    return flags;
+  }
+  function needsFix(m) { return markerFlags(m).length > 0; }
+  function labelsHtml(flags) {
+    if (!flags.length) return '<span class="muted">—</span>';
+    return '<div class="labels">' + flags.map(function (f) { return '<span class="label label--' + f[0] + '">' + esc(f[1]) + "</span>"; }).join("") + "</div>";
+  }
+
+  /* ---------- 제보 묶기 ---------- */
+  var KIND_LABEL = { ended: "종료", moved: "장소변경", wrong: "정보오류" };
+  function reportGroups() {
+    var byId = {};
+    S.markers.forEach(function (m) { byId[m.id] = m; });
+    var map = new Map();
+    S.reports.forEach(function (r) {
+      if (!map.has(r.marker_id)) map.set(r.marker_id, { markerId: r.marker_id, marker: byId[r.marker_id] || null, title: r.title, items: [] });
+      map.get(r.marker_id).items.push(r);
+    });
+    return Array.from(map.values());
+  }
+  function subsToHandle() { return S.submissions.filter(function (s) { return s.status !== "done"; }); }
+  function inboxCounts() {
+    return { field: reportGroups().length, event: subsToHandle().length, issue: S.feedback.length };
+  }
+
+  /* ---------- 불러오기 ---------- */
+  var loading = false;
+  async function loadAll(quiet) {
+    if (loading) return;
+    loading = true;
+    if (!quiet) view.innerHTML = '<p class="empty">불러오는 중…</p>';
+    try {
+      var r = await Promise.all([
+        api("/admin/markers"), api("/admin/reports"), api("/admin/feedback"), api("/admin/submissions"),
+        api("/admin/survey/sus"), api("/admin/hourly-visits"), api("/admin/special-period"),
+      ]);
+      S.markers = r[0]; S.reports = r[1]; S.feedback = r[2]; S.submissions = r[3]; S.sus = r[4]; S.hours = r[5].hours || []; S.special = r[6];
+      var k = kstNow();
+      $("loadedAt").textContent = String(k.getUTCHours()).padStart(2, "0") + ":" + String(k.getUTCMinutes()).padStart(2, "0") + "에 불러옴";
+      // 지워진 행사는 선택에서도 뺀다
+      var alive = {};
+      S.markers.forEach(function (m) { if (U.evSelected[m.id]) alive[m.id] = true; });
+      U.evSelected = alive;
+      render();
+      loadActiveUsers();
+      return true;
+    } catch (e) {
+      if (e.message !== "unauthorized") {
+        view.innerHTML = '<div class="card empty"><p class="t-heading">불러오지 못했어요</p><p style="margin:8px 0 16px">연결 상태를 확인하고 다시 시도해 주세요.</p><button class="btn btn--primary" data-act="reload">다시 시도</button></div>';
+      }
+      return false;
+    } finally {
+      loading = false;
+    }
+  }
+  async function loadActiveUsers() {
+    try {
+      var res = await fetch("/admin/active-users", { headers: authHeaders() });
+      if (!res.ok) return;
+      var n = (await res.json()).count;
+      $("activeUsers").textContent = n;
+      if ($("statActive")) $("statActive").textContent = n;
+    } catch (e) { /* 다음 주기에 다시 */ }
+  }
+  setInterval(function () { if (localStorage.getItem(LS_KEY) && !$("app").hidden) loadActiveUsers(); }, 20000);
+
+  /* ---------- 화면 전환 ---------- */
+  function showGate(error) {
+    localStorage.removeItem(LS_KEY);
+    $("app").hidden = true;
+    $("gate").hidden = false;
+    $("secret").value = "";
+    $("gateError").textContent = error || "";
+    $("gateError").hidden = !error;
+    $("secret").focus();
+  }
+  function showApp() {
+    $("gate").hidden = true;
+    $("app").hidden = false;
+    readRoute();
+    loadAll();
+  }
+  function readRoute() {
+    var parts = (location.hash || "#/overview").replace(/^#\/?/, "").split("/");
+    var route = ["overview", "events", "inbox", "survey", "settings"].indexOf(parts[0]) >= 0 ? parts[0] : "overview";
+    U.route = route;
+    if (route === "inbox" && ["field", "event", "issue"].indexOf(parts[1]) >= 0) U.inboxTab = parts[1];
+  }
+  window.addEventListener("hashchange", function () { readRoute(); render(); window.scrollTo(0, 0); });
+
+  function render() {
+    document.querySelectorAll(".nav-item").forEach(function (a) {
+      if (a.dataset.route === U.route) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    var c = inboxCounts(), total = c.field + c.event + c.issue;
+    $("navInboxCount").textContent = total;
+    $("navInboxCount").hidden = !total;
+    ({ overview: renderOverview, events: renderEvents, inbox: renderInbox, survey: renderSurvey, settings: renderSettings })[U.route]();
+  }
+  function titleHtml(title, sub, right) {
+    return '<div class="page-title"><div><h1 class="t-display">' + esc(title) + '</h1><p class="muted">' + esc(sub) + "</p></div>" + (right || "") + "</div>";
+  }
+
+  /* ---------- 01 현황 ---------- */
+  function renderOverview() {
+    var upcoming = S.markers.filter(function (m) { return !isPast(m); });
+    var today = kstDateStr(kstNow());
+    var weekEnd = kstDateStr(new Date(kstNow().getTime() + 6 * 86400000));
+    var thisWeek = upcoming.filter(function (m) { return m.date_start <= weekEnd && (m.date_end || m.date_start) >= today; }).length;
+    var c = inboxCounts();
+    var noGeo = upcoming.filter(function (m) { return m.lat == null || m.lng == null; }).length;
+    var badTitle = upcoming.filter(function (m) { return TITLE_SUSPECT.test(m.title || ""); }).length;
+    var fix = upcoming.filter(needsFix).length;
+    var stat = function (k, v, unit, sub) {
+      return '<div class="stat"><span class="t-caption muted">' + k + '</span><span class="stat-value"><span class="t-display">' + v + "</span><span>" + unit + '</span></span><span class="t-caption muted">' + sub + "</span></div>";
+    };
+    var html = titleHtml("현황", "지금 처리할 일과 방문 상황");
+    html += '<div class="stats">' +
+      stat("지금 접속", '<span id="statActive">' + esc($("activeUsers").textContent) + "</span>", "명", "최근 90초 기준") +
+      stat("지도에 떠 있는 행사", upcoming.length, "건", "오늘부터 7일 안 " + thisWeek + "건") +
+      stat("처리할 제보", c.field + c.event + c.issue, "건", "현장 " + c.field + " · 행사 " + c.event + " · 오류 " + c.issue) +
+      stat("손볼 행사", fix, "건", "좌표 없음 " + noGeo + " · 제목 확인 " + badTitle) + "</div>";
+
+    // 방문자: 기록이 있는 가장 최근 날짜의 0~23시
+    var lastDay = S.hours.length ? S.hours[S.hours.length - 1].hour_bucket.slice(0, 10) : null;
+    var byHour = {}, sum = 0, max = 0;
+    S.hours.forEach(function (h) { if (h.hour_bucket.slice(0, 10) === lastDay) { byHour[Number(h.hour_bucket.slice(11, 13))] = h.n; sum += h.n; max = Math.max(max, h.n); } });
+    var nowHour = kstNow().getUTCHours();
+    var bars = "";
+    for (var h = 0; h < 24; h++) {
+      var n = byHour[h] || 0, isNow = lastDay === today && h === nowHour, future = lastDay === today && h > nowHour;
+      bars += '<div class="bar' + (isNow ? " bar--now" : "") + (n === 0 ? " bar--empty" : "") + '"><b>' + (n && !future ? n : "&nbsp;") + '</b><i style="height:' + (max ? Math.round((n / max) * 150) : 0) + 'px"></i><span>' + h + "</span></div>";
+    }
+    var chart = '<div class="card"><div class="card-head"><h2 class="t-heading">시간대별 방문자</h2><span class="t-caption muted">' +
+      (lastDay ? (lastDay === today ? "오늘" : fmtDate(lastDay)) + " · " + sum + "명" : "기록 없음") + "</span></div>" +
+      (lastDay ? '<div class="bars">' + bars + '</div><p class="t-caption muted" style="margin-top:20px">막대 위 숫자는 그 시간에 다녀간 사람 수.' + (lastDay === today ? " 진한 막대가 지금 시간이에요." : "") + "</p>" : '<p class="empty">아직 방문 기록이 없어요.</p>') + "</div>";
+
+    var todos = [];
+    reportGroups().forEach(function (g) {
+      var ended = g.items.filter(function (r) { return r.kind === "ended"; }).length;
+      var moved = g.items.filter(function (r) { return r.kind === "moved"; }).length;
+      if (ended >= ENDED_THRESHOLD) todos.push(["종료 제보 " + ended + "건이 쌓인 행사", g.title || "#" + g.markerId, "#/inbox/field"]);
+      else if (moved) todos.push(["장소변경 제보 " + moved + "건", g.title || "#" + g.markerId, "#/inbox/field"]);
+    });
+    var failed = S.submissions.filter(function (s) { return s.status === "failed"; }).length;
+    var pending = S.submissions.filter(function (s) { return s.status === "pending"; }).length;
+    if (failed) todos.push(["실패한 행사 제보 " + failed + "건", "원문을 보고 직접 올리거나 지워 주세요", "#/inbox/event"]);
+    if (pending) todos.push(["처리를 기다리는 행사 제보 " + pending + "건", "매시 17분에 자동으로 처리돼요", "#/inbox/event"]);
+    if (noGeo) todos.push(["좌표 없는 행사 " + noGeo + "건", "지도에 안 보이는 상태예요", "#/events"]);
+    if (S.feedback.length) todos.push(["오류 제보 " + S.feedback.length + "건", "가장 오래된 것: " + fmtAgo(S.feedback[S.feedback.length - 1].created_at), "#/inbox/issue"]);
+    var todoHtml = '<div class="card"><h2 class="t-heading" style="margin-bottom:8px">지금 처리할 일</h2>' +
+      (todos.length ? todos.map(function (t) {
+        return '<a class="todo" href="' + t[2] + '"' + (t[2] === "#/events" ? ' data-act="fix-only"' : "") + '><div><p class="t-body-med">' + esc(t[0]) + '</p><p class="t-caption muted todo-sub">' + esc(t[1]) + '</p></div><span class="t-title muted">›</span></a>';
+      }).join("") : '<p class="empty">지금 처리할 일이 없어요.</p>') + "</div>";
+    view.innerHTML = html + '<div class="columns">' + chart + todoHtml + "</div>";
+  }
+
+  /* ---------- 02 행사 ---------- */
+  function filteredEvents() {
+    var q = U.evSearch.trim().toLowerCase();
+    var list = S.markers.filter(function (m) {
+      if (U.evPeriod === "upcoming" && isPast(m)) return false;
+      if (U.evPeriod === "past" && !isPast(m)) return false;
+      if (U.evFixOnly && !needsFix(m)) return false;
+      if (q && ((m.title || "") + " " + place(m)).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var key = function (m) { return m.date_start + " " + (m.time_start || "99:99"); };
+    list.sort(function (a, b) { return key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0; });
+    if (U.evPeriod === "past") list.reverse();
+    return list;
+  }
+  function renderEvents() {
+    var up = S.markers.filter(function (m) { return !isPast(m); }).length;
+    var seg = function (key, text) { return '<button type="button" data-act="period" data-v="' + key + '" aria-pressed="' + (U.evPeriod === key) + '">' + text + "</button>"; };
+    view.innerHTML = titleHtml("행사", "자동으로 올라온 행사를 한꺼번에 확인하고 정리해요") +
+      '<div class="toolbar"><input id="evSearch" class="input" type="search" placeholder="제목·장소 검색" aria-label="제목·장소 검색" value="' + esc(U.evSearch) + '" />' +
+      '<div class="segment segment--sm">' + seg("upcoming", "다가오는 행사 " + up) + seg("past", "지난 행사 " + (S.markers.length - up)) + seg("all", "전체 " + S.markers.length) + "</div>" +
+      '<label class="toggle"><input id="evFixOnly" class="check" type="checkbox"' + (U.evFixOnly ? " checked" : "") + " />손볼 것만 <span id=\"evFixCount\"></span></label></div>" +
+      '<div id="evBody"></div>';
+    $("evSearch").addEventListener("input", function (e) { U.evSearch = e.target.value; U.evPage = 1; updateEvents(); });
+    $("evFixOnly").addEventListener("change", function (e) { U.evFixOnly = e.target.checked; U.evPage = 1; updateEvents(); });
+    updateEvents();
+  }
+  // 검색창의 커서를 잃지 않도록 표 부분만 다시 그린다.
+  function updateEvents() {
+    var list = filteredEvents();
+    var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    U.evPage = Math.min(U.evPage, pages);
+    var start = (U.evPage - 1) * PAGE_SIZE, rows = list.slice(start, start + PAGE_SIZE);
+    var selectedIds = Object.keys(U.evSelected);
+    var periodList = S.markers.filter(function (m) { return U.evPeriod === "all" || (U.evPeriod === "past") === isPast(m); });
+    $("evFixCount").textContent = periodList.filter(needsFix).length;
+
+    var html = "";
+    if (selectedIds.length) {
+      html += '<div class="bulk"><span class="t-body-med">' + selectedIds.length + '건 선택됨</span><div class="bulk-actions"><button class="btn btn--ghost" data-act="ev-clear">선택 해제</button><button class="btn btn--danger" data-act="ev-delete-selected">선택한 행사 삭제</button></div></div>';
+    }
+    if (!rows.length) {
+      html += '<div class="card empty">' + (S.markers.length ? "조건에 맞는 행사가 없어요." : "등록된 행사가 없어요.") + "</div>";
+    } else {
+      var allOn = rows.every(function (m) { return U.evSelected[m.id]; });
+      html += '<div class="table-card"><table><thead><tr><th style="width:38px"><input class="check" type="checkbox" data-act="ev-all" aria-label="이 쪽 모두 선택"' + (allOn ? " checked" : "") + " /></th><th>제목</th><th>일시</th><th>장소</th><th>상태</th><th></th></tr></thead><tbody>" +
+        rows.map(function (m) {
+          var on = !!U.evSelected[m.id];
+          return '<tr class="' + (on ? "selected" : "") + '"><td><input class="check" type="checkbox" data-act="ev-select" data-id="' + m.id + '" aria-label="선택"' + (on ? " checked" : "") + " /></td>" +
+            '<td><span class="cell-title">' + esc(m.title) + "</span></td>" +
+            '<td class="nowrap">' + esc(fmtWhen(m)) + "</td>" +
+            "<td>" + (place(m) ? esc(place(m)) : '<span class="muted">장소 없음</span>') + "</td>" +
+            "<td>" + labelsHtml(markerFlags(m)) + "</td>" +
+            '<td><div class="cell-actions">' + (isWebLink(m.source_url) ? '<a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 ↗</a>' : "") +
+            '<button class="link danger" data-act="ev-delete" data-id="' + m.id + '">삭제</button></div></td></tr>';
+        }).join("") + "</tbody></table></div>";
+      var pager = "";
+      if (pages > 1) {
+        pager = '<div class="pagination"><button data-act="ev-page" data-v="' + (U.evPage - 1) + '"' + (U.evPage === 1 ? " disabled" : "") + ' aria-label="이전 쪽">‹</button>';
+        for (var p = 1; p <= pages; p++) pager += '<button data-act="ev-page" data-v="' + p + '"' + (p === U.evPage ? ' aria-current="page"' : "") + ">" + p + "</button>";
+        pager += '<button data-act="ev-page" data-v="' + (U.evPage + 1) + '"' + (U.evPage === pages ? " disabled" : "") + ' aria-label="다음 쪽">›</button></div>';
+      }
+      html += '<div class="table-footer"><span class="t-caption muted">' + list.length + "건 중 " + (start + 1) + "–" + (start + rows.length) + "</span>" + pager + "</div>";
+    }
+    $("evBody").innerHTML = html;
+  }
+  async function deleteEvents(ids) {
+    var one = ids.length === 1;
+    var m = S.markers.filter(function (x) { return String(x.id) === String(ids[0]); })[0];
+    var ok = await ask(one ? "이 행사를 삭제할까요?" : ids.length + "건을 삭제할까요?",
+      (one && m ? "“" + m.title + "” — " : "") + "지도에서 바로 사라지고 되돌릴 수 없어요. 이 행사에 쌓인 제보도 함께 지워져요.", "삭제", true);
+    if (!ok) return;
+    act(async function () {
+      for (var i = 0; i < ids.length; i++) await api("/admin/markers/" + ids[i], { method: "DELETE" });
+      ids.forEach(function (id) { delete U.evSelected[id]; });
+    }, one ? "행사를 삭제했어요." : ids.length + "건을 삭제했어요.");
+  }
+
+  /* ---------- 04~06 제보함 ---------- */
+  function renderInbox() {
+    var c = inboxCounts();
+    var tab = function (key, text, n) { return '<button type="button" data-act="inbox-tab" data-v="' + key + '" aria-pressed="' + (U.inboxTab === key) + '">' + text + ' <span class="count">' + n + "</span></button>"; };
+    var html = titleHtml("제보함", "사용자가 보낸 제보를 확인하고 지도에 반영해요") +
+      '<div class="tabs-row"><div class="segment">' + tab("field", "현장 제보", c.field) + tab("event", "행사 제보", c.event) + tab("issue", "오류 제보", c.issue) + "</div>" +
+      (U.inboxTab === "event" ? '<span class="t-caption muted">매시 17분에 자동으로 처리돼요</span>' : "") + "</div>";
+    view.innerHTML = html + ({ field: inboxField, event: inboxEvent, issue: inboxIssue })[U.inboxTab]();
+  }
+  function inboxField() {
+    var groups = reportGroups();
+    if (!groups.length) return '<div class="card empty">쌓인 현장 제보가 없어요.</div>';
+    return '<div class="report-cards">' + groups.map(function (g) {
+      var n = function (kind) { return g.items.filter(function (r) { return r.kind === kind; }).length; };
+      var labels = [];
+      if (n("ended")) labels.push(["wait", "종료 제보 " + n("ended")]);
+      if (n("moved")) labels.push(["info", "장소변경 " + n("moved")]);
+      if (n("wrong")) labels.push(["neutral", "정보오류 " + n("wrong")]);
+      var m = g.marker;
+      var meta = m ? [fmtWhen(m), place(m)].filter(Boolean).join(" · ") : "행사 #" + g.markerId + " — 목록에 없는 행사예요";
+      return '<div class="report-card"><div class="report-top"><div class="report-event">' +
+        '<div class="report-title"><span class="t-heading">' + esc(g.title || (m && m.title) || "#" + g.markerId) + "</span>" +
+        labels.map(function (l) { return '<span class="label label--' + l[0] + '">' + esc(l[1]) + "</span>"; }).join("") + "</div>" +
+        '<span class="muted">' + esc(meta) + "</span>" +
+        (n("ended") >= ENDED_THRESHOLD ? '<span class="t-caption warn">사용자 화면에 “종료됨”으로 표시되고 있어요 (제보 ' + ENDED_THRESHOLD + "건 이상).</span>" : "") +
+        '</div><div class="report-actions"><button class="btn btn--ghost" data-act="resolve" data-id="' + g.markerId + '">제보 지우기</button>' +
+        (m ? (CAN.expire ? '<button class="btn btn--primary" data-act="expire" data-id="' + g.markerId + '">지도에서 내리기</button>'
+                         : '<button class="btn btn--danger" data-act="ev-delete" data-id="' + g.markerId + '">행사 삭제</button>') : "") +
+        '</div></div><div class="report-rows">' + g.items.map(function (r) {
+          return '<div class="report-row"><span><b>' + esc(KIND_LABEL[r.kind] || r.kind) + '</b><span class="muted">' + (r.note ? esc(r.note) + " · " : "") + esc(fmtAgo(r.created_at)) + "</span></span>" +
+            '<button class="link muted" data-act="report-delete" data-id="' + r.id + '">이 제보만 지우기</button></div>';
+        }).join("") + "</div></div>";
+    }).join("") + "</div>";
+  }
+  var SUB_STATUS = { pending: ["wait", "대기 중"], done: ["done", "반영됨"], failed: ["fail", "실패"] };
+  // 제보자가 추가로 적은 값 — frontend noticeCheck.js composeSubmission 이 원문 뒤에 붙인 줄
+  var EXTRA_MARK = "[제보자 보완 정보]";
+  function splitSubmission(text) {
+    var i = (text || "").indexOf(EXTRA_MARK);
+    if (i < 0) return { body: (text || "").trim(), extra: "" };
+    var extra = text.slice(i + EXTRA_MARK.length).split("\n").map(function (l) { return l.replace(/^\s*(?:기간|시간|장소)\s*:\s*/, "").trim(); }).filter(Boolean).join(" · ");
+    return { body: text.slice(0, i).trim(), extra: extra };
+  }
+  function inboxEvent() {
+    if (!S.submissions.length) return '<div class="card empty">들어온 행사 제보가 없어요.</div>';
+    return '<div class="table-card"><table><thead><tr><th>상태</th><th>공지 글</th><th>처리 결과</th><th>결과 받을 메일</th><th>접수</th><th></th></tr></thead><tbody>' +
+      S.submissions.map(function (s) {
+        var st = SUB_STATUS[s.status] || ["neutral", s.status];
+        var parts = splitSubmission(s.text || s.url || "");
+        var lines = parts.body.split("\n").filter(function (l) { return l.trim(); });
+        var open = !!U.subOpen[s.id];
+        var result = s.status === "pending" ? '<span class="muted">아직 처리 전</span>'
+          : s.status === "done" ? "행사로 등록: " + esc(s.result || "")
+          : '<span class="danger">' + esc(s.result || "처리하지 못함") + "</span>";
+        return '<tr><td><span class="label label--' + st[0] + '">' + st[1] + "</span></td>" +
+          '<td><div class="cell-title">' + esc(lines[0] || "(내용 없음)") + "</div>" +
+          (open ? '<div class="sub-full" style="margin-top:8px">' + esc(s.text || s.url || "") + "</div>"
+                : (lines.length > 1 ? '<div class="muted sub-rest">' + esc(lines.slice(1).join(" ")) + "</div>" : "") +
+                  (parts.extra ? '<span class="sub-extra">제보자가 추가: ' + esc(parts.extra) + "</span>" : "")) + "</td>" +
+          "<td>" + result + "</td>" +
+          "<td>" + (s.email ? esc(s.email) : '<span class="muted">—</span>') + "</td>" +
+          '<td class="nowrap muted">' + esc(fmtAgo(s.created_at)) + "</td>" +
+          '<td><div class="cell-actions"><button class="link" data-act="sub-toggle" data-id="' + s.id + '">' + (open ? "접기" : "원문 보기") + "</button>" +
+          (s.status === "done" && s.result ? '<button class="link" data-act="sub-find" data-v="' + esc(s.result.split(",")[0].trim()) + '">행사 보기</button>' : "") +
+          '<button class="link danger" data-act="sub-delete" data-id="' + s.id + '">삭제</button></div></td></tr>';
+      }).join("") + "</tbody></table></div>";
+  }
+  function inboxIssue() {
+    if (!S.feedback.length) return '<div class="card empty">들어온 오류 제보가 없어요.</div>';
+    return '<div class="card" style="padding:0">' + S.feedback.map(function (f) {
+      return '<div class="feedback"><div><p class="t-body">' + esc(f.message) + '</p><p class="t-caption muted" style="margin-top:4px">' + esc(fmtAgo(f.created_at)) + "</p></div>" +
+        '<div class="feedback-actions"><button class="btn btn--ghost" data-act="fb-find" data-id="' + f.id + '">관련 행사 찾기</button><button class="btn" data-act="fb-done" data-id="' + f.id + '">처리 완료</button></div></div>';
+    }).join("") + "</div>" + '<p class="t-caption muted">“처리 완료”를 누르면 목록에서 지워져요.</p>';
+  }
+  // 글에 나온 낱말이 제목에 가장 많이 들어 있는 행사를 찾아 행사 화면에서 검색한다.
+  function findRelatedEvent(message) {
+    var best = null, bestScore = 0;
+    S.markers.forEach(function (m) {
+      // 긴 낱말이 맞을수록 높은 점수 — "워크숍"보다 "동문초청워크숍"이 맞은 쪽을 고른다.
+      var score = (m.title || "").split(/[\s\[\]().,·\-–—:\/]+/).filter(function (w) { return w.length >= 2 && !/^\d+$/.test(w) && message.indexOf(w) >= 0; })
+        .reduce(function (sum, w) { return sum + w.length; }, 0);
+      if (score > bestScore) { best = m; bestScore = score; }
+    });
+    return best;
+  }
+  function goEvents(search) {
+    U.evSearch = search || ""; U.evPeriod = "all"; U.evFixOnly = false; U.evPage = 1;
+    location.hash = "#/events";
+  }
+
+  /* ---------- 07 설문 ---------- */
+  var AFFILIATION = { kaist_undergrad: "KAIST 학부생", kaist_grad: "KAIST 대학원생", postech_undergrad: "POSTECH 학부생", postech_grad: "POSTECH 대학원생", staff: "교직원", visitor: "기타 방문자" };
+  function renderSurvey() {
+    var d = S.sus || { count: 0, responses: [] };
+    var html = titleHtml("설문", "SUS · NASA-TLX 응답. 평소 운영과 따로 보고, 설문을 다시 돌릴 때만 들어와요",
+      d.count ? '<button class="btn" data-act="csv">CSV로 내려받기</button>' : "");
+    if (!d.count) { view.innerHTML = html + '<div class="card empty">아직 응답이 없어요.</div>'; return; }
+    var times = d.responses.map(function (r) { return r.created_at; }).sort();
+    var stat = function (k, v, unit, sub) {
+      return '<div class="stat"><span class="t-caption muted">' + k + '</span><span class="stat-value"><span class="t-display">' + v + "</span><span>" + unit + '</span></span><span class="t-caption muted">' + sub + "</span></div>";
+    };
+    html += '<div class="stats">' + stat("응답", d.count, "건", esc(fmtAgo(times[0])) + " ~ " + esc(fmtAgo(times[times.length - 1]))) +
+      stat("평균 SUS", d.average_sus_score, "/ 100", "68점 이상이면 평균보다 좋은 편") +
+      stat("평균 TLX", d.average_tlx_score == null ? "—" : d.average_tlx_score, "/ 100", "낮을수록 부담이 적음") + "</div>";
+    html += '<div class="table-card"><table><thead><tr><th>응답 시각</th><th>소속</th><th>SUS</th><th>TLX</th><th>문항 1–10</th><th>한 줄 의견</th><th></th></tr></thead><tbody>' +
+      d.responses.map(function (r) {
+        return '<tr><td class="nowrap muted">' + esc(fmtAgo(r.created_at)) + "</td><td>" + esc(AFFILIATION[r.affiliation] || r.affiliation || "—") + "</td>" +
+          '<td><span class="cell-title">' + r.sus_score + "</span></td><td>" + (r.tlx_score == null ? "—" : r.tlx_score) + "</td>" +
+          '<td class="nowrap muted">' + [r.q1, r.q2, r.q3, r.q4, r.q5, r.q6, r.q7, r.q8, r.q9, r.q10].join(" ") + "</td>" +
+          "<td>" + (r.comment ? esc(r.comment) : '<span class="muted">—</span>') + "</td>" +
+          '<td><div class="cell-actions"><button class="link danger" data-act="sus-delete" data-id="' + r.id + '">삭제</button></div></td></tr>';
+      }).join("") + "</tbody></table></div>";
+    view.innerHTML = html;
+  }
+  function downloadCsv() {
+    var rows = (S.sus && S.sus.responses) || [];
+    if (!rows.length) return;
+    var cols = Object.keys(rows[0]).filter(function (k) { return k !== "client_hash"; });
+    var cell = function (v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var csv = [cols.join(",")].concat(rows.map(function (r) { return cols.map(function (k) { return cell(r[k]); }).join(","); })).join("\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" })); // BOM: 엑셀에서 한글이 깨지지 않게
+    a.download = "mapit-survey-" + kstDateStr(kstNow()) + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  /* ---------- 08 설정 ---------- */
+  function renderSettings() {
+    var sp = S.special || {};
+    var on = !!sp.name;
+    view.innerHTML = titleHtml("설정", "가끔 쓰는 기능을 모아 뒀어요") +
+      '<div class="card"><div class="report-title"><h2 class="t-heading">특별 기간</h2><span class="label label--' + (on ? "done" : "neutral") + '">' +
+      (on ? esc(sp.name + " · " + sp.start_date + " ~ " + sp.end_date) : "설정 없음") + "</span></div>" +
+      '<p class="muted" style="margin-top:8px">축제나 대회 기간에 지도 위쪽에 이름을 띄우고 핀 색을 바꿔요. 기간이 지나면 저절로 꺼져요.</p>' +
+      '<form id="spForm"><div class="fields">' +
+      '<label class="field field--grow"><span class="t-caption">이름</span><input id="spName" class="input" placeholder="예: 가을 축제" value="' + esc(sp.name || "") + '" /></label>' +
+      '<label class="field"><span class="t-caption">시작일</span><input id="spStart" class="input" type="date" value="' + esc(sp.start_date || "") + '" /></label>' +
+      '<label class="field"><span class="t-caption">끝일</span><input id="spEnd" class="input" type="date" value="' + esc(sp.end_date || "") + '" /></label>' +
+      '<label class="field"><span class="t-caption">핀 색</span><input id="spColor" class="input" type="color" value="' + esc(sp.marker_color || "#1D4ED8") + '" /></label></div>' +
+      '<div class="buttons"><button class="btn btn--primary" type="submit">저장</button>' + (on ? '<button class="btn" type="button" data-act="sp-clear">해제</button>' : "") + "</div></form></div>" +
+      '<div class="card setting-row"><div><h2 class="t-heading">지난 행사 정리</h2><p class="muted" style="margin-top:6px">끝난 지 3일이 넘은 행사와 그 제보를 지워요. 매일 자동으로도 실행되니 급할 때만 눌러요.</p></div><button class="btn" data-act="purge">지금 정리</button></div>' +
+      '<div class="card setting-row"><div><h2 class="t-heading">관리자 시크릿</h2><p class="muted" style="margin-top:6px">이 브라우저에 저장돼 있어요. 다른 사람과 같이 쓰는 컴퓨터라면 나가기를 눌러 지워 주세요.</p></div><button class="btn btn--danger" data-act="logout">나가기</button></div>';
+    $("spForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var body = { name: $("spName").value.trim(), start_date: $("spStart").value, end_date: $("spEnd").value, marker_color: $("spColor").value };
+      if (!body.name || !body.start_date || !body.end_date) { toast("이름·시작일·끝일을 모두 채워 주세요.", true); return; }
+      act(function () { return api("/admin/special-period", { method: "POST", body: body }); }, "특별 기간을 저장했어요.");
+    });
+  }
+
+  /* ---------- 누름 처리 ---------- */
+  document.addEventListener("click", async function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el) return;
+    var a = el.dataset.act, id = el.dataset.id, v = el.dataset.v;
+    if (a === "reload") loadAll();
+    else if (a === "logout") showGate();
+    else if (a === "fix-only") { U.evFixOnly = true; U.evPeriod = "upcoming"; U.evSearch = ""; }
+    else if (a === "period") { U.evPeriod = v; U.evPage = 1; renderEvents(); }
+    else if (a === "ev-page") { U.evPage = Number(v); updateEvents(); window.scrollTo(0, 0); }
+    else if (a === "ev-select") { if (el.checked) U.evSelected[id] = true; else delete U.evSelected[id]; updateEvents(); }
+    else if (a === "ev-all") {
+      var list = filteredEvents().slice((U.evPage - 1) * PAGE_SIZE, U.evPage * PAGE_SIZE);
+      list.forEach(function (m) { if (el.checked) U.evSelected[m.id] = true; else delete U.evSelected[m.id]; });
+      updateEvents();
+    }
+    else if (a === "ev-clear") { U.evSelected = {}; updateEvents(); }
+    else if (a === "ev-delete") deleteEvents([id]);
+    else if (a === "ev-delete-selected") deleteEvents(Object.keys(U.evSelected));
+    else if (a === "inbox-tab") { location.hash = "#/inbox/" + v; }
+    else if (a === "resolve") {
+      if (await ask("이 행사에 쌓인 제보를 모두 지울까요?", "행사는 그대로 남고, 종료·장소변경 표시가 사라져요.", "제보 지우기", true))
+        act(function () { return api("/admin/markers/" + id + "/resolve", { method: "POST" }); }, "제보를 지웠어요.");
+    }
+    else if (a === "expire") {
+      if (await ask("이 행사를 지도에서 내릴까요?", "사용자 화면에서 바로 사라져요. 3일 동안은 “지난 행사”에 남아 있어요.", "지도에서 내리기", false))
+        act(function () { return api("/admin/markers/" + id + "/expire", { method: "POST" }); }, "지도에서 내렸어요.");
+    }
+    else if (a === "report-delete") act(function () { return api("/admin/reports/" + id, { method: "DELETE" }); }, "제보 1건을 지웠어요.");
+    else if (a === "sub-toggle") { if (U.subOpen[id]) delete U.subOpen[id]; else U.subOpen[id] = true; renderInbox(); }
+    else if (a === "sub-find") goEvents(v);
+    else if (a === "sub-delete") {
+      if (await ask("이 행사 제보를 지울까요?", "제보 기록만 지워져요. 이미 지도에 올라간 행사는 그대로 남아요.", "삭제", true))
+        act(function () { return api("/admin/submissions/" + id, { method: "DELETE" }); }, "행사 제보를 지웠어요.");
+    }
+    else if (a === "fb-done") act(function () { return api("/admin/feedback/" + id, { method: "DELETE" }); }, "처리 완료로 표시했어요.");
+    else if (a === "fb-find") {
+      var f = S.feedback.filter(function (x) { return String(x.id) === String(id); })[0];
+      var m = f && findRelatedEvent(f.message);
+      if (!m) toast("글과 맞는 행사를 찾지 못했어요. 행사 화면에서 직접 검색해 주세요.");
+      goEvents(m ? m.title : "");
+    }
+    else if (a === "csv") downloadCsv();
+    else if (a === "sus-delete") {
+      if (await ask("이 응답을 지울까요?", "설문 평균에서도 빠지고 되돌릴 수 없어요.", "삭제", true))
+        act(function () { return api("/admin/survey/sus/" + id, { method: "DELETE" }); }, "응답을 지웠어요.");
+    }
+    else if (a === "sp-clear") {
+      if (await ask("특별 기간을 해제할까요?", "지도 위쪽의 이름과 핀 색이 원래대로 돌아가요.", "해제", false))
+        act(function () { return api("/admin/special-period", { method: "DELETE" }); }, "특별 기간을 해제했어요.");
+    }
+    else if (a === "purge") {
+      if (await ask("지난 행사를 지금 정리할까요?", "끝난 지 3일이 넘은 행사와 그 제보가 지워지고 되돌릴 수 없어요.", "지금 정리", true)) {
+        try {
+          var data = await api("/admin/purge-expired", { method: "POST" });
+          await loadAll(true);
+          toast("지난 행사 " + data.purged + "건을 정리했어요.");
+        } catch (err) { if (err.message !== "unauthorized") toast("정리하지 못했어요.", true); }
+      }
+    }
+  });
+  $("refreshBtn").addEventListener("click", function () { loadAll(true).then(function (ok) { if (ok) toast("새로 불러왔어요."); }); });
+  $("logoutBtn").addEventListener("click", function () { showGate(); });
+  $("gateForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var secret = $("secret").value.trim();
+    if (!secret) { $("gateError").textContent = "시크릿을 입력해 주세요."; $("gateError").hidden = false; return; }
+    localStorage.setItem(LS_KEY, secret);
+    showApp();
+  });
+
+  if (localStorage.getItem(LS_KEY)) showApp(); else showGate();
+</script>
+</body>
+</html>`;
