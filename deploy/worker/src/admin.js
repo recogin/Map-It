@@ -171,6 +171,9 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 16px 0; }
   .field { display: flex; flex-direction: column; gap: 6px; }
   .field--grow { flex: 1; min-width: 200px; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 22px; }
+  .field-note { display: inline-flex; align-items: center; gap: 8px; }
+  .field-note .link { padding: 0; font-size: 12px; }
   .field .input[type="color"] { width: 72px; padding: 4px; }
   .setting-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
   .setting-row > div:first-child { flex: 1; min-width: 240px; }
@@ -407,12 +410,16 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   }
   function needsFix(m) { return markerFlags(m).length > 0; }
   // 백엔드가 hand_edited_fields(손으로 고친 칸 이름 목록)를 내려 줄 때만 보인다.
+  var FIELD_NAMES = { title: "제목", summary: "내용" };
+  function fieldName(f) { return FIELD_NAMES[f] || f; }
+  function handEdited(m) { return Array.isArray(m.hand_edited_fields) ? m.hand_edited_fields : []; }
   function editedNote(m) {
-    return Array.isArray(m.hand_edited_fields) && m.hand_edited_fields.length ? [["done", "손으로 고침"]] : [];
+    var fields = handEdited(m);
+    return fields.length ? [["done", "손으로 고침", "손으로 고친 칸: " + fields.map(fieldName).join(", ")]] : [];
   }
   function labelsHtml(flags) {
     if (!flags.length) return '<span class="muted">—</span>';
-    return '<div class="labels">' + flags.map(function (f) { return '<span class="label label--' + f[0] + '">' + esc(f[1]) + "</span>"; }).join("") + "</div>";
+    return '<div class="labels">' + flags.map(function (f) { return '<span class="label label--' + f[0] + '"' + (f[2] ? ' title="' + esc(f[2]) + '"' : "") + ">" + esc(f[1]) + "</span>"; }).join("") + "</div>";
   }
 
   /* ---------- 제보 묶기 ---------- */
@@ -678,8 +685,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       '<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><form id="drawerForm" class="drawer-form">' +
       '<div class="drawer-head"><h2 id="drawerTitle" class="t-title">행사 수정</h2><button type="button" class="drawer-close" data-act="drawer-close" aria-label="닫기">✕</button></div>' +
       '<div class="drawer-body">' +
-      '<label class="field"><span class="t-caption">제목</span><input id="edTitle" class="input" maxlength="' + TITLE_MAX + '" value="' + esc(m.title) + '" /></label>' +
-      '<label class="field"><span class="t-caption">내용</span><textarea id="edSummary" class="input input--area" maxlength="' + SUMMARY_MAX + '" placeholder="사용자 화면의 행사 상세에 보이는 글">' + esc(m.summary || "") + "</textarea></label>" +
+      '<div class="field">' + fieldHead(m, "title", "edTitle") + '<input id="edTitle" class="input" maxlength="' + TITLE_MAX + '" value="' + esc(m.title) + '" /></div>' +
+      '<div class="field">' + fieldHead(m, "summary", "edSummary") + '<textarea id="edSummary" class="input input--area" maxlength="' + SUMMARY_MAX + '" placeholder="사용자 화면의 행사 상세에 보이는 글">' + esc(m.summary || "") + "</textarea></div>" +
       '<div class="drawer-info"><div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" +
       '<div><span class="t-caption muted">장소</span><span>' + (place(m) ? esc(place(m)) : "장소 없음") + "</span></div>" +
       (isWebLink(m.source_url) ? '<div><span class="t-caption muted">원문</span><a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a></div>' : "") +
@@ -690,6 +697,31 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       "</form></div>";
     $("drawer").hidden = false;
     $("edTitle").focus();
+  }
+  // 칸 이름 줄. 손으로 고친 칸이면 "자동 값으로 되돌리기"가 붙는다.
+  function fieldHead(m, field, inputId) {
+    var edited = handEdited(m).indexOf(field) >= 0;
+    return '<div class="field-head" data-field-head="' + field + '"><label class="t-caption" for="' + inputId + '">' + fieldName(field) + "</label>" +
+      (edited ? '<span class="field-note"><span class="t-caption muted">손으로 고침</span><button type="button" class="link" data-act="ev-reset-field" data-id="' + m.id + '" data-field="' + field + '">자동 값으로 되돌리기</button></span>' : "") + "</div>";
+  }
+  // 손으로 고친 칸을 자동 수집에 다시 맡긴다. 값은 바로 바뀌지 않고 다음 자동 수집 때 돌아온다.
+  async function resetField(id, field) {
+    var m = markerById(id), name = fieldName(field);
+    if (!m) return;
+    var yes = await ask(name + "을 자동 값으로 되돌릴까요?", "바로 바뀌지는 않아요. 다음 자동 수집 때 자동으로 읽은 " + name + "이 돌아오고, 그 뒤로는 다시 자동으로 바뀌어요.", "되돌리기", false);
+    if (!yes) return;
+    try {
+      var updated = await api("/admin/markers/" + id + "/reset-field", { method: "POST", body: { field: field } });
+      if (updated && updated.id != null) Object.assign(m, updated); else await loadAll(true);
+    } catch (e) {
+      if (e.message !== "unauthorized") toast("되돌리지 못했어요. 잠시 뒤 다시 해 주세요.", true);
+      return;
+    }
+    // 창은 그대로 두고(쓰던 글 유지) 그 칸의 이름 줄만 다시 그린다.
+    var head = document.querySelector('[data-field-head="' + field + '"]'), now = markerById(id);
+    if (head && now && String(U.drawerId) === String(id)) head.outerHTML = fieldHead(now, field, field === "title" ? "edTitle" : "edSummary");
+    if (U.route === "events") updateEvents();
+    toast("다음 자동 수집 때 자동 " + name + "으로 돌아와요.");
   }
   function closeDrawer() { U.drawerId = null; $("drawer").hidden = true; $("drawer").innerHTML = ""; }
   async function saveDrawer() {
@@ -889,6 +921,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else if (a === "ev-title-cancel") { U.evEditing = null; updateEvents(); }
     else if (a === "ev-edit") openDrawer(id);
     else if (a === "drawer-close") closeDrawer();
+    else if (a === "ev-reset-field") resetField(id, el.dataset.field);
     else if (a === "ev-delete") deleteEvents([id]);
     else if (a === "ev-delete-selected") deleteEvents(Object.keys(U.evSelected));
     else if (a === "inbox-tab") { location.hash = "#/inbox/" + v; }
