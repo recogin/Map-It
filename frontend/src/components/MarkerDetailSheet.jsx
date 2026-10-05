@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, hasEnded } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
-import { reportMarker, sendFeedback } from '../api'
+import { reportMarker } from '../api'
 import { CheckIcon } from '../icons'
 import { useOutsideClick } from '../useOutsideClick'
 
@@ -360,24 +360,15 @@ function SheetDetail({
       .finally(() => setReporting(null))
   }
 
-  // 위치 변경 제보 — 제보 API(POST /markers/{id}/report)는 kind만 받는다. 입력한
-  // 새 장소·설명은 기존 의견 API(POST /feedback)로 함께 보내 운영자가 확인할 수 있게
-  // 한다(백엔드 계약을 바꾸지 않기 위한 선택, 2026-10-02).
+  // 위치 변경 제보 — 새 장소·설명을 제보의 note로 함께 보낸다(4-4절, 2026-10-05).
+  // 현장 제보 카드에 같이 보여 운영자가 확인한다. note는 서버에서 500자로 잘린다.
   function handleReportMoved() {
     const place = movedPlace.trim()
     if (reporting || !place) return
-    const note = movedNote.trim()
-    const message = [
-      `[위치 변경 제보] ${localEvent.title} (id ${localEvent.id})`,
-      `지도 표시 장소: ${location || '없음'}`,
-      `현재 운영 장소: ${place}`,
-      note ? `추가 설명: ${note}` : null,
-    ]
-      .filter(Boolean)
-      .join('\n')
+    const extra = movedNote.trim()
+    const note = `새 장소: ${place}` + (extra ? ` — ${extra}` : '')
     setReporting('moved')
-    sendFeedback(message)
-      .then(() => reportMarker(localEvent.id, 'moved'))
+    reportMarker(localEvent.id, 'moved', note)
       .then((res) => {
         applyReported('moved', res)
         setMode('moved-done')
@@ -415,6 +406,7 @@ function SheetDetail({
                 className="t-body moved-input"
                 type="text"
                 value={movedPlace}
+                maxLength={100}
                 onChange={(e) => setMovedPlace(e.target.value)}
                 disabled={reporting === 'moved'}
               />
@@ -424,6 +416,7 @@ function SheetDetail({
               <textarea
                 className="t-body moved-input moved-input--note"
                 value={movedNote}
+                maxLength={300}
                 onChange={(e) => setMovedNote(e.target.value)}
                 disabled={reporting === 'moved'}
               />

@@ -40,12 +40,12 @@ export function updateMarkerLocation(markerId, location) {
   }).then(handle)
 }
 
-// 카포전 현장 제보 — kind: "ended" | "moved". docs/FRONTEND_POKA.md §1-2.
-export function reportMarker(markerId, kind) {
+// 현장 제보 — kind: "ended" | "moved". note는 500자에서 잘린다(서버).
+export function reportMarker(markerId, kind, note) {
   return fetch(`${BASE}/markers/${markerId}/report`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind }),
+    body: JSON.stringify({ kind, note: note || undefined }),
   }).then(handle)
 }
 
