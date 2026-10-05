@@ -270,3 +270,5 @@ logs/
 # Claude Code 플러그인(serena 등)이 프로젝트 안에 만드는 로컬 설정/캐시 —
 # 개인 툴 설정이라 공개 레포에 안 올림.
 .serena/
+# 세션 간 작업 메모(공개 불필요)
+docs/ADMIN_REDESIGN.md
