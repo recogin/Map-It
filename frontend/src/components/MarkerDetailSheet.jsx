@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, hasEnded, splitBold, stripBold } from '../eventFormat'
+import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, hasEnded, splitInline, parseSummaryLine, plainSummary } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { CheckIcon } from '../icons'
@@ -222,17 +222,27 @@ function SheetList({ group, me, now, endedThreshold, onPick }) {
 // 영역을 두면 손가락이 어느 쪽을 움직이는지 헷갈려서 바꿨다(2026-10-02).
 const SUMMARY_LINES = 5
 
-// 내용 한 줄의 **글자**를 <strong>으로. 사용자 제보 글도 들어오므로 HTML로 넣지 않고 React 요소로 그린다.
-function renderBold(line) {
-  return splitBold(line).map((p, j) => (p.bold ? <strong key={j}>{p.text}</strong> : <Fragment key={j}>{p.text}</Fragment>))
+// 내용의 표기(**굵게**, ==초록==, [글](주소), 줄 머리 ## · -)를 React 요소로 그린다.
+// 사용자 제보 글도 들어오므로 HTML로 넣지 않는다. 링크는 splitInline이 http(s)만 통과시킨다.
+function renderParts(parts) {
+  return parts.map((p, j) => {
+    if (p.kind === 'text') return <Fragment key={j}>{p.text}</Fragment>
+    if (p.kind === 'bold') return <strong key={j}>{renderParts(p.children)}</strong>
+    if (p.kind === 'green') return <span key={j} className="sheet-summary-green">{renderParts(p.children)}</span>
+    return (
+      <a key={j} className="sheet-summary-link" href={p.href} target="_blank" rel="noopener noreferrer">
+        {renderParts(p.children)}
+      </a>
+    )
+  })
 }
 
 function SummaryRow({ summary }) {
   const [expanded, setExpanded] = useState(false)
   const lines = summary.split('\n')
-  // 굵기는 관리자가 `**글자**`로 감싼 부분만 준다(자동으로 굵히지 않음, 2026-10-05).
+  // 표기는 관리자가 넣은 것만 — 자동으로 굵히거나 바꾸지 않는다(2026-10-05, F5·F6).
   const structured = lines.length > 1
-  const tooLong = structured ? lines.length > SUMMARY_LINES : stripBold(summary).length > 120
+  const tooLong = structured ? lines.length > SUMMARY_LINES : plainSummary(summary).length > 120
   const shown = structured && !expanded ? lines.slice(0, SUMMARY_LINES) : lines
 
   return (
@@ -241,26 +251,41 @@ function SummaryRow({ summary }) {
       <dd className="t-body">
         <div className={!structured && tooLong && !expanded ? 'detail-summary--clamp' : undefined}>
           {shown.map((line, i) => {
-            if (line === '') return <div key={i} className="sheet-summary-gap" />
-            const timeMatch = structured && line.match(/^(\d{2}:\d{2})\s(.+)$/)
-            if (timeMatch) {
+            const p = parseSummaryLine(line, structured)
+            if (p.kind === 'gap') return <div key={i} className="sheet-summary-gap" />
+            if (p.kind === 'h') {
               return (
-                <div key={i} className="sheet-summary-line sheet-summary-line--time">
-                  <span className="sheet-summary-time">{timeMatch[1]}</span>
-                  <span>{renderBold(timeMatch[2])}</span>
+                <div key={i} className="sheet-summary-line sheet-summary-line--h">
+                  {renderParts(splitInline(p.body))}
                 </div>
               )
             }
-            if (structured && line.startsWith('[')) {
+            if (p.kind === 'li') {
+              return (
+                <div key={i} className="sheet-summary-line sheet-summary-line--li">
+                  <span className="sheet-summary-bullet" aria-hidden="true">•</span>
+                  <span>{renderParts(splitInline(p.body))}</span>
+                </div>
+              )
+            }
+            if (p.kind === 'time') {
+              return (
+                <div key={i} className="sheet-summary-line sheet-summary-line--time">
+                  <span className="sheet-summary-time">{p.time}</span>
+                  <span>{renderParts(splitInline(p.body))}</span>
+                </div>
+              )
+            }
+            if (p.kind === 'item') {
               return (
                 <div key={i} className="sheet-summary-line sheet-summary-line--item">
-                  {renderBold(line)}
+                  {renderParts(splitInline(p.body))}
                 </div>
               )
             }
             return (
               <div key={i} className="sheet-summary-line">
-                {renderBold(line)}
+                {renderParts(splitInline(p.body))}
               </div>
             )
           })}

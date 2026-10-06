@@ -116,23 +116,52 @@ export function josa(word, withBatchim, withoutBatchim) {
   return `${word}${useWith ? withBatchim : withoutBatchim}`
 }
 
-// 내용 줄의 **글자**를 굵게 — 한 줄 안에서만 짝을 맞추고, 짝이 안 맞는 **는 그대로 둔다.
-// 관리자 미리보기(deploy/worker/src/admin.js의 boldHtml)와 같은 규칙이어야 한다.
-export function splitBold(line) {
+// 내용 줄의 표기 — 공지 원문과 관리자 미리보기(deploy/worker/src/admin.js의 inlineHtml·
+// summaryPreviewHtml)가 같은 규칙을 쓴다. 바꾸면 두 곳을 같이 고칠 것.
+const INLINE_RE = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\*\*(.+?)\*\*|==([^=\s](?:[^=]*[^=\s])?)==/g
+const LINK_HEAD_RE = /^\[[^\]\n]+\]\(https?:\/\//
+
+// 한 줄을 조각으로 나눈다. 굵게·초록·링크의 안쪽은 같은 규칙으로 다시 나눈다.
+export function splitInline(text) {
   const parts = []
-  const re = /\*\*(.+?)\*\*/g
+  const re = new RegExp(INLINE_RE.source, 'g')
   let last = 0
   let m
-  while ((m = re.exec(line)) !== null) {
-    if (m.index > last) parts.push({ text: line.slice(last, m.index), bold: false })
-    parts.push({ text: m[1], bold: true })
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push({ kind: 'text', text: text.slice(last, m.index) })
+    if (m[3] != null) parts.push({ kind: 'bold', children: splitInline(m[3]) })
+    else if (m[1] != null) parts.push({ kind: 'link', href: m[2], children: splitInline(m[1]) })
+    else parts.push({ kind: 'green', children: splitInline(m[4]) })
     last = re.lastIndex
   }
-  if (last < line.length) parts.push({ text: line.slice(last), bold: false })
+  if (last < text.length) parts.push({ kind: 'text', text: text.slice(last) })
   return parts
 }
 
-// ** 표시를 뺀 글자 — 길이 판단("더 보기")에 쓴다.
-export function stripBold(text) {
-  return text.replace(/\*\*(.+?)\*\*/g, '$1')
+// 줄 머리로 종류를 정한다: 빈 줄 → 간격, "## " 작은 제목, "- " 목록, 시간 줄, "[" 들여쓴 줄, 보통 줄.
+// "## "·"- "는 뒤에 글자가 있을 때만 머리로 본다. 시간·들여쓴 줄은 여러 줄 내용에서만.
+export function parseSummaryLine(line, structured) {
+  if (line === '') return { kind: 'gap' }
+  if (line.startsWith('## ') && line.slice(3).trim()) return { kind: 'h', body: line.slice(3).trim() }
+  if (line.startsWith('- ') && line.slice(2).trim()) return { kind: 'li', body: line.slice(2).trim() }
+  const t = structured && line.match(/^(\d{2}:\d{2})\s(.+)$/)
+  if (t) return { kind: 'time', time: t[1], body: t[2] }
+  if (structured && line.charAt(0) === '[' && !LINK_HEAD_RE.test(line)) return { kind: 'item', body: line }
+  return { kind: 'line', body: line }
+}
+
+function plainText(parts) {
+  return parts.map((p) => (p.kind === 'text' ? p.text : plainText(p.children))).join('')
+}
+
+// 표기를 뺀 글자 — "더 보기" 길이 판단에 쓴다.
+export function plainSummary(summary) {
+  const lines = summary.split('\n')
+  const structured = lines.length > 1
+  return lines
+    .map((line) => {
+      const p = parseSummaryLine(line, structured)
+      return p.body == null ? '' : plainText(splitInline(p.body))
+    })
+    .join('\n')
 }

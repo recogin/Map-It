@@ -863,6 +863,41 @@
   color: var(--color-text-body);
 }
 
+/* 작은 제목(## ) — 앞줄이 있으면 위 여백 10px(base 간격 4px보다 뒤에 둬서 이긴다) */
+.sheet-summary-line--h {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.sheet-summary-line + .sheet-summary-line--h {
+  margin-top: 10px;
+}
+
+/* 목록 한 줄(- ) — "•" 머리, 간격 8px, 둘째 줄은 글자에 맞춰 들여쓴다 */
+.sheet-summary-line--li {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet-summary-bullet {
+  flex: none;
+  color: var(--color-text-body);
+}
+
+/* ==초록== — 시간 칸과 같은 색·굵기 */
+.sheet-summary-green {
+  font-weight: 700;
+  color: var(--color-accent-pressed);
+}
+
+/* [글](주소) — 밑줄, 새 탭 */
+.sheet-summary-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
 .sheet-summary-gap {
   height: 6px;
 }
