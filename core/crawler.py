@@ -207,6 +207,9 @@ def login_and_get_driver(kaist_id: str):
     options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
+    # 헤드리스 기본 창(800x600)에선 포털 반응형 레이아웃이 메뉴 버튼을 숨길 수 있음
+    # (2026-10-06 실패 — Cowork 확인 결과 셀렉터는 로그인 후 메인에 그대로 존재).
+    options.add_argument("--window-size=1920,1080")
 
     driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
     wait = WebDriverWait(driver, 20)
@@ -337,6 +340,9 @@ def crawl_portal_seminars(driver, target_date: str | None = None) -> list[dict]:
     from selenium.webdriver.support import expected_conditions as EC
 
     wait = WebDriverWait(driver, 20)
+    # 로그인 직후 URL만 바뀐 중간 페이지일 수 있어서 문서 로딩이 끝날 때까지 기다림
+    WebDriverWait(driver, 60).until(
+        lambda d: d.execute_script("return document.readyState") == "complete")
     time.sleep(2)
 
     more_btn = wait.until(EC.presence_of_element_located(
