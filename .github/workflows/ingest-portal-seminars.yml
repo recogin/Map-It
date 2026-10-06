@@ -90,6 +90,13 @@ jobs:
         run: |
           python -m scripts.ingest_seminars
           python -m scripts.push_to_d1
+      - name: 실패 시 포털 화면 캡처 업로드
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-failure-${{ github.run_id }}
+          path: logs/portal_failure/
+          if-no-files-found: ignore
       - name: Slack 알림 (실패 시)
         if: failure()
         env:

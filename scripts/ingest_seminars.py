@@ -36,6 +36,8 @@ URL이 안 바뀌는 팝업(FullCalendar) UI라, POST /analyze의 url 입력 모
 
 import os
 import sys
+from datetime import datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -114,6 +116,24 @@ def ingest_seminar_results(results: list[dict]) -> dict:
     return {"total": len(results), "saved": len(saved_ids), "failed": failed}
 
 
+DIAG_DIR = Path("logs/portal_failure")
+
+
+def _dump_failure(driver) -> None:
+    """수집 실패 시 현재 URL·스크린샷·HTML을 남긴다 — CI에선 이걸 artifact로 올려서
+    포털 화면이 어떻게 바뀌었는지 확인함(2026-10-06, 셀렉터 실패 원인을 로그만으로는
+    못 봤음). 진단이 원래 예외를 가리면 안 되므로 여기서 실패해도 삼킨다."""
+    try:
+        DIAG_DIR.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        (DIAG_DIR / f"{stamp}.txt").write_text(f"url: {driver.current_url}\n", encoding="utf-8")
+        driver.save_screenshot(str(DIAG_DIR / f"{stamp}.png"))
+        (DIAG_DIR / f"{stamp}.html").write_text(driver.page_source, encoding="utf-8")
+        print(f"[ingest_seminars] 실패 진단 저장: {DIAG_DIR}/{stamp}.*")
+    except Exception as e:
+        print(f"[ingest_seminars] 진단 저장 실패(무시): {e}")
+
+
 def main() -> None:
     kaist_id = os.getenv("KAIST_ID")
     if not kaist_id:
@@ -127,7 +147,11 @@ def main() -> None:
     try:
         week_label = f"{target_date}가 속한 주" if target_date else "이번 주"
         print(f"{week_label} 세미나 캘린더를 수집합니다...")
-        results = crawl_portal_seminars(driver, target_date=target_date)
+        try:
+            results = crawl_portal_seminars(driver, target_date=target_date)
+        except Exception:
+            _dump_failure(driver)
+            raise
         print(f"캘린더에서 {len(results)}건의 행사를 찾았습니다. 마커로 변환 중...")
         summary = ingest_seminar_results(results)
     finally:

@@ -111,12 +111,16 @@ BOARDS = {
 }
 
 
+FETCH_TIMEOUT_SEC = 30  # GitHub 러너(해외)에서 10초 timeout으로 간헐 실패(2026-10-06)
+FETCH_RETRIES = 3
+
+
 def fetch_board(code: str, site_dvs_cd: str = "kr",
                  display: int = 100, start: int = 1) -> list[dict]:
     params = {"code": code, "site_dvs_cd": site_dvs_cd, "display": display, "start": start}
     url = API_URL + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=10) as resp:
+    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT_SEC) as resp:
         raw = resp.read().decode("utf-8")
     data = json.loads(raw)
     return data if isinstance(data, list) else []
@@ -133,11 +137,19 @@ def crawl_public_boards(display: int = 100, this_week_only: bool = True) -> list
     week_start, week_end = get_this_week()
     candidates: list[dict] = []
 
+    errors = []
     for board_name, params in BOARDS.items():
-        try:
-            items = fetch_board(params["code"], params["site_dvs_cd"], display=display)
-        except Exception as e:
-            print(f"[crawler] {board_name} 크롤링 실패: {e}")
+        items = None
+        for attempt in range(FETCH_RETRIES):
+            try:
+                items = fetch_board(params["code"], params["site_dvs_cd"], display=display)
+                break
+            except Exception as e:
+                print(f"[crawler] {board_name} 크롤링 실패 (시도 {attempt + 1}/{FETCH_RETRIES}): {e}")
+                if attempt + 1 < FETCH_RETRIES:
+                    time.sleep(2 * (attempt + 1))
+        if items is None:
+            errors.append(board_name)
             continue
 
         for item in items:
@@ -157,6 +169,11 @@ def crawl_public_boards(display: int = 100, this_week_only: bool = True) -> list
     def sort_key(x):
         dates = x.get("event_dates", [])
         return dates[0] if dates else x.get("reg_date", "")
+
+    if len(errors) == len(BOARDS):
+        # 전부 실패한 건 "이번 주 행사 0건"과 구분해야 함 — 0건으로 성공 처리하면
+        # 워크플로가 조용히 초록불로 끝남(2026-10-06 실제로 그렇게 됨).
+        raise RuntimeError(f"공개 게시판 전부 실패: {', '.join(errors)}")
 
     candidates.sort(key=sort_key)
     return candidates
