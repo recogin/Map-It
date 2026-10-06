@@ -192,7 +192,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .drawer-close:hover { background: var(--sunken); }
   .drawer-body { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 24px; overflow-y: auto; }
   .input--area { height: 160px; padding: 10px 12px; resize: vertical; line-height: 1.52; font-family: inherit; font-size: 14px; }
-  .area-tools { display: flex; align-items: center; gap: 10px; }
+  .area-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tool-green { color: var(--accent-pressed); font-weight: 700; }
   .btn--small { height: 30px; padding: 0 10px; font-size: 13px; }
   .btn--small b { font-weight: 700; }
   .preview { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
@@ -203,6 +204,12 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .pv-time { flex: none; min-width: 44px; font-weight: 700; color: var(--accent-pressed); white-space: nowrap; }
   .pv-line--item { padding-left: 8px; color: var(--text-body); }
   .pv-gap { height: 6px; }
+  .pv-h { font-weight: 700; }
+  .pv-line + .pv-h { margin-top: 10px; }
+  .pv-li { display: flex; gap: 8px; padding-left: 2px; }
+  .pv-dot { flex: none; color: var(--text-body); }
+  .pv-green { font-weight: 700; color: var(--accent-pressed); }
+  .pv-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
   .drawer-info { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 8px; background: var(--sunken); }
   .drawer-info > div { display: flex; gap: 12px; }
   .drawer-info > div > span:first-child { flex: none; width: 36px; }
@@ -300,6 +307,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     edit: true,    // PATCH /admin/markers/:id { title?, summary? } — 제목·내용 고치기
     expire: false, // POST /admin/markers/:id/expire — 지도에서 내리고 며칠 남겨 두기
     bold: true,    // 내용의 **굵게** 표시 — 사용자 화면이 같은 규칙으로 그리게 된 뒤에 켠다(docs/OPEN_ITEMS.md 3절)
+    rich: false,   // 내용의 초록(==글자==)·링크([글자](주소))·목록(- )·작은 제목(## ) — 사용자 화면(F6)이 배포된 뒤에 켠다
   };
   var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게
   var SUMMARY_MAX = 2000;
@@ -699,7 +707,12 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       '<div class="drawer-body">' +
       '<div class="field">' + fieldHead(m, "title", "edTitle") + '<input id="edTitle" class="input" maxlength="' + TITLE_MAX + '" value="' + esc(m.title) + '" /></div>' +
       '<div class="field">' + fieldHead(m, "summary", "edSummary") + '<textarea id="edSummary" class="input input--area" maxlength="' + SUMMARY_MAX + '" placeholder="사용자 화면의 행사 상세에 보이는 글">' + esc(m.summary || "") + "</textarea>" +
-      (CAN.bold ? '<div class="area-tools"><button type="button" class="btn btn--small" data-act="ev-bold" title="선택한 글자를 굵게 (Ctrl+B)"><b>굵게</b></button><span class="t-caption muted">굵게 할 글자를 선택하고 누르세요. 한 번 더 누르면 풀려요.</span></div>' +
+      (CAN.bold ? '<div class="area-tools"><button type="button" class="btn btn--small" data-act="ev-bold" title="선택한 글자를 굵게 (Ctrl+B)"><b>굵게</b></button>' +
+        (CAN.rich ? '<button type="button" class="btn btn--small tool-green" data-act="ev-green" title="선택한 글자를 초록으로">초록</button>' +
+          '<button type="button" class="btn btn--small" data-act="ev-link" title="선택한 글자에 링크 걸기">링크</button>' +
+          '<button type="button" class="btn btn--small" data-act="ev-list" title="이 줄을 목록으로">• 목록</button>' +
+          '<button type="button" class="btn btn--small" data-act="ev-heading" title="이 줄을 작은 제목으로">제목</button>' : "") +
+        '</div><p class="t-caption muted">' + (CAN.rich ? "굵게·초록·링크는 글자를 선택하고, 목록·제목은 그 줄에 커서를 두고 누르세요. 한 번 더 누르면 풀려요." : "굵게 할 글자를 선택하고 누르세요. 한 번 더 누르면 풀려요.") + "</p>" +
         '<div class="preview"><span class="t-caption muted">사용자 화면에 보이는 모습</span><div id="edPreview" class="preview-body">' + summaryPreviewHtml(m.summary || "") + "</div></div>" : "") + "</div>" +
       '<div class="drawer-info"><div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" +
       '<div><span class="t-caption muted">장소</span><span>' + (place(m) ? esc(place(m)) : "장소 없음") + "</span></div>" +
@@ -712,44 +725,93 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     $("drawer").hidden = false;
     $("edTitle").focus();
   }
-  // 사용자 화면(MarkerDetailSheet의 SummaryRow)과 같은 규칙으로 내용을 그린다:
-  // **글자**만 굵게, 두 줄 이상이면 "HH:MM 글"은 시간 칸을 나누고 "["로 시작하는 줄은 들여쓴다.
-  function boldHtml(line) { return esc(line).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }
+  // 사용자 화면(MarkerDetailSheet의 SummaryRow)과 같은 규칙으로 내용을 그린다. 두 화면의 결과가 같아야 한다.
+  // 줄 안: **굵게**, ==초록==, [글자](http 주소). 서로 안에 넣을 수 있다(예: **[신청](주소)**).
+  // 줄 머리: "## 제목"은 작은 제목, "- 항목"은 목록. 두 줄 이상이면 "HH:MM 글"은 시간 칸을 나누고
+  //          "["로 시작하는 줄은 들여쓴다(줄 머리가 링크면 예외).
+  // rich가 꺼져 있으면 굵게만 통한다(초록·링크·목록·제목은 글자 그대로) — CAN.rich를 켜기 전의 사용자 화면과 같게.
+  function inlineHtml(text, rich) {
+    var re = rich ? /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\*\*(.+?)\*\*|==([^=\s](?:[^=]*[^=\s])?)==/g : /\*\*(.+?)\*\*/g;
+    var out = "", last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      out += esc(text.slice(last, m.index));
+      if (!rich) out += "<strong>" + esc(m[1]) + "</strong>";
+      else if (m[3] != null) out += "<strong>" + inlineHtml(m[3], rich) + "</strong>";
+      else if (m[1] != null) out += '<a class="pv-link" href="' + esc(m[2]) + '" target="_blank" rel="noopener noreferrer">' + inlineHtml(m[1], rich) + "</a>";
+      else out += '<span class="pv-green">' + inlineHtml(m[4], rich) + "</span>";
+      last = re.lastIndex;
+    }
+    return out + esc(text.slice(last));
+  }
   function summaryPreviewHtml(text) {
     text = String(text || "").trim();
     if (!text) return '<span class="muted">내용 없음</span>';
-    var lines = text.split("\n"), structured = lines.length > 1;
+    var rich = CAN.rich, lines = text.split("\n"), structured = lines.length > 1;
     return lines.map(function (line) {
       if (line === "") return '<div class="pv-gap"></div>';
+      if (rich && line.slice(0, 3) === "## " && line.slice(3).trim()) return '<div class="pv-line pv-h">' + inlineHtml(line.slice(3).trim(), rich) + "</div>";
+      if (rich && line.slice(0, 2) === "- " && line.slice(2).trim()) return '<div class="pv-line pv-li"><span class="pv-dot">•</span><span>' + inlineHtml(line.slice(2).trim(), rich) + "</span></div>";
       var t = structured && line.match(/^(\d{2}:\d{2})\s(.+)$/);
-      if (t) return '<div class="pv-line pv-line--time"><span class="pv-time">' + esc(t[1]) + "</span><span>" + boldHtml(t[2]) + "</span></div>";
-      if (structured && line.charAt(0) === "[") return '<div class="pv-line pv-line--item">' + boldHtml(line) + "</div>";
-      return '<div class="pv-line">' + boldHtml(line) + "</div>";
+      if (t) return '<div class="pv-line pv-line--time"><span class="pv-time">' + esc(t[1]) + "</span><span>" + inlineHtml(t[2], rich) + "</span></div>";
+      if (structured && line.charAt(0) === "[" && !(rich && /^\[[^\]\n]+\]\(https?:\/\//.test(line))) return '<div class="pv-line pv-line--item">' + inlineHtml(line, rich) + "</div>";
+      return '<div class="pv-line">' + inlineHtml(line, rich) + "</div>";
     }).join("");
   }
-  // 선택한 글자를 **로 감싸거나 푼다. 굵게는 한 줄 안에서만 통하므로 여러 줄을 고르면 줄마다 감싼다.
-  function toggleBold() {
+  // ----- 내용 칸 편집 도구 -----
+  // 칸의 a~b를 out으로 바꾸고 selA~selB를 선택한다. 길이 제한을 넘으면 바꾸지 않는다.
+  function replaceRange(ta, a, b, out, selA, selB) {
+    var v = ta.value;
+    if (v.length - (b - a) + out.length > SUMMARY_MAX) { toast("내용이 너무 길어요. " + SUMMARY_MAX + "자까지 쓸 수 있어요.", true); return; }
+    ta.value = v.slice(0, a) + out + v.slice(b);
+    ta.focus(); ta.setSelectionRange(selA, selB);
+    updatePreview();
+  }
+  // 선택한 글자를 표시(** 또는 ==)로 감싸거나 푼다. 한 줄 안에서만 통하므로 여러 줄을 고르면 줄마다 감싼다.
+  function toggleWrap(mark, name) {
     var ta = $("edSummary");
     if (!ta) return;
-    var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
-    if (a === b) { toast("굵게 할 글자를 먼저 선택해 주세요.", true); ta.focus(); return; }
-    // 선택 바깥에 바로 **가 붙어 있으면 그것까지 포함해서 본다(굵은 글자 안쪽만 골랐을 때 풀리게).
-    if (v.slice(a - 2, a) === "**" && v.slice(b, b + 2) === "**") { a -= 2; b += 2; }
+    var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd, n = mark.length;
+    if (a === b) { toast(name + " 할 글자를 먼저 선택해 주세요.", true); ta.focus(); return; }
+    // 선택 바깥에 바로 표시가 붙어 있으면 그것까지 포함해서 본다(표시 안쪽만 골랐을 때 풀리게).
+    if (v.slice(a - n, a) === mark && v.slice(b, b + n) === mark) { a -= n; b += n; }
     var sel = v.slice(a, b);
     function split3(seg) { var m = seg.match(/^(\s*)([\s\S]*?)(\s*)$/); return [m[1], m[2], m[3]]; }
-    function isBold(core) { return core.length > 4 && core.slice(0, 2) === "**" && core.slice(-2) === "**" && core.slice(2, -2).indexOf("**") < 0; }
+    function isOn(core) { return core.length > 2 * n && core.slice(0, n) === mark && core.slice(-n) === mark && core.slice(n, -n).indexOf(mark) < 0; }
     var segs = sel.split("\n").map(split3);
-    // 고른 줄이 모두 이미 굵으면 풀고, 아니면 모두 굵게
-    var allBold = segs.filter(function (p) { return p[1]; }).every(function (p) { return isBold(p[1]); });
-    var parts = segs.map(function (p) {
+    // 고른 줄이 모두 이미 표시돼 있으면 풀고, 아니면 모두 표시
+    var allOn = segs.filter(function (p) { return p[1]; }).every(function (p) { return isOn(p[1]); });
+    var out = segs.map(function (p) {
       if (!p[1]) return p.join("");
-      return p[0] + (allBold ? p[1].slice(2, -2) : "**" + p[1].split("**").join("") + "**") + p[2];
-    });
-    var out = parts.join("\n");
-    if ((v.length - sel.length + out.length) > SUMMARY_MAX) { toast("내용이 너무 길어요. " + SUMMARY_MAX + "자까지 쓸 수 있어요.", true); return; }
-    ta.value = v.slice(0, a) + out + v.slice(b);
-    ta.focus(); ta.setSelectionRange(a, a + out.length);
-    updatePreview();
+      return p[0] + (allOn ? p[1].slice(n, -n) : mark + p[1].split(mark).join("") + mark) + p[2];
+    }).join("\n");
+    replaceRange(ta, a, b, out, a, a + out.length);
+  }
+  // 줄 머리 표시("- " 또는 "## ")를 붙이거나 뗀다. 선택이 없으면 커서가 있는 줄에.
+  function togglePrefix(prefix) {
+    var ta = $("edSummary");
+    if (!ta) return;
+    var v = ta.value, a = v.lastIndexOf("\n", ta.selectionStart - 1) + 1, b = v.indexOf("\n", ta.selectionEnd);
+    if (b < 0) b = v.length;
+    var lines = v.slice(a, b).split("\n"), filled = lines.filter(function (l) { return l.trim(); });
+    if (!filled.length) { toast("글자가 있는 줄에서 눌러 주세요.", true); ta.focus(); return; }
+    var allOn = filled.every(function (l) { return l.slice(0, prefix.length) === prefix; });
+    var out = lines.map(function (l) {
+      if (!l.trim()) return l;
+      if (allOn) return l.slice(prefix.length);
+      return prefix + l.replace(/^(- |## )/, "");   // 목록과 제목은 한 줄에 하나만
+    }).join("\n");
+    replaceRange(ta, a, b, out, a, a + out.length);
+  }
+  // 링크 틀을 넣는다. 고른 글자가 주소면 주소 자리에, 아니면 글자 자리에 넣고 남은 자리를 선택해 둔다.
+  function insertLink() {
+    var ta = $("edSummary");
+    if (!ta) return;
+    var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd, sel = v.slice(a, b);
+    if (sel.indexOf("\n") >= 0) { toast("링크는 한 줄 안에서만 걸 수 있어요.", true); ta.focus(); return; }
+    var isUrl = /^https?:\/\/\S+$/.test(sel), label = isUrl || !sel ? "링크 글자" : sel, url = isUrl ? sel : "https://";
+    var out = "[" + label + "](" + url + ")";
+    if (isUrl || !sel) replaceRange(ta, a, b, out, a + 1, a + 1 + label.length);
+    else replaceRange(ta, a, b, out, a + label.length + 3, a + label.length + 3 + url.length);
   }
   function updatePreview() { var p = $("edPreview"), ta = $("edSummary"); if (p && ta) p.innerHTML = summaryPreviewHtml(ta.value); }
   // 칸 이름 줄. 손으로 고친 칸이면 "자동 값으로 되돌리기"가 붙는다.
@@ -976,7 +1038,11 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else if (a === "ev-edit") openDrawer(id);
     else if (a === "drawer-close") closeDrawer();
     else if (a === "ev-reset-field") resetField(id, el.dataset.field);
-    else if (a === "ev-bold") toggleBold();
+    else if (a === "ev-bold") toggleWrap("**", "굵게");
+    else if (a === "ev-green") toggleWrap("==", "초록으로");
+    else if (a === "ev-link") insertLink();
+    else if (a === "ev-list") togglePrefix("- ");
+    else if (a === "ev-heading") togglePrefix("## ");
     else if (a === "ev-delete") deleteEvents([id]);
     else if (a === "ev-delete-selected") deleteEvents(Object.keys(U.evSelected));
     else if (a === "inbox-tab") { location.hash = "#/inbox/" + v; }
@@ -1027,7 +1093,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else if (e.target.id === "edSummary") updatePreview();
   });
   document.addEventListener("keydown", function (e) {
-    if (CAN.bold && e.target.id === "edSummary" && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "b" || e.key === "B")) { e.preventDefault(); toggleBold(); }
+    if (CAN.bold && e.target.id === "edSummary" && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "b" || e.key === "B")) { e.preventDefault(); toggleWrap("**", "굵게"); }
   });
   document.addEventListener("submit", function (e) {
     if (e.target.dataset.form === "ev-title") { e.preventDefault(); saveTitle(); }
