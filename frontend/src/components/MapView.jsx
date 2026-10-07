@@ -175,6 +175,9 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
         el.appendChild(live)
       }
     } else if (kind === 'later') {
+      // 알약(글자 폭에 따라 너비가 바뀜)과 꼬리표를 한 덩어리(.map-pin-tag)로 묶어
+      // 가운데 정렬한다 — 따로 두면 꼬리표가 알약 왼쪽 끝에 붙어버린다(실사용 확인).
+      el.classList.add('map-pin-tag')
       el.title = event.title
       el.innerHTML = tagMarkup(event)
     } else {
