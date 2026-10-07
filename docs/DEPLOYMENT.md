@@ -41,11 +41,28 @@ FastAPI 전체를 24시간 띄울 이유가 없다는 게 핵심 판단.
 | 설문(SUS+Raw TLX) | `POST /survey/sus` | 공개 |
 | 사용자 제출 큐 | `POST /submissions`, `GET /submissions/:token` | 공개(토큰은 랜덤이라 추측 불가) |
 | 특별 기간 배너/마커색 | `GET /special-period` | 공개 |
-| 관리(마커·제보·의견·설문·방문자·제출·특별기간 CRUD) | `GET/POST/DELETE /admin/...` | Bearer `INGEST_SECRET` |
+| 관리(마커·제보·의견·설문·방문자·제출·특별기간 CRUD) | `GET/POST/DELETE /admin/...` | Bearer `INGEST_SECRET`(또는 기한부 임시 키, 아래 참고) |
 | 관리 웹 페이지 | `GET /admin` | 데이터 호출은 위 Bearer 엔드포인트로, 페이지 자체는 로그인 폼 셸만 |
 
 자동 실행(cron, `wrangler.jsonc` `triggers.crons`): 매일 03:00 KST에 유예
-기간 지난 만료 마커 + 오래된 제출 레코드 정리.
+기간 지난 만료 마커 + 오래된 제출 레코드 정리. 나머지 cron 3개는 비공개 저장소의
+GitHub Actions `schedule:`이 몇 시간씩 밀리는 문제를 피하려고 Worker가 대신
+GitHub `workflow_dispatch` REST API를 불러준다(09:00/21:00 KST→`ingest.yml`,
+10:00 KST→`ingest-portal-seminars.yml`, `PROJECT_LOG.md` §20~21).
+
+**발표·시연용 기한부 임시 키.** 강의실 공용 컴퓨터처럼 영구 `INGEST_SECRET`을
+입력하기 꺼려지는 자리에서 쓴다. `TEMP_ADMIN_SECRET`·`TEMP_ADMIN_EXPIRES`(ISO
+시각) secret을 둘 다 넣으면 그 시각까지만 영구 키와 동등하게 `/admin/*`을 쓸 수
+있고, 기한이 지나면 따로 지우지 않아도 자동으로 막힌다(`isAdmin()`,
+`deploy/worker/src/index.js`). 발표 전:
+
+```bash
+printf '<새 랜덤 값>' | npx wrangler secret put TEMP_ADMIN_SECRET
+printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXPIRES
+```
+
+바로 막고 싶으면(발표가 일찍 끝났을 때) `TEMP_ADMIN_EXPIRES`를 과거 시각으로
+다시 넣으면 된다. 코드·배포 변경은 필요 없음 — secret 값만 갈아끼우면 됨.
 
 ---
 
@@ -133,7 +150,9 @@ npx wrangler deploy                     # deploy/worker/에서
 
 | 이름 | 위치 | 용도 |
 | --- | --- | --- |
-| `INGEST_SECRET` | Worker secret | `/admin/*` Bearer 인증. `.env`엔 `MAPIT_INGEST_SECRET`로 미러링해서 로컬 스크립트가 씀 |
+| `INGEST_SECRET` | Worker secret | `/admin/*` Bearer 인증(영구). `.env`엔 `MAPIT_INGEST_SECRET`로 미러링해서 로컬 스크립트가 씀 |
+| `TEMP_ADMIN_SECRET`/`TEMP_ADMIN_EXPIRES` | Worker secret | 발표·시연용 기한부 `/admin/*` 인증, 위 §2 "발표·시연용 기한부 임시 키" 참고. 둘 다 없으면 비활성 |
+| `GITHUB_DISPATCH_TOKEN` | Worker secret | §2 cron이 GitHub `workflow_dispatch`를 부를 때 쓰는 fine-grained PAT(이 repo 한정, Actions 읽기/쓰기) |
 | `ALLOWED_ORIGIN` | `wrangler.jsonc` vars | CORS 허용 origin(프론트 배포 도메인 + localhost) |
 | `MAPIT_WORKER_URL` | 로컬 `.env` | 로컬 스크립트가 API를 호출할 주소 |
 | `VITE_API_BASE`/`VITE_KAKAO_JS_KEY`/`VITE_ENABLE_INPUT` | 프론트 빌드 환경변수 | `frontend/CLAUDE.md` 참고 |
