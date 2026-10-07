@@ -8,7 +8,7 @@ import PageHeader from './PageHeader'
 import AgendaView from './AgendaView'
 import TabBar from './TabBar'
 import { LocationIcon, FeedbackIcon, AddIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon } from '../icons'
-import { isLiveNow } from '../eventFormat'
+import { isLiveNow, isEventEnded, isEventToday, formatPinTag } from '../eventFormat'
 import { useOutsideClick } from '../useOutsideClick'
 
 // "지금 진행 중"(LIVE) 재계산 주기 — 데이터가 분(HH:MM) 단위라 1분이면 충분하고,
@@ -17,11 +17,6 @@ import { useOutsideClick } from '../useOutsideClick'
 const LIVE_TICK_MS = 60000
 
 const KAKAO_APP_KEY = import.meta.env.VITE_KAKAO_JS_KEY
-
-// 종료 제보가 몇 건 모이면 마커를 회색 + "종료됨"으로 볼지. Worker ENDED_THRESHOLD와
-// 값을 맞춰둘 것(docs/FRONTEND_POKA.md §5) — Worker는 더 이상 자동 만료시키지 않고
-// 카운트만 내려주므로, 회색 전환 판단은 여기(프론트)에서 한다.
-const ENDED_THRESHOLD = Number(import.meta.env.VITE_ENDED_THRESHOLD ?? '2')
 
 // KAIST 캠퍼스 중심(카포전 대응으로 POSTECH로 바꿨다가 2026-09-22 복원).
 const MAP_CENTER = { lat: 36.369, lng: 127.3615 }
@@ -100,8 +95,44 @@ function formatChipRange(startStr, endStr) {
   return `${startLabel}–${sameMonth ? end.getDate() : `${end.getMonth() + 1}/${end.getDate()}`}`
 }
 
-function isEnded(event, threshold) {
-  return (event.ended_reports || 0) >= threshold
+// 물방울 핀 모양 — Figma Marker Pin(12:14) 실제 경로("drop", 48×58.52 캔버스)를
+// 폭 28px 기준으로 비례 축소(×0.8485)하고 둘레에 테두리 두께만큼 여백을 둔 값.
+// 손으로 다시 그리지 않고 같은 곡선을 썼다. 색은 fill="var(--token)"로 둬서 특별
+// 기간 마커색 덮어쓰기(§specialPeriod)가 SVG 안에서도 그대로 먹는다.
+const PIN_PATH =
+  'M15.5 1.5C7.8 1.5 1.5 7.8 1.5 15.5C1.5 25.3 15.5 38 15.5 38C15.5 38 29.5 25.3 29.5 15.5C29.5 7.8 23.2 1.5 15.5 1.5Z'
+const PIN_VIEWBOX = '0 0 31 39.5'
+
+// kind: 'today' | 'live' | 'ended'. ended는 0.76배로 작게(F7 사용자 결정).
+function dropMarkup(kind, fillVar) {
+  const scale = kind === 'ended' ? 0.76 : 1
+  const w = (28 * scale).toFixed(1)
+  const h = (36 * scale).toFixed(1)
+  return (
+    `<svg class="map-pin-drop" viewBox="${PIN_VIEWBOX}" width="${w}" height="${h}" aria-hidden="true">` +
+    `<path d="${PIN_PATH}" fill="${fillVar}" stroke="var(--color-marker-active-ring)" stroke-width="2.5"/>` +
+    `<circle class="map-pin-drop-dot" cx="15.5" cy="15.5" r="4.2" fill="var(--color-marker-active-ring)"/>` +
+    `</svg>`
+  )
+}
+
+// 내일 이후 — 흰 알약 + 날짜(M/D) + 아래 꼬리표 삼각형(Figma Later 315:60).
+function tagMarkup(event) {
+  const label = formatPinTag(event)
+  return (
+    `<span class="map-pin-tag-pill t-badge">${label}</span>` +
+    '<svg class="map-pin-tag-tip" viewBox="0 0 12 7" width="12" height="7" aria-hidden="true">' +
+    '<path d="M0 0H12L6 7L0 0Z" fill="var(--color-marker-active)"/></svg>'
+  )
+}
+
+// 행사 하나짜리 핀의 상태 — 먼저 맞는 것 하나(F7 사용자 결정, 2026-10-07):
+// 1.끝남(서버 ended 또는 예정 종료 시각 경과) 2.지금 진행 중 3.오늘 4.내일 이후.
+function pinKind(event, now) {
+  if (isEventEnded(event, now)) return 'ended'
+  if (isLiveNow(event, now)) return 'live'
+  if (isEventToday(event, now)) return 'today'
+  return 'later'
 }
 
 // 확대/축소할 때 핀 크기도 같이 바뀌게 — CustomOverlay는 화면 픽셀 고정이라
@@ -117,35 +148,40 @@ function pinScaleForLevel(level) {
 }
 
 // 마커는 전부 CustomOverlay 핀으로 통일한다 — Kakao 기본 Marker는 이미지가 고정이라
-// 색을 못 바꾸는데, 활성/종료(회색)/겹침을 CSS로 제어하려면 통일이 필요하다(§3-1).
-function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold, now) {
+// 색을 못 바꾸는데, 상태별 모양·색을 CSS/SVG로 제어하려면 통일이 필요하다(§3-1).
+function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
   return groups.map((group) => {
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
     const isCluster = group.length > 1
     const event = isCluster ? null : group[0]
-    const kind = isCluster ? 'cluster' : isEnded(event, threshold) ? 'ended' : 'active'
+    const kind = isCluster ? 'cluster' : pinKind(event, now)
+    // 물방울·꼬리표는 뾰족한 끝이 좌표 위에 오게 아래쪽 기준(yAnchor:1). 여러 행사
+    // 핀은 지금처럼 가운데 기준.
+    const allEnded = isCluster && group.every((e) => isEventEnded(e, now))
 
     const el = document.createElement('div')
     el.className = `map-pin map-pin--${kind}`
 
     if (isCluster) {
+      if (allEnded) el.classList.add('map-pin--cluster-ended')
       el.classList.add('t-badge')
-      el.textContent = String(group.length)
       el.title = `이 위치의 행사 ${group.length}건`
+      el.textContent = String(group.length)
+      // "지금 진행 중"(LIVE) — 묶인 행사 중 하나라도 지금이면 모서리에 작은 빨간 점.
+      // 행사 하나짜리 핀은 이제 빨간 물방울 자체로 보여서 점을 따로 안 붙인다.
+      if (group.some((e) => isLiveNow(e, now))) {
+        const live = document.createElement('span')
+        live.className = 'map-pin-live'
+        el.appendChild(live)
+      }
+    } else if (kind === 'later') {
+      el.title = event.title
+      el.innerHTML = tagMarkup(event)
     } else {
       el.title = event.title
-      const dot = document.createElement('span')
-      dot.className = 'map-pin-dot'
-      el.appendChild(dot)
-    }
-    // "지금 진행 중"(LIVE) — 그룹 안에 하나라도 지금 시간대에 걸치는 행사가 있으면
-    // 핀 모서리에 작은 빨간 점을 얹는다. 28px 핀에 "LIVE" 텍스트 배지는 너무 작아서
-    // 안 예뻐서(Figma 48px 시안 기준이었음), 지도 핀은 점으로만 표시하고 텍스트
-    // 배지는 상세 시트/아젠다 뷰에서 보여준다(2026-09-16 시안 확정).
-    if (group.some((e) => isLiveNow(e, now))) {
-      const live = document.createElement('span')
-      live.className = 'map-pin-live'
-      el.appendChild(live)
+      const fillVar =
+        kind === 'ended' ? 'var(--color-marker-ended)' : kind === 'live' ? 'var(--color-status-danger)' : 'var(--color-marker-active)'
+      el.innerHTML = dropMarkup(kind, fillVar)
     }
 
     el.addEventListener('click', () => onGroupClick(group))
@@ -155,8 +191,8 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, threshold, now) {
       position,
       content: el,
       xAnchor: 0.5,
-      yAnchor: 0.5,
-      zIndex: isCluster ? 6 : 5,
+      yAnchor: isCluster ? 0.5 : 1,
+      zIndex: kind === 'ended' || allEnded ? 4 : isCluster ? 6 : 5,
       clickable: true,
     })
   })
@@ -193,6 +229,72 @@ function readIntroSeen() {
   }
 }
 
+// 핀 안내 팝업 — Figma Screens "지도 — 핀 안내 열림(확정안)"(316:1075). "?" 버튼 바로
+// 아래 뜨고, 다섯 줄은 전부 고정 문구라 별도 상태 없이 정적으로 그린다.
+function GuideDrop({ fillVar, width, height }) {
+  return (
+    <svg viewBox={PIN_VIEWBOX} width={width} height={height} aria-hidden="true">
+      <path d={PIN_PATH} fill={fillVar} stroke="var(--color-marker-active-ring)" strokeWidth="2.5" />
+      <circle cx="15.5" cy="15.5" r="4.2" fill="var(--color-marker-active-ring)" />
+    </svg>
+  )
+}
+
+function PinGuidePopup({ onClose }) {
+  return (
+    <div className="map-guide-popup" role="dialog" aria-label="핀 안내">
+      <div className="map-guide-popup-head">
+        <span className="t-body-med">핀 안내</span>
+        <button type="button" className="map-guide-popup-close" onClick={onClose} aria-label="닫기">
+          ✕
+        </button>
+      </div>
+      <div className="map-guide-popup-row">
+        <span className="map-guide-popup-icon">
+          <GuideDrop fillVar="var(--color-status-danger)" width={27} height={35} />
+        </span>
+        <span className="t-body-sm">지금 진행 중</span>
+      </div>
+      <div className="map-guide-popup-row">
+        <span className="map-guide-popup-icon">
+          <GuideDrop fillVar="var(--color-marker-active)" width={28} height={36} />
+        </span>
+        <span className="t-body-sm">오늘 열리는 행사</span>
+      </div>
+      <div className="map-guide-popup-row">
+        <span className="map-guide-popup-icon map-pin-tag" aria-hidden="true">
+          <span className="map-pin-tag-pill t-badge">10/8</span>
+          <svg className="map-pin-tag-tip" viewBox="0 0 12 7" width="12" height="7">
+            <path d="M0 0H12L6 7L0 0Z" fill="var(--color-marker-active)" />
+          </svg>
+        </span>
+        <span className="map-guide-popup-text">
+          <span className="t-body-sm">내일 이후</span>
+          <span className="t-caption">적힌 날짜에 열림</span>
+        </span>
+      </div>
+      <div className="map-guide-popup-row">
+        <span className="map-guide-popup-icon">
+          <GuideDrop fillVar="var(--color-marker-ended)" width={21} height={27} />
+        </span>
+        <span className="map-guide-popup-text">
+          <span className="t-body-sm">끝난 행사</span>
+          <span className="t-caption">끝난 뒤 3일 동안 남아 있음</span>
+        </span>
+      </div>
+      <div className="map-guide-popup-row">
+        <span className="map-guide-popup-icon map-pin--cluster t-badge" aria-hidden="true">
+          3
+        </span>
+        <span className="map-guide-popup-text">
+          <span className="t-body-sm">같은 곳에 여러 행사</span>
+          <span className="t-caption">누르면 목록이 열림</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export default function MapView({ onAddClick }) {
   const mapContainerRef = useRef(null)
   const mapObjRef = useRef(null)
@@ -206,6 +308,9 @@ export default function MapView({ onAddClick }) {
   const [status, setStatus] = useState('loading') // loading | ready | error | no-key
   const [errorMessage, setErrorMessage] = useState('')
   const [markerCount, setMarkerCount] = useState(0)
+  // "행사 N건 표시 중" 배지용 — markerCount(좌표 있는 전체, 끝난 핀 포함)와 달리
+  // 끝나지 않은 행사만 센다(F7).
+  const [activeMarkerCount, setActiveMarkerCount] = useState(0)
   // 한 번에 하나의 위치를 연다. 그 위치에 행사가 1건이면 배열 길이 1, 겹쳐 있으면 N.
   const [selectedGroup, setSelectedGroup] = useState(null)
   const [markersLoading, setMarkersLoading] = useState(true)
@@ -237,6 +342,33 @@ export default function MapView({ onAddClick }) {
   const [noResultQuery, setNoResultQuery] = useState(null)
   // "검색 지우기" — key를 바꿔 SearchPanel을 새로 마운트하면 입력이 비워진다.
   const [searchKey, setSearchKey] = useState(0)
+  // 핀 안내 팝업(F7, "?" 버튼) — 처음에는 닫힘.
+  const [guideOpen, setGuideOpen] = useState(false)
+  const guideRef = useRef(null)
+
+  // 핀을 눌러 상세를 열 때는 안내 팝업을 닫는다(F7 닫힘 조건).
+  function selectGroup(group) {
+    setGuideOpen(false)
+    setSelectedGroup(group)
+  }
+
+  // 안내 팝업 바깥 클릭·Esc로 닫기 — 모바일도 열리므로 PC 전용인 useOutsideClick은
+  // 안 쓰고 여기서 직접 감지한다.
+  useEffect(() => {
+    if (!guideOpen) return undefined
+    function onPointerDown(e) {
+      if (guideRef.current && !guideRef.current.contains(e.target)) setGuideOpen(false)
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') setGuideOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [guideOpen])
 
   useEffect(() => {
     getSpecialPeriod().then((res) => {
@@ -271,15 +403,12 @@ export default function MapView({ onAddClick }) {
   function renderPins(map, kakao, events) {
     markerInstancesRef.current.forEach((m) => m.setMap(null))
     const groups = groupEventsByLocation(events)
-    markerInstancesRef.current = renderMarkerGroups(
-      map,
-      kakao,
-      groups,
-      setSelectedGroup,
-      ENDED_THRESHOLD,
-      nowRef.current,
-    )
-    setMarkerCount(events.filter((e) => e.lat != null && e.lng != null).length)
+    markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, selectGroup, nowRef.current)
+    const withCoords = events.filter((e) => e.lat != null && e.lng != null)
+    setMarkerCount(withCoords.length)
+    // "행사 N건 표시 중"의 N은 끝나지 않은 행사 수(F7) — 핀은 끝난 지 3일 이내까지
+    // 계속 보이지만 배지 숫자에는 안 넣는다.
+    setActiveMarkerCount(withCoords.filter((e) => !isEventEnded(e, nowRef.current)).length)
   }
 
   // silent=true면 로딩/에러 UI 없이 조용히 재조회(제보 성공 후 핀 색 갱신용).
@@ -388,7 +517,7 @@ export default function MapView({ onAddClick }) {
   useOutsideClick(agendaPanelRef, () => setActiveView('map'), activeView === 'agenda')
 
   function handleSearchSelect(event) {
-    setSelectedGroup([event])
+    selectGroup([event])
     if (mapObjRef.current && event.lat != null && event.lng != null) {
       mapObjRef.current.panTo(new window.kakao.maps.LatLng(event.lat, event.lng))
     }
@@ -418,6 +547,7 @@ export default function MapView({ onAddClick }) {
   // 화면의 시트가 그대로 덮여 남는다(배포본에서 확인, 2026-10-02).
   function handleTabChange(view) {
     if (view !== activeView) setSelectedGroup(null)
+    setGuideOpen(false)
     setActiveView(view)
   }
 
@@ -557,11 +687,25 @@ export default function MapView({ onAddClick }) {
             <div className={`map-toolbar${specialPeriod?.active ? ' map-toolbar--with-chip' : ''}`}>
               <SearchPanel key={searchKey} onSelect={handleSearchSelect} me={me} onNoResults={setNoResultQuery} />
             </div>
-            {noResultQuery ? (
-              <div className="map-status-badge t-badge">검색 결과 0건</div>
-            ) : (
-              markerCount > 0 && <div className="map-status-badge t-badge">행사 {markerCount}건 표시 중</div>
-            )}
+            {/* 행사 수 배지 + 핀 안내("?") — 한 줄. 배지가 없을 때도(행사 0건 등) 지도가
+                준비되면 버튼은 보인다(F7 끝난 기준). */}
+            <div className="map-status-badge" ref={guideRef}>
+              {noResultQuery ? (
+                <span className="map-status-pill t-badge">검색 결과 0건</span>
+              ) : (
+                activeMarkerCount > 0 && <span className="map-status-pill t-badge">행사 {activeMarkerCount}건 표시 중</span>
+              )}
+              <button
+                type="button"
+                className={`map-guide-btn${guideOpen ? ' map-guide-btn--open' : ''}`}
+                onClick={() => setGuideOpen((v) => !v)}
+                aria-label="핀 안내"
+                aria-expanded={guideOpen}
+              >
+                ?
+              </button>
+              {guideOpen && <PinGuidePopup onClose={() => setGuideOpen(false)} />}
+            </div>
           </div>
         )}
 
@@ -583,7 +727,7 @@ export default function MapView({ onAddClick }) {
             </div>
             <div className="agenda-panel-scroll">
               <AgendaView
-                events={allEvents}
+                events={allEvents.filter((e) => !isEventEnded(e, now))}
                 now={now}
                 onSelect={handleAgendaSelect}
                 loading={!mapFailed && markersLoading}
@@ -779,7 +923,6 @@ export default function MapView({ onAddClick }) {
           onClose={() => setSelectedGroup(null)}
           me={me}
           now={now}
-          endedThreshold={ENDED_THRESHOLD}
           onReportSuccess={(message) => showToast('success', message)}
           onReportError={(message) => showToast('error', message)}
           onRefreshMarkers={handleRefreshMarkersQuietly}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { searchMarkers } from '../api'
-import { formatLocation, formatWhen } from '../eventFormat'
+import { formatLocation, formatWhen, isEventEnded } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { SearchIcon } from '../icons'
 
@@ -30,7 +30,8 @@ export default function SearchPanel({ onSelect, me, onNoResults }) {
     const timer = setTimeout(() => {
       searchMarkers(q)
         .then((events) => {
-          setResults(events)
+          // 끝난 행사는 검색 결과에서 뺀다(F7) — 서버가 안 줘도 화면에서 한 번 더 거른다.
+          setResults(events.filter((e) => !isEventEnded(e)))
           setStatus('done')
         })
         .catch(() => setStatus('error'))

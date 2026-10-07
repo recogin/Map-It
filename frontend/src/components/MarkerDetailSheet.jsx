@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, hasEnded, splitInline, parseSummaryLine, plainSummary } from '../eventFormat'
+import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, isEventEnded, splitInline, parseSummaryLine, plainSummary } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { CheckIcon } from '../icons'
@@ -66,7 +66,8 @@ function EventPhoto({ src, alt, onBack }) {
 // group: 그 위치의 행사 배열. 1건이면 바로 상세, 2건 이상이면 목록 → 선택 → 상세.
 //
 // me: 내 위치({lat,lng} | null) — 거리 표시(§2-4)에 사용.
-// endedThreshold: 종료 제보 몇 건부터 "종료됨" 회색 처리로 볼지(VITE_ENDED_THRESHOLD).
+// "끝남"은 isEventEnded(event.ended 서버값 또는 예정 종료 시각 경과)만 본다 — 종료
+// 제보 건수로 자동 종료 처리하던 규칙은 없앴다(F7, 2026-10-07).
 // onReportSuccess/onReportError: 제보 결과 토스트를 부모(MapView)에 위임.
 // onRefreshMarkers: 제보 성공 후 지도 핀 색(회색 전환 등)을 조용히 갱신.
 export default function MarkerDetailSheet({
@@ -74,7 +75,6 @@ export default function MarkerDetailSheet({
   onClose,
   me,
   now,
-  endedThreshold = 2,
   onReportSuccess,
   onReportError,
   onRefreshMarkers,
@@ -156,14 +156,13 @@ export default function MarkerDetailSheet({
         </div>
 
         {showList ? (
-          <SheetList group={group} me={me} now={now} endedThreshold={endedThreshold} onPick={setSubIndex} />
+          <SheetList group={group} me={me} now={now} onPick={setSubIndex} />
         ) : (
           <SheetDetail
             key={event.id ?? event.title}
             event={event}
             me={me}
             now={now}
-            endedThreshold={endedThreshold}
             onBack={group.length > 1 ? () => setSubIndex(null) : null}
             onClose={onClose}
             onReportSuccess={onReportSuccess}
@@ -177,7 +176,7 @@ export default function MarkerDetailSheet({
 }
 
 // 겹침 목록 — Figma "03 겹침 목록"(20:105). 분류 태그는 데이터에 분류가 없어 넣지 않았다.
-function SheetList({ group, me, now, endedThreshold, onPick }) {
+function SheetList({ group, me, now, onPick }) {
   const place = formatLocation(group[0])
   return (
     <div className="detail-scroll detail-scroll--list">
@@ -186,7 +185,7 @@ function SheetList({ group, me, now, endedThreshold, onPick }) {
       </h2>
       <ul className="detail-list">
         {group.map((e, i) => {
-          const ended = (e.ended_reports || 0) >= endedThreshold
+          const ended = isEventEnded(e, now)
           const live = isLiveNow(e, now)
           const dist = formatDistance(distanceTo(me, e))
           return (
@@ -329,7 +328,6 @@ function SheetDetail({
   event,
   me,
   now,
-  endedThreshold,
   onBack,
   onClose,
   onReportSuccess,
@@ -351,13 +349,16 @@ function SheetDetail({
   const distanceLabel = formatDistance(distanceTo(me, localEvent))
 
   const endedCount = localEvent.ended_reports || 0
-  const isEnded = endedCount >= endedThreshold
+  // "끝남"은 isEventEnded(서버 ended 또는 예정 종료 시각 경과)만 본다 — 종료 제보가
+  // 쌓여도 자동으로 끝난 걸로 바뀌지 않는다(F7, 2026-10-07). endedCount는 "⚠ 종료
+  // 제보 N건" 안내와 로컬 중복 제보 방지에만 쓴다.
+  const ended = isEventEnded(localEvent, now)
   // localStorage는 "같은 사람이 여러 번 안 누르게" 막는 용도일 뿐 — 서버가 진실.
   // admin이 제보를 초기화하면 서버는 카운트를 0으로 돌려주는데, 예전 로컬 플래그가
   // 남아있으면 그 기기에서만 버튼이 "제보했어요"로 영구 고정되는 버그가 있었다
   // (2026-09-14, 백엔드 세션 진단) — endedCount로 로컬 플래그를 다시 검증한다.
   const reportedEndedHere = endedCount >= 1 && reportedLocally(localEvent.id, 'ended')
-  const reportedEnded = isEnded || reportedEndedHere
+  const reportedEnded = ended || reportedEndedHere
   // location_changed는 마커 단위 사실(누가 제보했든 전역으로 하나)이라 서버 값만 믿으면
   // 충분 — 로컬스토리지로 따로 기억하면 admin이 해제해도 그 기기에서만 안 풀리는
   // 같은 버그가 재현된다.
@@ -407,13 +408,12 @@ function SheetDetail({
   }
 
   const live = isLiveNow(localEvent, now)
-  const ended = hasEnded(localEvent, now)
 
   const badges = (live || endedCount >= 1 || localEvent.location_changed) && (
     <div className="detail-badges">
       {live && <span className="badge badge--live t-badge">🔴 지금 진행 중</span>}
-      {isEnded && <span className="badge badge--ended t-badge">종료됨</span>}
-      {!isEnded && endedCount >= 1 && <span className="badge t-badge">⚠ 종료 제보 {endedCount}건</span>}
+      {ended && <span className="badge badge--ended t-badge">종료됨</span>}
+      {!ended && endedCount >= 1 && <span className="badge t-badge">⚠ 종료 제보 {endedCount}건</span>}
       {localEvent.location_changed && <span className="badge t-badge">⚠ 장소변경</span>}
     </div>
   )
@@ -571,7 +571,7 @@ function SheetDetail({
           )}
         </div>
 
-        {reportedEndedHere && !isEnded && !confirming && (
+        {reportedEndedHere && !ended && !confirming && (
           <p className="t-caption detail-note">
             종료 제보를 받았어요. 주최 측 확인 전까지는 예정된 행사 정보가 유지돼요.
           </p>

@@ -70,6 +70,33 @@ export function hasEnded(event, now = new Date()) {
   return !Number.isNaN(end.getTime()) && now > end
 }
 
+// "끝남" 단일 정의 — 서버가 조기 종료로 표시했거나(event.ended, B8), 예정 종료 시각이
+// 지났을 때(hasEnded)만. 종료 제보 건수(ended_reports)는 더 이상 끝남 판정에 안 쓴다
+// — 쌓여도 자동으로 끝난 걸로 바뀌지 않고, 관리자가 직접 판단한다(F7, 2026-10-07).
+// B8 전에는 event.ended가 없으니 undefined는 false로 본다.
+export function isEventEnded(event, now = new Date()) {
+  return event.ended === true || hasEnded(event, now)
+}
+
+// "오늘"(기기 날짜, KST 가정)인지 — 지도 핀 상태(오늘 초록 / 내일 이후 날짜 꼬리표)
+// 판단에 쓴다. 날짜 문자열(YYYY-MM-DD)은 그대로 비교해도 시간순과 같다.
+export function isEventToday(event, now = new Date()) {
+  const today = toISODate(now)
+  const end = event.date_end || event.date_start
+  return event.date_start <= today && today <= end
+}
+
+function toISODate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// 핀 꼬리표 날짜("10/8") — date_start의 월/일, 앞자리 0 없음.
+export function formatPinTag(event) {
+  const d = new Date(`${event.date_start}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return event.date_start
+  return `${d.getMonth() + 1}/${d.getDate()}`
+}
+
 // source_url 라벨 — 원문 URL을 그대로 노출하지 말고 "{제목} 소개 보기"로 표시해달라는
 // 요청(2026-09-16). title의 "[카포전] " 같은 대괄호 접두사는 라벨에서 떼어낸다.
 export function sourceLinkLabel(event) {

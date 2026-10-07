@@ -131,14 +131,100 @@
   }
 }
 
-/* 행사 수 배지 — Figma 20:37. 모바일은 .map-top 안에서 검색창 아래 16px, 왼쪽 정렬
-   (.map-top의 gap 8px + 여기 8px). PC는 breakpoint에서 기존 절대 위치로. */
+/* 행사 수 배지 + 핀 안내("?") 줄 — Figma 20:37 / 316:968. 모바일은 .map-top 안에서
+   검색창 아래 16px, 왼쪽 정렬(.map-top의 gap 8px + 여기 8px). PC는 breakpoint에서
+   기존 절대 위치로(행 전체가 그대로 옮겨가므로 버튼·팝업도 같은 자리를 따라간다). */
 .map-status-badge {
+  position: relative;
   margin-top: var(--spacing-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.map-status-pill {
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   background: var(--color-marker-cluster);
   color: var(--color-text-on-accent);
+}
+
+/* "?" 버튼 — 28px, 누르는 영역은 44px(.map-pin과 같은 패턴) */
+.map-guide-btn {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 2px 6px rgba(18, 20, 23, 0.18);
+  cursor: pointer;
+  font: 700 var(--font-size-micro) / 1.28 var(--font-family-base);
+}
+
+.map-guide-btn::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.map-guide-btn--open {
+  background: var(--color-marker-cluster);
+  color: var(--color-marker-active-ring);
+}
+
+/* 핀 안내 팝업 — Figma "지도 — 핀 안내 열림(확정안)"(316:1075). 버튼 바로 아래,
+   왼쪽은 이 줄(.map-status-badge)의 왼쪽 끝에 맞춘다. */
+.map-guide-popup {
+  position: absolute;
+  top: calc(100% + var(--spacing-sm));
+  left: 0;
+  z-index: 6;
+  width: 252px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  box-shadow: 0 6px 20px rgba(18, 20, 23, 0.2);
+}
+
+.map-guide-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.map-guide-popup-close {
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.map-guide-popup-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+/* 미니 핀 자리 — Figma row의 slot(40×36)과 같게, 실제 핀 크기만큼만 공간을 차지한다 */
+.map-guide-popup-icon {
+  flex: none;
+  width: 40px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-guide-popup-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 /* 토스트 — Figma Toast(13:9): 점 8px + 메시지(Body/Small) + 동작(Label/Button).
@@ -371,25 +457,22 @@
   background: var(--color-bg-sunken);
 }
 
-/* 마커 핀 — 전부 CustomOverlay로 통일(활성/종료/겹침). Figma Marker Pin 컴포넌트.
-   --pin-scale은 MapView.jsx가 줌 레벨에 맞춰 .map-container에 꽂아준다(상속됨) —
-   확대하면 커지고 축소하면 작아진다. transform-origin은 기본값(center)으로 충분. */
+/* 마커 핀 — 전부 CustomOverlay로 통일. Figma Marker Pin(12:14, F7 2026-10-07):
+   행사 핀은 물방울 모양(카카오 지도의 동그란 건물 표시와 구분하려고 — 실사용에서
+   건물 표시를 핀으로 착각해 누르는 일이 있었음). 상태별 모양은 .map-pin--{today|
+   live|ended|later|cluster}, 모양 자체는 MapView.jsx가 꽂는 svg(.map-pin-drop)나
+   꼬리표 마크업(.map-pin-tag)이 맡고 이 클래스는 위치·크기·클릭 영역만 담당한다.
+   --pin-scale은 줌 레벨에 맞춰 .map-container에 꽂아준다(상속됨). */
 .map-pin {
   position: relative;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-pill);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2.5px solid var(--color-marker-active-ring);
-  box-shadow: var(--shadow-marker);
+  display: block;
   cursor: pointer;
   transform: scale(var(--pin-scale, 1));
   transition: transform 0.15s ease-out;
 }
 
-/* 보이는 크기는 28px 그대로 두고 누를 수 있는 영역만 44px로 넓힌다 */
+/* 누를 수 있는 영역을 44px 이상으로 넓힌다. 핀마다 보이는 크기가 달라 기본값은
+   넉넉히 두고(물방울·꼬리표는 이미 44px 안팎이라 충분), 작은 끝난 핀만 더 키운다. */
 .map-pin::after {
   content: '';
   position: absolute;
@@ -397,30 +480,73 @@
   border-radius: 50%;
 }
 
-.map-pin-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
+.map-pin--ended::after {
+  inset: -12px;
+}
+
+/* 물방울 본체 — Figma 실제 경로를 그대로 비례 축소해 썼다(MapView.jsx PIN_PATH).
+   그림자는 box-shadow 대신 filter(색이 svg 바깥 투명 영역까지 번지지 않게). */
+.map-pin-drop {
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(18, 20, 23, 0.35)) drop-shadow(0 2px 6px rgba(18, 20, 23, 0.18));
+}
+
+/* 끝난 행사 — 가운데 점을 옅게(Figma Ended 12:8). 크기는 svg width/height 속성이 맡는다 */
+.map-pin--ended .map-pin-drop-dot {
+  opacity: 0.75;
+}
+
+/* 지금 진행 중 — 빨강 물방울 뒤로 같은 색 22% 번짐 원(Figma Live 315:52) */
+.map-pin--live::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: 150%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--color-status-danger);
+  opacity: 0.22;
+}
+
+/* 내일 이후 — 날짜 알약 + 아래 꼬리표(Figma Later 315:60) */
+.map-pin-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.map-pin-tag-pill {
   background: var(--color-marker-active-ring);
+  border: 2px solid var(--color-marker-active);
+  border-radius: var(--radius-pill);
+  padding: 4px 9px;
+  color: var(--color-marker-active);
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(18, 20, 23, 0.22);
 }
 
-.map-pin--active {
-  background: var(--color-marker-active);
+.map-pin-tag-tip {
+  display: block;
+  margin-top: -1px;
 }
 
-.map-pin--ended {
-  background: var(--color-marker-ended);
-}
-
-.map-pin--ended .map-pin-dot {
-  opacity: 0.7;
-}
-
+/* 여러 행사(검정 원 + 숫자) — 모양은 그대로, 전부 끝난 행사면 회색으로(F7) */
 .map-pin--cluster {
   width: 32px;
   height: 32px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--color-marker-cluster);
   color: var(--color-text-on-accent);
+  box-shadow: var(--shadow-marker);
+}
+
+.map-pin--cluster-ended {
+  background: var(--color-marker-ended);
 }
 
 /* 내 위치 — 파란 점 + 맥동 halo */
