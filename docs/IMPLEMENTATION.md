@@ -758,21 +758,34 @@ fallback(§4-3, 결제 대기) 전까지 수동 확인 필요. 과거 메일(포
 - **실패 건을 사람이 다시 보는 절차 자체가 없음** — 세 소스 다 실패하면
   텔레메트리 로그(`logs/pipeline.jsonl`)에 쌓이기만 하고 끝. 재처리 트리거나
   주기적 리뷰 절차·대시보드가 없음 — 범위를 아직 안 정함.
+- **GitHub Actions `schedule:` 자체가 몇 시간씩 밀림(2026-10-07 확인)** —
+  정각을 피해도(`매시 17분`/`매일 12:07 KST`) 실제론 4~9시간 간격으로만
+  돈다. 비공개 저장소의 scheduled workflow가 낮은 우선순위로 지연되는
+  구조적 문제로 판단 — `docs/PROJECT_LOG.md` §20에 조사 과정·외부 크론
+  서비스 비교 기록. 해결은 아래 우선순위 1 참고.
 
 #### 자동화를 위해 필요한 작업 — 우선순위
 
-1. **[즉시, 쉬움]** `crawl_public_boards`를 `ingest.yml`에 연결. 연결 전에
-   `source_url`/natural key부터 보강(위 참고).
-2. **[블로커 해제 대기]** 프론트 `VITE_ENABLE_INPUT=true` 전환 — 프론트
+1. **[진행 중]** GitHub Actions `schedule:` 신뢰성 한계 — Cloudflare Worker의
+   기존 cron trigger(`deploy/worker`, 매일 03:00 KST 만료 마커 삭제용)에
+   트리거를 추가해 GitHub `workflow_dispatch` REST API를 호출하는 걸로
+   우회. 두 워크플로 다 이미 `workflow_dispatch: {}` 트리거가 있어서 YAML
+   변경 없이 외부(Worker)에서 호출만 하면 됨. 새 외부 서비스 계정 대신 이미
+   배포된 인프라 재사용. 구현은 `deploy/worker` 영역이라 백엔드 세션 담당.
+2. ~~`crawl_public_boards`를 ingest.yml에 연결~~ — **완료.** 별도 워크플로
+   (`ingest-portal-seminars.yml`의 `public-boards` job, 로그인 불필요라
+   승인 게이트 없이 독립 실행)로 연결됨, `view_link`를 `source_url`로 써서
+   natural key도 보강됨(`docs/PROJECT_LOG.md` §10).
+3. **[블로커 해제 대기]** 프론트 `VITE_ENABLE_INPUT=true` 전환 — 프론트
    세션과 조율.
-3. ~~포털 세미나 캘린더 세션 쿠키 영속화~~ — **완료·실전 검증됨(2026-10-01),
+4. ~~포털 세미나 캘린더 세션 쿠키 영속화~~ — **완료·실전 검증됨(2026-10-01),
    다른 방식으로.** 쿠키 영속화 대신 GitHub 이슈 승인 게이트 + Slack 인증번호
    중계로 무인화함(위 "세미나/행사 캘린더" 참고). `ingest-portal-seminars.yml`
    신규, `workflow_dispatch` 2회 테스트로 버그 2건 잡고 승인→로그인→크롤링→D1
    업로드 전 구간 성공 확인(4/4건 반영).
-4. **[장기, 결제 대기]** Claude fallback 추출기(§4-3).
-5. **[범위 미정]** 실패 건 리뷰 절차/대시보드.
-6. **[열린 항목]** 저장소 Public 전환 — GitHub 환경 승인(필수 리뷰어)을
+5. **[장기, 결제 대기]** Claude fallback 추출기(§4-3).
+6. **[범위 미정]** 실패 건 리뷰 절차/대시보드.
+7. **[열린 항목]** 저장소 Public 전환 — GitHub 환경 승인(필수 리뷰어)을
    네이티브로 쓰려면 필요. 교수/조교 공개 정책과 함께 검토, 지금은 보류.
 
 ---
