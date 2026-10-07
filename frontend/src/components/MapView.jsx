@@ -283,8 +283,12 @@ function PinGuidePopup({ onClose }) {
         </span>
       </div>
       <div className="map-guide-popup-row">
-        <span className="map-guide-popup-icon map-pin--cluster t-badge" aria-hidden="true">
-          3
+        {/* .map-pin--cluster가 자기 width/height(32px)를 가져서 슬롯(40×36)과 같은
+            태그에 직접 못 붙인다 — 다른 줄처럼 슬롯 안에 한 겹 더 감싼다. */}
+        <span className="map-guide-popup-icon">
+          <span className="map-pin--cluster t-badge" aria-hidden="true">
+            3
+          </span>
         </span>
         <span className="map-guide-popup-text">
           <span className="t-body-sm">같은 곳에 여러 행사</span>
