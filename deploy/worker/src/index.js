@@ -5,7 +5,7 @@
  * 한다. docs/DEPLOYMENT.md
  *
  *   GET    /                          health
- *   GET    /markers                   활성 마커 (+ ended_reports 카운트)
+ *   GET    /markers                   활성 마커 + 끝난 지 3일 안 된 마커(ended: true, B8) (+ ended_reports 카운트)
  *   GET    /markers/search?q=         부분 일치 검색
  *   POST   /markers/:id/report        { kind: ended|moved|wrong, note? }
  *   POST   /feedback                  { message }
@@ -19,6 +19,7 @@
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
  *   PATCH  /admin/markers/:id         Bearer — { title?, summary? } 제목·내용 수정(고친 칸은 hand_edited_fields로 보호)
  *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
+ *   POST   /admin/markers/:id/end     Bearer — 조기 종료 처리(expires_at을 지금으로, hand_edited_fields로 보호, B8)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
  *                                     구조 변경으로 natural_key가 아예 없어진 옛 마커 정리용
  *   POST   /survey/sus                { q1..q10: 1-5, affiliation, tlx_mental..tlx_frustration: 0-100, comment? }
@@ -217,6 +218,10 @@ export default {
       if (request.method === "POST" && resetFieldMatch) {
         return await adminResetField(request, env, cors, Number(resetFieldMatch[1]));
       }
+      const endMatch = pathname.match(/^\/admin\/markers\/(\d+)\/end$/);
+      if (request.method === "POST" && endMatch) {
+        return await adminEndMarker(request, env, cors, Number(endMatch[1]));
+      }
       const resultMatch = pathname.match(/^\/admin\/markers\/(\d+)\/result$/);
       if (request.method === "POST" && resultMatch) {
         return await adminSetResult(request, env, cors, Number(resultMatch[1]));
@@ -359,18 +364,23 @@ function rowToEvent(r) {
     source_url: r.source_url,
     ended_reports: r.ended_reports || 0,
     result: r.result || null, // kaist | postech | null — admin에서만 설정(§경기 결과)
+    ended: new Date(r.expires_at).getTime() <= Date.now(), // 끝난 행사(3일 회색 핀, B8)
   };
 }
 
 /* ---------- endpoints ---------- */
 
 async function listMarkers(env, cors, q) {
-  const now = new Date().toISOString();
+  // q 없는 전체 목록(/markers)은 끝난 행사도 3일(PURGE_GRACE_DAYS) 동안 회색 핀으로 보여준다(B8).
+  // 검색(/markers/search)은 지금처럼 끝난 행사를 빼고 보여준다.
+  const cutoff = q
+    ? new Date().toISOString()
+    : new Date(Date.now() - PURGE_GRACE_DAYS * 86400000).toISOString();
   let sql =
     `SELECT m.*, ` +
     `(SELECT COUNT(*) FROM marker_reports r WHERE r.marker_id = m.id AND r.kind = 'ended') AS ended_reports ` +
     `FROM markers m WHERE m.expires_at > ?1`;
-  const binds = [now];
+  const binds = [cutoff];
   if (q) {
     sql += ` AND (m.title LIKE ?2 OR m.building_name LIKE ?2 OR m.room LIKE ?2 OR m.location_raw LIKE ?2)`;
     binds.push(`%${q}%`);
@@ -717,6 +727,30 @@ async function adminListMarkers(request, env, cors) {
 
 function toAdminRow(r) {
   return { ...rowToEvent(r), hand_edited_fields: r.hand_edited_fields ? JSON.parse(r.hand_edited_fields) : [] };
+}
+
+// 관리자 조기 종료 처리(B8). expires_at을 지금으로 당기고 hand_edited_fields에 넣어서,
+// 자동 수집이 종료 시각을 원래대로 되돌려 행사를 되살리지 않게 한다(B2의 보호를 그대로 씀).
+async function adminEndMarker(request, env, cors, id) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
+  if (!row) return json({ detail: `id=${id} 마커 없음` }, 404, cors);
+
+  const now = new Date().toISOString();
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    return json(toAdminRow(row), 200, cors); // 이미 끝남 — 아무것도 안 바꿈
+  }
+  const handEdited = [...new Set([
+    ...(row.hand_edited_fields ? JSON.parse(row.hand_edited_fields) : []),
+    "expires_at",
+  ])];
+  await env.DB
+    .prepare(`UPDATE markers SET expires_at = ?1, hand_edited_fields = ?2, updated_at = ?3 WHERE id = ?4`)
+    .bind(now, JSON.stringify(handEdited), now, id)
+    .run();
+
+  const updated = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
+  return json(toAdminRow(updated), 200, cors);
 }
 
 // 손댄 칸 하나를 자동 수집 쪽으로 되돌린다. 다음 수집 때 자동 값이 돌아옴(즉시 아님).
