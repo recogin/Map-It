@@ -110,11 +110,43 @@ async function purgeOldSubmissions(env) {
   return meta.changes || 0;
 }
 
+// GitHub Actions의 schedule: cron이 비공개 저장소에서 몇 시간씩 밀리는 문제(PROJECT_LOG.md
+// §20) 회피 — Worker cron이 대신 workflow_dispatch REST API를 호출한다. 두 워크플로 다
+// 이미 workflow_dispatch: {} 트리거가 있어서 YAML 수정 없이 호출만 하면 된다.
+const GITHUB_DISPATCH_CRONS = {
+  "0 0 * * *": "ingest.yml", // 09:00 KST — Dooray + 제출 큐
+  "0 12 * * *": "ingest.yml", // 21:00 KST
+  "0 1 * * *": "ingest-portal-seminars.yml", // 10:00 KST — 포털 세미나(승인 게이트 거침)
+};
+
+async function dispatchWorkflow(env, file) {
+  const resp = await fetch(
+    `https://api.github.com/repos/recogin/Map-It/actions/workflows/${file}/dispatches`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_DISPATCH_TOKEN}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "mapit-worker-cron",
+      },
+      body: JSON.stringify({ ref: "main" }),
+    },
+  );
+  if (resp.ok) console.log(`[dispatch] ${file} 트리거함`);
+  else console.log(`[dispatch] ${file} 실패 ${resp.status} ${await resp.text()}`);
+}
+
 export default {
   // 매일 자동 실행(wrangler.jsonc의 triggers.crons) — 유예기간 지난 만료 마커,
-  // 처리 끝난 지 오래된 제출을 물리적으로 지운다. 수동으로도
+  // 처리 끝난 지 오래된 제출을 물리적으로 지운다(03:00 KST 한 번). 나머지 cron
+  // 시각은 GitHub 워크플로 dispatch 전용(GITHUB_DISPATCH_CRONS). 수동으로도
   // POST /admin/purge-expired로 마커 쪽만 같은 함수를 부를 수 있음.
   async scheduled(event, env, ctx) {
+    const workflow = GITHUB_DISPATCH_CRONS[event.cron];
+    if (workflow) {
+      ctx.waitUntil(dispatchWorkflow(env, workflow));
+      return;
+    }
     ctx.waitUntil(
       Promise.all([
         purgeExpiredMarkers(env).then((n) => console.log(`[purge] 마커 ${n}건 삭제`)),
