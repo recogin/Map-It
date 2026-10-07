@@ -213,6 +213,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .drawer-info { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 8px; background: var(--sunken); }
   .drawer-info > div { display: flex; gap: 12px; }
   .drawer-info > div > span:first-child { flex: none; width: 36px; }
+  .drawer-info .end-link { margin-left: auto; padding: 0; }
   .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); }
 
   /* 들어가기 · 확인 창 · 알림 */
@@ -300,14 +301,15 @@ export const ADMIN_HTML = String.raw`<!doctype html>
 
   var LS_KEY = "mapit_admin_secret";
   var PAGE_SIZE = 20;
-  // 사용자 화면이 "종료됨"으로 표시하기 시작하는 종료 제보 수(frontend VITE_ENDED_THRESHOLD).
-  var ENDED_THRESHOLD = 2;
+  // 종료 제보가 몇 건이 쌓여도 사용자 화면은 자동으로 "종료됨"이 되지 않는다(2026-10-07).
+  // 종료 여부는 관리자가 "종료 처리"로 정한다.
   // 백엔드에 기능이 생기면 true로 — docs/ADMIN_REDESIGN.md "2단계".
   var CAN = {
     edit: true,    // PATCH /admin/markers/:id { title?, summary? } — 제목·내용 고치기
     expire: false, // POST /admin/markers/:id/expire — 지도에서 내리고 며칠 남겨 두기
     bold: true,    // 내용의 **굵게** 표시 — 사용자 화면이 같은 규칙으로 그리게 된 뒤에 켠다(docs/OPEN_ITEMS.md 3절)
     rich: true,    // 내용의 초록(==글자==)·링크([글자](주소))·목록(- )·작은 제목(## ) — 사용자 화면(F6)이 배포된 뒤에 켠다
+    end: true,     // POST /admin/markers/:id/end — 관리자 종료 처리(회색 핀으로 3일 남음). 되돌리기는 reset-field(expires_at)
   };
   var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게
   var SUMMARY_MAX = 2000;
@@ -411,7 +413,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   function eventEnd(m) {
     return new Date((m.date_end || m.date_start) + "T" + (m.time_end || "23:59") + ":00+09:00");
   }
-  function isPast(m) { return eventEnd(m).getTime() < Date.now(); }
+  // 끝난 행사 — 서버가 ended를 내려 주면 그 값을(관리자가 종료 처리한 행사 포함), 없으면 날짜·시간으로.
+  function isPast(m) { return typeof m.ended === "boolean" ? m.ended : eventEnd(m).getTime() < Date.now(); }
   function place(m) {
     var parts = [m.building_name || m.location_raw, m.building_name ? m.room : null].filter(Boolean);
     return parts.join(" · ");
@@ -430,11 +433,14 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   }
   function needsFix(m) { return markerFlags(m).length > 0; }
   // 백엔드가 hand_edited_fields(손으로 고친 칸 이름 목록)를 내려 줄 때만 보인다.
-  var FIELD_NAMES = { title: "제목", summary: "내용" };
+  var FIELD_NAMES = { title: "제목", summary: "내용", expires_at: "종료 시각" };
   function fieldName(f) { return FIELD_NAMES[f] || f; }
   function handEdited(m) { return Array.isArray(m.hand_edited_fields) ? m.hand_edited_fields : []; }
+  // 관리자가 종료 처리한 행사 — 종료 시각(expires_at)을 손으로 당겨 둔 끝난 행사.
+  function endedByAdmin(m) { return m.ended === true && handEdited(m).indexOf("expires_at") >= 0; }
+  function endNote(m) { return endedByAdmin(m) ? [["neutral", "종료 처리됨"]] : []; }
   function editedNote(m) {
-    var fields = handEdited(m);
+    var fields = handEdited(m).filter(function (f) { return f !== "expires_at"; });
     return fields.length ? [["done", "손으로 고침", "손으로 고친 칸: " + fields.map(fieldName).join(", ")]] : [];
   }
   function labelsHtml(flags) {
@@ -575,7 +581,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     reportGroups().forEach(function (g) {
       var ended = g.items.filter(function (r) { return r.kind === "ended"; }).length;
       var moved = g.items.filter(function (r) { return r.kind === "moved"; }).length;
-      if (ended >= ENDED_THRESHOLD) todos.push(["종료 제보 " + ended + "건이 쌓인 행사", g.title || "#" + g.markerId, "#/inbox/field"]);
+      if (ended && !(g.marker && isPast(g.marker))) todos.push(["종료 제보 " + ended + "건 — 끝났는지 확인", g.title || "#" + g.markerId, "#/inbox/field"]);
       else if (moved) todos.push(["장소변경 제보 " + moved + "건", g.title || "#" + g.markerId, "#/inbox/field"]);
     });
     var failed = S.submissions.filter(function (s) { return s.status === "failed"; }).length;
@@ -643,7 +649,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
             "<td>" + titleCellHtml(m) + "</td>" +
             '<td class="nowrap">' + esc(fmtWhen(m)) + "</td>" +
             "<td>" + (place(m) ? esc(place(m)) : '<span class="muted">장소 없음</span>') + "</td>" +
-            "<td>" + labelsHtml(markerFlags(m).concat(editedNote(m))) + "</td>" +
+            "<td>" + labelsHtml(markerFlags(m).concat(endNote(m)).concat(editedNote(m))) + "</td>" +
             '<td><div class="cell-actions">' + (String(U.evEditing) === String(m.id)
               ? '<button class="link" data-act="ev-title-save">저장</button><button class="link muted" data-act="ev-title-cancel">취소</button>'
               : (isWebLink(m.source_url) ? '<a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 ↗</a>' : "") +
@@ -714,7 +720,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
           '<button type="button" class="btn btn--small" data-act="ev-heading" title="이 줄을 작은 제목으로">제목</button>' : "") +
         '</div><p class="t-caption muted">' + (CAN.rich ? "굵게·초록·링크는 글자를 선택하고, 목록·제목은 그 줄에 커서를 두고 누르세요. 한 번 더 누르면 풀려요." : "굵게 할 글자를 선택하고 누르세요. 한 번 더 누르면 풀려요.") + "</p>" +
         '<div class="preview"><span class="t-caption muted">사용자 화면에 보이는 모습</span><div id="edPreview" class="preview-body">' + summaryPreviewHtml(m.summary || "") + "</div></div>" : "") + "</div>" +
-      '<div class="drawer-info"><div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" +
+      '<div class="drawer-info">' + endRowHtml(m) + '<div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" +
       '<div><span class="t-caption muted">장소</span><span>' + (place(m) ? esc(place(m)) : "장소 없음") + "</span></div>" +
       (isWebLink(m.source_url) ? '<div><span class="t-caption muted">원문</span><a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a></div>' : "") +
       '<p class="t-caption muted">날짜·시간·장소는 아직 여기서 고칠 수 없어요.</p></div>' +
@@ -814,6 +820,47 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else replaceRange(ta, a, b, out, a + label.length + 3, a + label.length + 3 + url.length);
   }
   function updatePreview() { var p = $("edPreview"), ta = $("edSummary"); if (p && ta) p.innerHTML = summaryPreviewHtml(ta.value); }
+  // 수정 창의 "상태" 줄 — 종료 처리와 그 되돌리기.
+  function endRowHtml(m) {
+    var past = isPast(m), byAdmin = endedByAdmin(m);
+    return '<div data-end-row><span class="t-caption muted">상태</span><span>' + (byAdmin ? "종료 처리됨" : past ? "끝난 행사" : "진행 예정") + "</span>" +
+      (!CAN.end ? "" : byAdmin ? '<button type="button" class="link end-link" data-act="ev-unend" data-id="' + m.id + '">되돌리기</button>'
+        : !past ? '<button type="button" class="link end-link" data-act="ev-end" data-id="' + m.id + '">종료 처리</button>' : "") + "</div>";
+  }
+  function refreshAfterEnd(id) {
+    var row = document.querySelector("[data-end-row]"), now = markerById(id);
+    if (row && now && String(U.drawerId) === String(id)) row.outerHTML = endRowHtml(now);
+    if (U.route === "events") updateEvents(); else render();
+  }
+  // 관리자 종료 처리 — 사용자 지도에 회색 핀으로 3일 남은 뒤 사라진다.
+  async function endEvent(id) {
+    var m = markerById(id);
+    if (!m) return;
+    if (!(await ask("이 행사를 종료 처리할까요?", "사용자 지도에서 회색 핀으로 바뀌고 3일 뒤 사라져요. 쌓인 제보는 그대로 남아요.", "종료 처리", false))) return;
+    try {
+      var updated = await api("/admin/markers/" + id + "/end", { method: "POST" });
+      if (updated && updated.id != null) Object.assign(m, updated); else await loadAll(true);
+    } catch (e) {
+      if (e.message !== "unauthorized") toast("종료 처리하지 못했어요. 잠시 뒤 다시 해 주세요.", true);
+      return;
+    }
+    refreshAfterEnd(id);
+    toast("종료 처리했어요. 지도에 회색 핀으로 3일 남아요.");
+  }
+  async function unendEvent(id) {
+    var m = markerById(id);
+    if (!m) return;
+    if (!(await ask("종료 처리를 되돌릴까요?", "바로 돌아오지는 않아요. 다음 자동 수집 때 원래 종료 시각이 돌아와 다시 보통 핀으로 보여요.", "되돌리기", false))) return;
+    try {
+      var updated = await api("/admin/markers/" + id + "/reset-field", { method: "POST", body: { field: "expires_at" } });
+      if (updated && updated.id != null) Object.assign(m, updated); else await loadAll(true);
+    } catch (e) {
+      if (e.message !== "unauthorized") toast("되돌리지 못했어요. 잠시 뒤 다시 해 주세요.", true);
+      return;
+    }
+    refreshAfterEnd(id);
+    toast("다음 자동 수집 때 다시 올라와요.");
+  }
   // 칸 이름 줄. 손으로 고친 칸이면 "자동 값으로 되돌리기"가 붙는다.
   function fieldHead(m, field, inputId) {
     var edited = handEdited(m).indexOf(field) >= 0;
@@ -883,13 +930,14 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       if (n("moved")) labels.push(["info", "장소변경 " + n("moved")]);
       if (n("wrong")) labels.push(["neutral", "정보오류 " + n("wrong")]);
       var m = g.marker;
+      if (m && isPast(m)) labels.push(["neutral", endedByAdmin(m) ? "종료 처리됨" : "끝난 행사"]);
       var meta = m ? [fmtWhen(m), place(m)].filter(Boolean).join(" · ") : "행사 #" + g.markerId + " — 목록에 없는 행사예요";
       return '<div class="report-card"><div class="report-top"><div class="report-event">' +
         '<div class="report-title"><span class="t-heading">' + esc(g.title || (m && m.title) || "#" + g.markerId) + "</span>" +
         labels.map(function (l) { return '<span class="label label--' + l[0] + '">' + esc(l[1]) + "</span>"; }).join("") + "</div>" +
         '<span class="muted">' + esc(meta) + "</span>" +
-        (n("ended") >= ENDED_THRESHOLD ? '<span class="t-caption warn">사용자 화면에 “종료됨”으로 표시되고 있어요 (제보 ' + ENDED_THRESHOLD + "건 이상).</span>" : "") +
         '</div><div class="report-actions"><button class="btn btn--ghost" data-act="resolve" data-id="' + g.markerId + '">제보 지우기</button>' +
+        (CAN.end && m && !isPast(m) ? '<button class="btn btn--primary" data-act="ev-end" data-id="' + g.markerId + '">종료 처리</button>' : "") +
         (m ? (CAN.expire ? '<button class="btn btn--primary" data-act="expire" data-id="' + g.markerId + '">지도에서 내리기</button>'
                          : '<button class="btn btn--danger" data-act="ev-delete" data-id="' + g.markerId + '">행사 삭제</button>') : "") +
         '</div></div><div class="report-rows">' + g.items.map(function (r) {
@@ -1044,6 +1092,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else if (a === "ev-list") togglePrefix("- ");
     else if (a === "ev-heading") togglePrefix("## ");
     else if (a === "ev-delete") deleteEvents([id]);
+    else if (a === "ev-end") endEvent(id);
+    else if (a === "ev-unend") unendEvent(id);
     else if (a === "ev-delete-selected") deleteEvents(Object.keys(U.evSelected));
     else if (a === "inbox-tab") { location.hash = "#/inbox/" + v; }
     else if (a === "resolve") {
