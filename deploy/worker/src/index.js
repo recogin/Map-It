@@ -315,9 +315,21 @@ function json(data, status, cors) {
   });
 }
 
+// 영구 키(INGEST_SECRET) 대신, 강의실 공용 컴퓨터처럼 영구 키를 입력하기 꺼려지는
+// 자리에서 쓰는 기한부 임시 키. TEMP_ADMIN_SECRET·TEMP_ADMIN_EXPIRES(ISO) secret을
+// 둘 다 넣어야 동작하고, 기한이 지나면 따로 지우지 않아도 자동으로 못 씀.
 function isAdmin(request, env) {
   const auth = request.headers.get("Authorization") || "";
-  return Boolean(env.INGEST_SECRET) && auth === `Bearer ${env.INGEST_SECRET}`;
+  if (Boolean(env.INGEST_SECRET) && auth === `Bearer ${env.INGEST_SECRET}`) return true;
+  if (
+    env.TEMP_ADMIN_SECRET &&
+    env.TEMP_ADMIN_EXPIRES &&
+    auth === `Bearer ${env.TEMP_ADMIN_SECRET}` &&
+    Date.now() < new Date(env.TEMP_ADMIN_EXPIRES).getTime()
+  ) {
+    return true;
+  }
+  return false;
 }
 
 async function clientHash(request) {
