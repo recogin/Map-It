@@ -1,4 +1,5 @@
-import { formatLocation, isLiveNow } from '../eventFormat'
+import { useState } from 'react'
+import { formatLocation, isLiveNow, isEventThisWeek } from '../eventFormat'
 import { CalendarDaysIcon, CircleAlertIcon, SpinnerArcIcon } from '../icons'
 
 // S? — "전체 일정 한눈에 보기" 아젠다/타임테이블 뷰. 지도 탭 옆에서 전체 마커를
@@ -58,6 +59,32 @@ function AgendaRow({ event, now, onSelect }) {
   )
 }
 
+// "이번 주"(오늘부터 6일 뒤까지) / "전체" — 포털 대신 습관적으로 훑어보는 용도라
+// 기본은 "이번 주"로 좁혀서 보여준다(F8, 2026-10-10 사용자 결정).
+const SCOPES = [
+  { key: 'week', label: '이번 주' },
+  { key: 'all', label: '전체' },
+]
+
+function ScopeToggle({ scope, onChange }) {
+  return (
+    <div className="agenda-scope-toggle" role="tablist" aria-label="보이는 범위">
+      {SCOPES.map((s) => (
+        <button
+          key={s.key}
+          type="button"
+          role="tab"
+          aria-selected={scope === s.key}
+          className={`agenda-scope-btn${scope === s.key ? ' agenda-scope-btn--active' : ''}`}
+          onClick={() => onChange(s.key)}
+        >
+          {s.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // 로딩 뼈대 — Figma "일정 로딩"(226:12772)의 순서·너비 그대로.
 // d=날짜 줄(위아래 여백), r=일정 줄(제목 너비, 장소 너비).
 const SKELETON = [
@@ -75,6 +102,8 @@ const SKELETON = [
 // MapView의 markersLoading/실패 여부를 그대로 받는다. 화면은 Figma Screens
 // "04 일정 상태"(로딩 226:12762, 없음 226:12824, 실패 226:12857) 기준(2026-10-02).
 export default function AgendaView({ events, now, onSelect, loading, error, onRetry, onGoMap }) {
+  const [scope, setScope] = useState('week')
+
   if (loading) {
     return (
       <div className="agenda-loading" role="status">
@@ -126,9 +155,8 @@ export default function AgendaView({ events, now, onSelect, loading, error, onRe
     )
   }
 
-  const groups = groupByDate(events)
-
-  if (groups.length === 0) {
+  // 등록된 일정 자체가 하나도 없음 — 범위 토글을 보여줄 의미가 없어 그대로 둔다.
+  if (events.length === 0) {
     return (
       <div className="agenda-state">
         <div className="agenda-state-box">
@@ -149,8 +177,33 @@ export default function AgendaView({ events, now, onSelect, loading, error, onRe
     )
   }
 
+  const visibleEvents = scope === 'week' ? events.filter((e) => isEventThisWeek(e, now)) : events
+  const groups = groupByDate(visibleEvents)
+
+  // 일정은 있지만 "이번 주"엔 없음 — "전체"로 건너뛸 길을 바로 준다.
+  if (groups.length === 0) {
+    return (
+      <div className="agenda-list">
+        <ScopeToggle scope={scope} onChange={setScope} />
+        <div className="agenda-week-empty">
+          <div className="agenda-state-box">
+            <span className="agenda-state-icon">
+              <CalendarDaysIcon />
+            </span>
+            <p className="t-heading agenda-state-title">이번 주엔 일정이 없어요</p>
+            <p className="t-caption agenda-state-desc">다음 주 이후 일정은 "전체"에서 볼 수 있어요.</p>
+            <button type="button" className="btn btn--primary btn--hug t-button" onClick={() => setScope('all')}>
+              전체 보기
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="agenda-list">
+      <ScopeToggle scope={scope} onChange={setScope} />
       {groups.map(([date, dayEvents]) => (
         <div key={date} className="agenda-date-group">
           <div className={`agenda-date-header${relativeDay(date, now) === '오늘' ? ' agenda-date-header--today' : ''}`}>

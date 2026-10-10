@@ -1867,6 +1867,37 @@
   overscroll-behavior: contain;
 }
 
+/* "이번 주"/"전체" 범위 토글(F8) — .search-sort-toggle과 같은 필 버튼 패턴 */
+.agenda-scope-toggle {
+  display: flex;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-2xl);
+}
+
+.agenda-scope-btn {
+  font-family: inherit;
+  font: 700 var(--font-size-caption) / 1.38 var(--font-family-base);
+  color: var(--color-text-body);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  padding: var(--spacing-xs) var(--spacing-md);
+  cursor: pointer;
+}
+
+.agenda-scope-btn--active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+/* 일정은 있지만 고른 범위("이번 주")엔 없는 경우 — 목록 토글 아래 가운데 */
+.agenda-week-empty {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--spacing-2xl);
+}
+
 /* 일정 상태 — Figma "04 일정 상태". 없음(226:12824)·실패(226:12857)는 내용 영역
    한가운데에 아이콘·제목·설명·버튼. 글자는 .t-heading / .t-caption / .t-button. */
 .agenda-state {

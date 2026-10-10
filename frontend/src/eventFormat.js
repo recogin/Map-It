@@ -90,6 +90,17 @@ function toISODate(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+// "이번 주"(오늘부터 6일 뒤까지, 요일 경계 없이 굴러가는 7일 창)에 걸치는지 — 일정
+// 탭 "이번 주" 범위 필터(F8, 2026-10-10)에 쓴다. 여러 날짜 행사는 기간이 창과
+// 겹치기만 해도 포함(이미 시작해서 이번 주까지 이어지는 행사도 보여야 하므로).
+export function isEventThisWeek(event, now = new Date()) {
+  const today = toISODate(now)
+  const weekEndDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 6)
+  const weekEnd = toISODate(weekEndDate)
+  const end = event.date_end || event.date_start
+  return event.date_start <= weekEnd && end >= today
+}
+
 // 핀 꼬리표 날짜("10/8") — date_start의 월/일, 앞자리 0 없음.
 export function formatPinTag(event) {
   const d = new Date(`${event.date_start}T00:00:00`)
