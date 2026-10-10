@@ -63,11 +63,13 @@ NFR-05("config 변경만으로 신규 환경 추가") 실증 대상. 지금 코�
   `?environment=` 필터 추가(파라미터 없으면 지금처럼 전부 — 하위 호환). 로컬 검증
   완료, 원격 미적용(아래 "남은 일" 참고).
   - **아직 남은 일:** ① 원격 D1에 `deploy/migrations/2026-10-10_environment.sql`
-    적용 + Worker 배포(그래야 라이브에 실제로 생김). ② `scripts/push_to_d1.py`·
-    `archive/events/push_kapo_venues.py` 패턴 둘 다 아직 `environment`을 안
-    보냄 — 안 보내면 서버가 `'kaist'`로 채우니 당장 깨지진 않지만, 충남대
-    데이터를 올릴 스크립트는 명시적으로 `"environment": "cnu"`를 넣어야 함.
-    ③ 프론트(`AgendaView`/`MapView.jsx`)는 아직 이 파라미터를 안 씀 —
+    적용 + Worker 배포(그래야 라이브에 실제로 생김). ② ~~`scripts/push_to_d1.py`가
+    `environment`을 안 보냄~~ — **해결(2026-10-10, 커밋 `e32d817`)**, `MarkerRecord.environment`
+    (로컬 저장 단계, `.env`의 `MAPIT_ENV` 기본값 반영)을 그대로 보냄. 충남대
+    데이터를 올릴 땐 `.env`에 `MAPIT_ENV=cnu`만 넣으면 됨(`core/geocoder.py`와
+    같은 스위치). `archive/events/push_kapo_venues.py`류 손 큐레이션 스크립트는
+    여전히 직접 `"environment": "cnu"`를 명시해야 함(경로 A는 DB를 안 거쳐서
+    이 자동 반영 대상이 아님). ③ 프론트(`AgendaView`/`MapView.jsx`)는 아직 이 파라미터를 안 씀 —
     여러 캠퍼스를 **동시에** 띄우려면 프론트가 `?environment=`로 거르도록
     바꿔야 함. 그 전까지는 행사 기간이 안 겹치게 운영하는 게 안전함(기존 조언
     그대로 유지).
