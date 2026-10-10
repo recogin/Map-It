@@ -19,9 +19,14 @@ from datetime import datetime
 from pathlib import Path
 
 from sqlalchemy import Boolean, Column, DateTime, Float, Integer, String, create_engine
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DEFAULT_SQLITE_PATH = Path(__file__).parent.parent / "maps" / "kaist" / "markers.db"
+# core/geocoder.py와 같은 관례(2026-10-10, 다중 캠퍼스 대비) — MAPIT_ENV로
+# 로컬 markers.db도 캠퍼스별로 분리. 기본값 kaist라 기존 경로 그대로 유지됨.
+MAPIT_ENV = os.getenv("MAPIT_ENV", "kaist")
+DEFAULT_SQLITE_PATH = Path(__file__).parent.parent / "maps" / MAPIT_ENV / "markers.db"
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_SQLITE_PATH}")
 
 # SQLite는 기본적으로 커넥션을 만든 스레드에서만 써야 함 — FastAPI는 요청마다
@@ -70,6 +75,10 @@ class MarkerRecord(Base):
     # unique 제약은 SQLite에서 NULL끼리는 서로 다르다고 보므로 여러 개 있어도 안전함.
     source_url = Column(String, nullable=True, unique=True)
 
+    # 어느 캠퍼스 데이터인지(2026-10-10, 다중 캠퍼스 대비) — D1의 markers.environment
+    # (커밋 5cfb23d, 백엔드)와 짝. scripts/push_to_d1.py가 이 값을 그대로 보냄.
+    environment = Column(String, nullable=False, default=MAPIT_ENV)
+
     # FR-08 TTL 만료 판단용. date_end(없으면 date_start) + time_end(없으면 23:59)로
     # save_event()가 계산해서 저장 — 매번 문자열 파싱하는 대신 SQL WHERE절에서
     # 바로 "expires_at > now" 비교로 걸러낼 수 있게 하기 위함.
@@ -83,3 +92,19 @@ def init_db() -> None:
     """마커 테이블이 없으면 생성한다. 서버 시작 시 / save_event 첫 호출 시 부르면 됨."""
     DEFAULT_SQLITE_PATH.parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+    _migrate_add_missing_columns()
+
+
+def _migrate_add_missing_columns() -> None:
+    """create_all()은 없는 테이블만 만들고 기존 테이블에 새 칼럼은 안 더해준다 —
+    environment 칼럼 추가(2026-10-10)처럼 모델에 칼럼이 늘었을 때 그 전부터
+    있던 로컬 markers.db가 "no such column" 에러로 깨지지 않게 하는 최소한의
+    가드. 과거 데이터는 MAPIT_ENV 도입 전이라 전부 kaist였던 게 맞으므로
+    기본값을 하드코딩함(지금 프로세스의 MAPIT_ENV가 아니라)."""
+    inspector = sa_inspect(engine)
+    if "markers" not in inspector.get_table_names():
+        return
+    existing_cols = {c["name"] for c in inspector.get_columns("markers")}
+    if "environment" not in existing_cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE markers ADD COLUMN environment VARCHAR NOT NULL DEFAULT 'kaist'"))
