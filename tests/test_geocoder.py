@@ -8,7 +8,24 @@ Day 2 이후 안정적으로 존재해온 KAIST 정식 건물이라 회귀 테�
 적합하다.
 """
 
+import importlib
+
+import core.geocoder as geocoder
 from core.geocoder import geocode_building_code, get_building_name, resolve_building
+
+
+def test_mapit_env_switches_building_data_directory(monkeypatch):
+    """MAPIT_ENV로 maps/<env>/ 경로가 바뀌는지 — 2026-10-10, 다중 캠퍼스 대비로
+    하드코딩된 maps/kaist/ 경로를 env 변수화함(docs/OPERATOR_ONBOARDING.md §2)."""
+    monkeypatch.setenv("MAPIT_ENV", "cnu")
+    try:
+        importlib.reload(geocoder)
+        assert geocoder.MAPIT_ENV == "cnu"
+        assert geocoder.BUILDINGS_JSON.parts[-3:] == ("maps", "cnu", "buildings.json")
+    finally:
+        monkeypatch.delenv("MAPIT_ENV", raising=False)
+        importlib.reload(geocoder)  # 기본값(kaist)으로 복원 — 다른 테스트에 영향 안 가게
+        assert geocoder.MAPIT_ENV == "kaist"
 
 
 def test_geocode_building_code_prefers_entrance():

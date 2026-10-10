@@ -3,7 +3,9 @@ core/geocoder.py
 Map-It — 건물 좌표 지오코더
 
 building_code → GPS 좌표 변환. 두 계층으로 동작:
-  1. maps/kaist/buildings.json 조회 (이미 수집된 건물이면 즉시 반환, entrance 우선)
+  1. maps/<env>/buildings.json 조회 (이미 수집된 건물이면 즉시 반환, entrance 우선)
+     — <env>는 .env의 MAPIT_ENV(기본값 kaist). 다른 캠퍼스 데이터를 쓰려면
+     MAPIT_ENV를 바꾸면 됨(2026-10-10, 다중 캠퍼스 대비 — docs/OPERATOR_ONBOARDING.md §1-B).
   2. 없으면 OSM Overpass API로 실시간 조회 (find_building → get_entrances)
 
 Kakao Map API 키 없이도 동작 (OSM만으로 MVP 지오코딩 커버).
@@ -14,6 +16,7 @@ Day 2에서 buildings.json을 80~150개 규모로 일괄 채워 넣을 예정 �
 """
 
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -26,7 +29,14 @@ OVERPASS_MIRROR = "https://overpass.kumi.systems/api/interpreter"
 KAIST_BBOX = "36.358,127.348,36.380,127.375"  # min_lat,min_lon,max_lat,max_lon
 HEADERS = {"User-Agent": "Map-It/0.1 (KAIST campus mapping project)"}
 
-BUILDINGS_JSON = Path(__file__).parent.parent / "maps" / "kaist" / "buildings.json"
+# 어느 캠퍼스 데이터를 읽고 쓸지 — .env의 MAPIT_ENV로 전환(기본값 kaist).
+# maps/<env>/ 밑에 buildings.json 등이 있다는 전제(docs/OPERATOR_ONBOARDING.md §1
+# 경로 B). 모듈 임포트 시점에 한 번 읽으므로, core.* 임포트 전에 .env가 이미
+# 로드돼 있어야 함 — core/db.py의 DATABASE_URL과 같은 관례.
+MAPIT_ENV = os.getenv("MAPIT_ENV", "kaist")
+_MAPS_DIR = Path(__file__).parent.parent / "maps" / MAPIT_ENV
+
+BUILDINGS_JSON = _MAPS_DIR / "buildings.json"
 
 # 손으로 관리하는 보완 파일 — fetch_all_buildings()가 buildings.json을 통째로
 # 새로 만들 때마다 이 파일 내용을 "병합"해서 반영한다. buildings.json을 직접
@@ -41,13 +51,13 @@ BUILDINGS_JSON = Path(__file__).parent.parent / "maps" / "kaist" / "buildings.js
 #      {"POI-PHARMACY": {"manual": true, "category": "amenity",
 #                          "name": "카이스트약국", "lat": 36.xx, "lng": 127.xx}}
 #      (category를 안 쓰면 기본값 "building"으로 들어감)
-BUILDING_ALIASES_JSON = Path(__file__).parent.parent / "maps" / "kaist" / "building_aliases.json"
+BUILDING_ALIASES_JSON = _MAPS_DIR / "building_aliases.json"
 
 # 코드가 없거나(KAIST 건물인지 확신할 수 없어서) 저장에서 제외된 건물들을
 # 수동 검토용으로 따로 모아두는 파일. buildings.json에는 아예 안 들어가고,
 # 이 파일만 봐서 "이거 진짜 KAIST 건물인데 코드가 없어서 빠졌네" 싶은 게 있으면
 # building_aliases.json에 manual:true로 직접 추가하면 됨.
-BUILDINGS_SKIPPED_JSON = Path(__file__).parent.parent / "maps" / "kaist" / "skipped_buildings.json"
+BUILDINGS_SKIPPED_JSON = _MAPS_DIR / "skipped_buildings.json"
 
 # OSM alt_name 태그에 실제 별칭이 아니라 "신축"/"신신축" 같은 공사 시기 표시가
 # 들어있는 경우가 있어서, 이런 값은 별칭으로 자동 채택하지 않는다.
