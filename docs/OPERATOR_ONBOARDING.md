@@ -53,23 +53,24 @@ NFR-05("config 변경만으로 신규 환경 추가") 실증 대상. 지금 코�
 
 ## 2. ⚠ 지금 막힌 것 / 결정이 필요한 것
 
-- **`core/geocoder.py`의 경로가 KAIST에 하드코딩됨.** `BUILDINGS_JSON`·
+- [ ] **`core/geocoder.py`의 경로가 KAIST에 하드코딩됨.** `BUILDINGS_JSON`·
   `BUILDING_ALIASES_JSON`·`BUILDINGS_SKIPPED_JSON`이 전부
   `maps/kaist/*.json`으로 고정(코드 확인, 2026-10-10). 경로 A만 쓸 거면
   문제 없음. 경로 B를 쓰려면 이 세 경로를 환경변수나 함수 인자로 바꾸는
   작업이 선행돼야 함 — 자동화 세션 영역.
-- **`markers` 테이블에 캠퍼스/환경을 구분하는 칸이 없음.** 지금 D1은 모든
-  캠퍼스 마커가 같은 `markers` 테이블에 섞여 들어가고, `GET /markers`는
-  캠퍼스 구분 없이 전부 내려줌. 지도 화면은 Kakao 지도 뷰포트가 멀리 있는
-  마커를 자연히 안 보여주지만, **일정("이번 주") 탭은 지리적 필터가 없어서
-  `allEvents`를 그대로 받음(`frontend/src/components/MapView.jsx` 확인,
-  2026-10-10)** — KAIST·POSTECH·충남대 행사가 동시에 활성 상태면 "이번 주
-  갈 행사" 목록에 전부 섞여 나옴.
-  - **지금 당장 쓸 수 있는 안전장치:** 여러 캠퍼스를 **동시에** 띄우지
-    말 것 — STadium·충남대는 각자 행사 기간에만 활성 마커로 존재하게
-    하고(`expires_at`을 그 행사 끝나는 시각으로), 기간이 겹치지 않게 운영.
-  - 여러 캠퍼스를 상시 동시 운영하게 되면(다음 학기 이후) `markers`에
-    `environment` 칸 추가 + API 필터링이 필요 — 지금은 범위 밖, 기록만.
+- [x] **`markers` 테이블에 캠퍼스/환경 칸 없음 — 해결(2026-10-10, 커밋 `5cfb23d`).**
+  `markers.environment`(기본값 `kaist`) 추가, `GET /markers`·`/markers/search`에
+  `?environment=` 필터 추가(파라미터 없으면 지금처럼 전부 — 하위 호환). 로컬 검증
+  완료, 원격 미적용(아래 "남은 일" 참고).
+  - **아직 남은 일:** ① 원격 D1에 `deploy/migrations/2026-10-10_environment.sql`
+    적용 + Worker 배포(그래야 라이브에 실제로 생김). ② `scripts/push_to_d1.py`·
+    `archive/events/push_kapo_venues.py` 패턴 둘 다 아직 `environment`을 안
+    보냄 — 안 보내면 서버가 `'kaist'`로 채우니 당장 깨지진 않지만, 충남대
+    데이터를 올릴 스크립트는 명시적으로 `"environment": "cnu"`를 넣어야 함.
+    ③ 프론트(`AgendaView`/`MapView.jsx`)는 아직 이 파라미터를 안 씀 —
+    여러 캠퍼스를 **동시에** 띄우려면 프론트가 `?environment=`로 거르도록
+    바꿔야 함. 그 전까지는 행사 기간이 안 겹치게 운영하는 게 안전함(기존 조언
+    그대로 유지).
 
 ## 3. 현장 운영 체크리스트 (행사 당일)
 
