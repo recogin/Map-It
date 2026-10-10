@@ -40,11 +40,11 @@ NFR-05("config 변경만으로 신규 환경 추가") 실증 대상. 지금 코�
 2. `maps/<env>/`(예: `maps/cnu/`) 디렉토리 만들고, `maps/kaist/config.yaml`을
    본떠 같은 모양으로 작성 — **지금은 코드가 이 파일을 안 읽지만**, 다음에
    코드가 읽게 바뀔 때를 위해 관례로 같이 적어둠.
-3. `core/geocoder.py`의 `fetch_all_buildings(bbox=...)`를 그 bbox로 돌려서
-   `buildings.json`을 만듦(Overpass/OSM 데이터 기반, Kakao API 아님 — PRD
-   FR-04 설명은 구현과 다름, 실제로는 OSM 사용). **단, 지금 이 함수의 출력
-   경로가 `maps/kaist/`에 하드코딩돼 있어서(아래 참고) 그대로 돌리면
-   KAIST 데이터를 덮어씀 — 반드시 패치 먼저.**
+3. `.env`에 `MAPIT_ENV=cnu`(그 캠퍼스 이름)를 넣고 `core/geocoder.py`의
+   `fetch_all_buildings(bbox=...)`를 그 bbox로 돌려서 `maps/<env>/buildings.json`
+   을 만듦(Overpass/OSM 데이터 기반, Kakao API 아님 — PRD FR-04 설명은 구현과
+   다름, 실제로는 OSM 사용). `MAPIT_ENV`를 안 바꾸면 기본값 `kaist` 경로를
+   그대로 덮어쓰니 주의(2026-10-10부터 환경변수화됨, 아래 참고).
 4. 크롤러 연결 여부 결정 — 그 캠퍼스 포털/공지 구조를 조사해서 자동
    수집할지(`core/crawler.py` 확장 필요, 구조가 KAIST와 다를 가능성 큼),
    아니면 제출 큐(FR-12, `POST /submissions`)로 사람이 직접 텍스트/링크를
@@ -53,11 +53,11 @@ NFR-05("config 변경만으로 신규 환경 추가") 실증 대상. 지금 코�
 
 ## 2. ⚠ 지금 막힌 것 / 결정이 필요한 것
 
-- [ ] **`core/geocoder.py`의 경로가 KAIST에 하드코딩됨.** `BUILDINGS_JSON`·
-  `BUILDING_ALIASES_JSON`·`BUILDINGS_SKIPPED_JSON`이 전부
-  `maps/kaist/*.json`으로 고정(코드 확인, 2026-10-10). 경로 A만 쓸 거면
-  문제 없음. 경로 B를 쓰려면 이 세 경로를 환경변수나 함수 인자로 바꾸는
-  작업이 선행돼야 함 — 자동화 세션 영역.
+- [x] **`core/geocoder.py`의 경로가 KAIST에 하드코딩됨 — 해결(2026-10-10,
+  커밋 `3f1bbd7`).** `BUILDINGS_JSON`·`BUILDING_ALIASES_JSON`·
+  `BUILDINGS_SKIPPED_JSON`이 `.env`의 `MAPIT_ENV`(기본값 `kaist`)로
+  `maps/<env>/*.json`을 고르게 바뀜. 경로 B를 쓸 땐 `.env`에 `MAPIT_ENV=cnu`
+  같은 값만 넣으면 됨(모듈 임포트 시점에 읽으므로 스크립트 시작 전에 설정).
 - [x] **`markers` 테이블에 캠퍼스/환경 칸 없음 — 해결(2026-10-10, 커밋 `5cfb23d`).**
   `markers.environment`(기본값 `kaist`) 추가, `GET /markers`·`/markers/search`에
   `?environment=` 필터 추가(파라미터 없으면 지금처럼 전부 — 하위 호환). 로컬 검증
