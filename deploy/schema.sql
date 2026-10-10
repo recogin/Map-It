@@ -8,6 +8,7 @@
 CREATE TABLE IF NOT EXISTS markers (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   natural_key     TEXT    NOT NULL UNIQUE,
+  environment     TEXT    NOT NULL DEFAULT 'kaist', -- maps/<env>/ 키. 캠퍼스 구분(2026-10-10, 다중 캠퍼스 준비)
 
   title           TEXT    NOT NULL,
   date_start      TEXT    NOT NULL,      -- YYYY-MM-DD

@@ -6,6 +6,7 @@
  *
  *   GET    /                          health
  *   GET    /markers                   활성 마커 + 끝난 지 3일 안 된 마커(ended: true, B8) (+ ended_reports 카운트)
+ *                                     ?environment= 로 캠퍼스 필터(없으면 전부, 하위 호환). 각 줄에 environment 포함
  *   GET    /markers/search?q=         부분 일치 검색
  *   POST   /markers/:id/report        { kind: ended|moved|wrong, note? }
  *   POST   /feedback                  { message }
@@ -51,7 +52,7 @@ import { ADMIN_HTML } from "./admin.js";
 // 일어나도 admin이 넣어둔 경기 결과가 덮어써지지 않게, 그 컬럼은 /admin/markers/:id/result
 // 로만 건드린다(§경기 결과).
 const MARKER_COLS = [
-  "natural_key", "title", "date_start", "date_end", "time_start", "time_end",
+  "natural_key", "environment", "title", "date_start", "date_end", "time_start", "time_end",
   "is_multiday", "building_code", "building_name", "room", "location_raw",
   "location_changed", "summary", "lat", "lng", "geocode_source", "source_url",
   "expires_at", "created_at", "updated_at",
@@ -181,7 +182,7 @@ export default {
         // "현재 접속자" 하트비트를 기록한다(§adminActiveUsers). 응답 지연 없이
         // 백그라운드로 — waitUntil이라 실패해도 /markers 응답엔 영향 없음.
         ctx.waitUntil(recordHeartbeat(env, request));
-        return await listMarkers(env, cors, null);
+        return await listMarkers(env, cors, null, url.searchParams.get("environment"));
       }
       if (request.method === "GET" && pathname === "/admin/active-users") {
         return await adminActiveUsers(request, env, cors);
@@ -224,7 +225,7 @@ export default {
       if (request.method === "GET" && pathname === "/markers/search") {
         const q = (url.searchParams.get("q") || "").trim();
         if (!q) return json({ detail: "검색어(q)가 비어 있습니다." }, 400, cors);
-        return await listMarkers(env, cors, q);
+        return await listMarkers(env, cors, q, url.searchParams.get("environment"));
       }
       const reportMatch = pathname.match(/^\/markers\/(\d+)\/report$/);
       if (request.method === "POST" && reportMatch) {
@@ -390,6 +391,7 @@ async function adminHourlyVisits(request, env, cors) {
 function rowToEvent(r) {
   return {
     id: r.id,
+    environment: r.environment || "kaist",
     title: r.title,
     date_start: r.date_start,
     date_end: r.date_end,
@@ -414,7 +416,7 @@ function rowToEvent(r) {
 
 /* ---------- endpoints ---------- */
 
-async function listMarkers(env, cors, q) {
+async function listMarkers(env, cors, q, environment) {
   // q 없는 전체 목록(/markers)은 끝난 행사도 3일(PURGE_GRACE_DAYS) 동안 회색 핀으로 보여준다(B8).
   // 검색(/markers/search)은 지금처럼 끝난 행사를 빼고 보여준다.
   const cutoff = q
@@ -425,8 +427,14 @@ async function listMarkers(env, cors, q) {
     `(SELECT COUNT(*) FROM marker_reports r WHERE r.marker_id = m.id AND r.kind = 'ended') AS ended_reports ` +
     `FROM markers m WHERE m.expires_at > ?1`;
   const binds = [cutoff];
+  // environment 파라미터 없으면 지금처럼 전부 내려줌(하위 호환) — 여러 캠퍼스를
+  // 동시에 운영하게 되면 프론트가 이 파라미터로 거르게 바뀔 것(docs/OPERATOR_ONBOARDING.md §2).
+  if (environment) {
+    sql += ` AND m.environment = ?${binds.length + 1}`;
+    binds.push(environment);
+  }
   if (q) {
-    sql += ` AND (m.title LIKE ?2 OR m.building_name LIKE ?2 OR m.room LIKE ?2 OR m.location_raw LIKE ?2)`;
+    sql += ` AND (m.title LIKE ?${binds.length + 1} OR m.building_name LIKE ?${binds.length + 1} OR m.room LIKE ?${binds.length + 1} OR m.location_raw LIKE ?${binds.length + 1})`;
     binds.push(`%${q}%`);
   }
   sql += ` ORDER BY m.date_start, COALESCE(m.time_start, '99:99')`;
@@ -740,6 +748,7 @@ async function adminIngest(request, env, cors) {
   const stmts = accepted.map((m) => {
     const vals = MARKER_COLS.map((c) => {
       if (c === "created_at" || c === "updated_at") return m[c] || now;
+      if (c === "environment") return m[c] || "kaist"; // 안 보내는 기존 스크립트 호환(push_kapo_venues.py 등)
       if (c === "is_multiday" || c === "location_changed") return m[c] ? 1 : 0;
       return m[c] ?? null;
     });
