@@ -1,0 +1,16 @@
+{
+  "name": "Map-It · 공지를 지도로",
+  "short_name": "Map-It",
+  "description": "흩어진 KAIST 행사 공지를 지도 한 장에 모았어요. 언제 어디서 열리는지 핀으로 확인하세요.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0e8a4c",
+  "lang": "ko",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

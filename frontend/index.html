@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- PWA 설치 가능(F9, 2026-10-11, docs/IMPLEMENTATION.md §4-12) — manifest만, 서비스워커
+         없음(설치 조건엔 필수 아님, 결정대로 오프라인 캐싱은 범위 밖). 아이콘은
+         public/favicon.svg를 그대로 키운 것(scripts 없이 한 번 생성, frontend/CLAUDE.md 참고). -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#0e8a4c" />
+    <!-- iOS Safari는 manifest를 안 읽어서 따로 필요 -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Map-It" />
     <!-- Pretendard — tokens.css의 --font-family-base(사용자 결정, 2026-10-02). 이 링크가
          없으면 글꼴이 설치되지 않은 기기에서 기본 글꼴로 바뀌어 글자 폭·줄바꿈이 달라진다.
          dynamic-subset: 화면에 나온 글자가 들어 있는 조각만 내려받는다. 버전은 고정. -->
