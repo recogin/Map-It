@@ -212,11 +212,29 @@ def login_and_get_driver(kaist_id: str):
     # (2026-10-06 실패 — Cowork 확인 결과 셀렉터는 로그인 후 메인에 그대로 존재).
     options.add_argument("--window-size=1920,1080")
 
-    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
+    # Chrome은 떴는데 로컬 chromedriver와의 통신 자체가 간헐적으로 멎는 사례가
+    # 있음(2026-10-06, 2026-10-11 재발 — driver.get()이 urllib3 ReadTimeoutError로
+    # 실패, MFA 번호가 뜨기도 전이라 사람 승인이 허비됨). 이 시점까진 아직 사람이
+    # 할 일이 없으므로(승인은 이미 끝났고 번호는 아직 안 뜸) 새 Chrome으로 1회
+    # 재시도 — 그래도 안 되면 진짜 문제라 그대로 올림.
+    driver = None
+    last_error = None
+    for attempt in range(2):
+        driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
+        try:
+            driver.get("https://portal.kaist.ac.kr")
+            break
+        except Exception as e:
+            last_error = e
+            print(f"[crawler] 포털 접속 실패(시도 {attempt + 1}/2): {e}")
+            driver.quit()
+            driver = None
+    if driver is None:
+        raise last_error
+
     wait = WebDriverWait(driver, 20)
     approval_wait = WebDriverWait(driver, 190)  # KAIST 자체 제한 3분(180초) + 여유
 
-    driver.get("https://portal.kaist.ac.kr")
     wait.until(EC.element_to_be_clickable((By.ID, "btn-sso-login"))).click()
     wait.until(EC.presence_of_element_located((By.ID, "login_id_mfa"))).send_keys(kaist_id)
     driver.find_element(By.CLASS_NAME, "btn_login").click()
