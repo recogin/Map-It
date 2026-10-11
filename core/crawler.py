@@ -357,6 +357,26 @@ def _scrape_panel(driver, wait) -> dict:
     return info
 
 
+def _retry_on_connection_timeout(fn, retries: int = 2, label: str = "명령"):
+    """
+    로컬 chromedriver와의 HTTP 연결이 간헐적으로 120초+ 응답을 안 주는 문제가
+    있음(2026-10-06, 2026-10-11 재발 — urllib3.exceptions.ReadTimeoutError,
+    KAIST 포털이 아니라 Selenium↔chromedriver 통신 레이어). Selenium 메인테이너
+    공식 입장도 "이런 타임아웃은 그 자리에서 복구가 안 되니 새로 시도하라"임
+    (SeleniumHQ/selenium#15626, titusfortner 코멘트). 로그인된 같은 드라이버
+    세션으로 같은 명령을 다시 시도하는 것만으로 충분 — 로그인을 다시 할 필요는
+    없다(그 전에 실패하는 경우는 login_and_get_driver() 쪽 별도 재시도가 처리).
+    """
+    last_error = None
+    for attempt in range(retries):
+        try:
+            return fn()
+        except Exception as e:
+            last_error = e
+            print(f"[crawler] {label} 실패(시도 {attempt + 1}/{retries}): {e}")
+    raise last_error
+
+
 def crawl_portal_seminars(driver, target_date: str | None = None) -> list[dict]:
     """
     로그인된 driver로 세미나/행사 캘린더를 순회하며 상세 정보를 긁어온다.
@@ -376,8 +396,11 @@ def crawl_portal_seminars(driver, target_date: str | None = None) -> list[dict]:
         lambda d: d.execute_script("return document.readyState") == "complete")
     time.sleep(2)
 
-    more_btn = wait.until(EC.presence_of_element_located(
-        (By.CSS_SELECTOR, "a.btn-icon-more[href='/kaist/portal/board/ntc/23']")))
+    more_btn = _retry_on_connection_timeout(
+        lambda: wait.until(EC.presence_of_element_located(
+            (By.CSS_SELECTOR, "a.btn-icon-more[href='/kaist/portal/board/ntc/23']"))),
+        label="more_btn 대기",
+    )
     driver.execute_script("arguments[0].click();", more_btn)
     time.sleep(2)
     calendar_url = driver.current_url

@@ -25,6 +25,9 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Ingest Dooray mail → local db → D1
         env:
+          PYTHONUNBUFFERED: "1" # 안 주면 print()가 프로세스 종료 시점까지 버퍼링돼서
+                                 # 로그 타임스탬프로 실행 순서를 못 읽음(2026-10-11, 포털
+                                 # 워크플로에서 발견 — 여기도 같은 패턴이라 같이 적용)
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
@@ -34,6 +37,7 @@ jobs:
           python -m scripts.push_to_d1
       - name: 사용자 제출 큐 처리 → D1 + 이메일 알림
         env:
+          PYTHONUNBUFFERED: "1"
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}

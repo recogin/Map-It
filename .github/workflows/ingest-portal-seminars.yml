@@ -8,7 +8,7 @@ name: 포털 세미나 + 공개 게시판 ingest → D1
 #   2) 이슈에 "approve" 댓글을 달면 그제서야 Selenium이 로그인 버튼을 누른다 —
 #      이때부터 KAIST 자체 3분 타이머가 시작되므로, 승인 직후 핸드폰을 보고
 #      있을 거라고 가정 가능.
-#   3) 2단계 인증 번호는 Slack으로 전송됨(core.crawler._notify_slack, SLACK_WEBHOOK_URL
+#   3) 2단계 인증 번호는 Slack으로 전송됨(core.notify.notify_slack, SLACK_WEBHOOK_URL
 #      이 있으면). 핸드폰 인증 앱에서 그 번호를 선택해서 승인.
 #
 # GitHub 환경 보호 규칙(필수 리뷰어)이 더 깔끔하지만 비공개 저장소는 유료
@@ -37,6 +37,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 공개 게시판 → D1
         env:
+          PYTHONUNBUFFERED: "1" # 안 주면 print()가 프로세스 종료 시점까지 버퍼링돼서
+                                 # 로그 타임스탬프로 실행 순서를 못 읽음(2026-10-11 확인)
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
           MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
         run: |
@@ -81,8 +83,15 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements.txt
+      - name: 러너 리소스 스냅샷 (chromedriver 간헐적 응답 없음 조사용, 2026-10-11 §30)
+        run: |
+          free -h
+          nproc
+          df -h /
       - name: 포털 세미나 캘린더 → D1
         env:
+          PYTHONUNBUFFERED: "1" # 안 주면 print()가 프로세스 종료 시점까지 버퍼링돼서
+                                 # 로그 타임스탬프로 실행 순서를 못 읽음(2026-10-11 확인)
           KAIST_ID: ${{ secrets.KAIST_ID }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
