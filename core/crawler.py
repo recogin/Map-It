@@ -194,6 +194,7 @@ def login_and_get_driver(kaist_id: str):
     왔다는 전제라, 여기 도달했을 땐 이미 핸드폰을 보고 있을 거라고 가정한다.
     """
     from selenium import webdriver
+    from selenium.common.exceptions import TimeoutException
     from selenium.webdriver.chrome.service import Service
     from selenium.webdriver.common.by import By
     from selenium.webdriver.support.ui import WebDriverWait
@@ -231,12 +232,24 @@ def login_and_get_driver(kaist_id: str):
     approval_wait.until(EC.url_changes("https://portal.kaist.ac.kr"))
     print("✅ 로그인 성공!")
 
+    # GitHub Actions 러너는 매번 새 기기로 보여서(쿠키가 매 실행마다 새로 시작)
+    # "New Login Environment Notification" 중간 페이지가 뜰 수 있음(2026-10-11,
+    # 5회 연속 실패 — crawl_portal_seminars가 그 페이지에서 멈춰서 셀렉터 못 찾음).
+    # 안 뜨는 게 정상 경로라 짧은 타임아웃으로 있는지만 먼저 확인.
     try:
-        no_register = wait.until(EC.element_to_be_clickable(
+        no_register = WebDriverWait(driver, 8).until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, "a.btn_basic.btn_easy.bg_dgray.mt5")))
-        no_register.click()
-    except Exception:
-        pass
+    except TimeoutException:
+        no_register = None
+
+    if no_register is not None:
+        # 네이티브 .click()이 간헐적으로 막혀서(원인 미상 — 요소 자체는 존재) 안
+        # 눌리는 사례가 있었음 — crawl_portal_seminars의 more_btn과 같은 방식으로
+        # JS 클릭을 씀. 이 단계는 "알림이 떴는데도 못 넘어감"이라 진짜 실패로 보고
+        # 조용히 넘기지 않는다(ingest_seminars.py가 예외를 잡아 진단 artifact 저장함).
+        driver.execute_script("arguments[0].click();", no_register)
+        WebDriverWait(driver, 10).until(EC.url_changes(driver.current_url))
+        print("ℹ️ 새 기기 알림 화면 건너뜀 (Do Not Register)")
 
     return driver
 
