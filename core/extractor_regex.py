@@ -106,6 +106,7 @@ def extract_events_regex(text: str, source_url: str | None = None) -> list[Event
             room=room,
             location_raw=location_raw,
             location_changed=location_changed,
+            raw_text=text,
             lat=lat,
             lng=lng,
             geocode_source=geocode_source,

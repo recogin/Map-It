@@ -33,7 +33,7 @@ _COLS = [
     "natural_key", "title", "date_start", "date_end", "time_start", "time_end",
     "is_multiday", "building_code", "building_name", "room", "location_raw",
     "location_changed", "summary", "lat", "lng", "geocode_source", "source_url",
-    "expires_at", "created_at", "updated_at", "environment",
+    "expires_at", "created_at", "updated_at", "environment", "raw_text",
 ]
 
 
@@ -73,6 +73,7 @@ def _serialize(m: MarkerRecord) -> dict:
         "created_at": _iso(m.created_at),
         "updated_at": _iso(m.updated_at),
         "environment": m.environment,
+        "raw_text": m.raw_text,
     }
     return {k: d[k] for k in _COLS}
 

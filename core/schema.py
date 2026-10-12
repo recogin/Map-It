@@ -47,6 +47,12 @@ class Event(BaseModel):
     # 없음 — save_event()의 setattr 복사는 이 필드를 조용히 버린다.
     image_url: Optional[str] = None
 
+    # 추출기에 입력으로 들어간 원본 공지 본문(합성 텍스트 포함) 그대로.
+    # source_url이 없는 소스(포털 세미나 — 상세 패널이 URL 없는 SPA, Dooray 메일)는
+    # 나중에 원문을 다시 못 가져오므로, 추출 시점에 본문을 같이 저장해둬야
+    # scripts/enrich_categories.py(LLM 분류/요약, 2026-10-12)가 쓸 수 있음.
+    raw_text: Optional[str] = None
+
 
 class EventList(BaseModel):
     events: list[Event]

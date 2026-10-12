@@ -79,6 +79,10 @@ class MarkerRecord(Base):
     # (커밋 5cfb23d, 백엔드)와 짝. scripts/push_to_d1.py가 이 값을 그대로 보냄.
     environment = Column(String, nullable=False, default=MAPIT_ENV)
 
+    # 추출기 입력 원문(2026-10-12, LLM 분류/요약용) — D1의 markers.raw_text
+    # (백엔드 커밋 4e6dd9f)와 짝. core/schema.py Event.raw_text 주석 참고.
+    raw_text = Column(String, nullable=True)
+
     # FR-08 TTL 만료 판단용. date_end(없으면 date_start) + time_end(없으면 23:59)로
     # save_event()가 계산해서 저장 — 매번 문자열 파싱하는 대신 SQL WHERE절에서
     # 바로 "expires_at > now" 비교로 걸러낼 수 있게 하기 위함.
@@ -108,3 +112,6 @@ def _migrate_add_missing_columns() -> None:
     if "environment" not in existing_cols:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE markers ADD COLUMN environment VARCHAR NOT NULL DEFAULT 'kaist'"))
+    if "raw_text" not in existing_cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE markers ADD COLUMN raw_text VARCHAR"))

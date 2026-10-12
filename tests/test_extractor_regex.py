@@ -67,6 +67,7 @@ def test_structured_notice_fills_all_fields():
     assert event.lat is not None and event.lng is not None
     assert event.geocode_source == "osm_entrance"
     assert event.source_url == "https://example.com/notice/1"
+    assert event.raw_text == text  # 2026-10-12, LLM 분류/요약(enrich_categories.py)용 원문 보존
 
 
 def test_multiday_range_sets_date_end_and_is_multiday():

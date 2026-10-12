@@ -40,6 +40,16 @@ def test_serialize_defaults_environment_to_kaist_when_unset():
     assert d["environment"] is None
 
 
+def test_serialize_includes_raw_text():
+    """2026-10-12, LLM 분류/요약(scripts/enrich_categories.py)용 — source_url
+    없는 소스(포털 세미나, Dooray)는 원문을 나중에 못 가져오므로 추출 시점
+    원문을 그대로 들고 다님."""
+    m = _marker(raw_text="장소: E11 1층\n세미나 안내 본문...")
+    d = _serialize(m)
+    assert d["raw_text"] == "장소: E11 1층\n세미나 안내 본문..."
+    assert set(d.keys()) == set(_COLS)
+
+
 def test_natural_key_unaffected_by_environment():
     """natural_key는 environment 추가 전과 똑같이 source_url/제목·날짜·건물만 씀 —
     같은 제목의 마커를 캠퍼스별로 구분하는 건 이번 범위 밖(여러 캠퍼스를 동시에
