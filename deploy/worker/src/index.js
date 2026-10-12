@@ -13,7 +13,7 @@
  *   POST   /admin/ingest              Bearer INGEST_SECRET — 로컬 push_to_d1.py / push_kapo_venues.py 전용
  *   GET    /admin/reports             Bearer — 현장 제보 조회 (pull_reports.py, /admin 페이지)
  *   GET    /admin/feedback            Bearer — 의견 조회
- *   GET    /admin/markers             Bearer — 전체 마커 조회(만료 무관, 결과 입력용)
+ *   GET    /admin/markers             Bearer — 전체 마커 조회(만료 무관, 결과 입력용). raw_text(원문) 포함, 공개 API엔 없음
  *   POST   /admin/markers/:id/resolve Bearer — 그 마커의 제보 전부 삭제 + location_changed 해제
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
@@ -55,7 +55,7 @@ const MARKER_COLS = [
   "natural_key", "environment", "title", "date_start", "date_end", "time_start", "time_end",
   "is_multiday", "building_code", "building_name", "room", "location_raw",
   "location_changed", "summary", "lat", "lng", "geocode_source", "source_url",
-  "expires_at", "created_at", "updated_at",
+  "expires_at", "created_at", "updated_at", "raw_text",
 ];
 
 // 종료된 행사는 사이트에서 내려간 뒤(=expires_at 지남)에도 이 유예기간 동안은
@@ -780,7 +780,11 @@ async function adminListMarkers(request, env, cors) {
 }
 
 function toAdminRow(r) {
-  return { ...rowToEvent(r), hand_edited_fields: r.hand_edited_fields ? JSON.parse(r.hand_edited_fields) : [] };
+  return {
+    ...rowToEvent(r),
+    hand_edited_fields: r.hand_edited_fields ? JSON.parse(r.hand_edited_fields) : [],
+    raw_text: r.raw_text || null, // LLM 분류 입력용 원문 — 관리자 응답에만, 공개 GET /markers엔 안 나감(rowToEvent에 없음)
+  };
 }
 
 // 관리자 조기 종료 처리(B8). expires_at을 지금으로 당기고 hand_edited_fields에 넣어서,
