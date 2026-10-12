@@ -273,7 +273,9 @@ def login_and_get_driver(kaist_id: str):
         # JS 클릭을 씀. 이 단계는 "알림이 떴는데도 못 넘어감"이라 진짜 실패로 보고
         # 조용히 넘기지 않는다(ingest_seminars.py가 예외를 잡아 진단 artifact 저장함).
         driver.execute_script("arguments[0].click();", no_register)
-        WebDriverWait(driver, 10).until(EC.url_changes(driver.current_url))
+        # 10초 → 20초(2026-10-12 재발, 바로 위 요소 탐지와 같은 느린 KAIST
+        # 응답이 클릭 뒤 페이지 전환에도 그대로 영향 — 같은 체인의 다음 지점).
+        WebDriverWait(driver, 20).until(EC.url_changes(driver.current_url))
         print("ℹ️ 새 기기 알림 화면 건너뜀 (Do Not Register)")
 
     return driver
