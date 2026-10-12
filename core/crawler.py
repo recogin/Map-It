@@ -253,9 +253,16 @@ def login_and_get_driver(kaist_id: str):
     # GitHub Actions 러너는 매번 새 기기로 보여서(쿠키가 매 실행마다 새로 시작)
     # "New Login Environment Notification" 중간 페이지가 뜰 수 있음(2026-10-11,
     # 5회 연속 실패 — crawl_portal_seminars가 그 페이지에서 멈춰서 셀렉터 못 찾음).
-    # 안 뜨는 게 정상 경로라 짧은 타임아웃으로 있는지만 먼저 확인.
+    # 안 뜨는 게 정상 경로라 있는지만 먼저 확인.
+    #
+    # 타임아웃을 8초 → 20초로 늘림(2026-10-12 재발, 진단 artifact로 확인):
+    # url_changes()가 뜬 시점엔 페이지가 로딩 중일 수 있어서 — 이 페이지가 실제로
+    # 뜬 상황에서도 8초 안에 버튼이 clickable해지지 않으면 no_register=None으로
+    # 오판, 이 블록을 건너뛰고 그대로 crawl_portal_seminars()로 진입 — 실제론 아직
+    # 이 알림 페이지에 머물러 있어서 more_btn을 못 찾고 실패(이때 공개 게시판
+    # urlopen도 전부 타임아웃 — KAIST 쪽 응답 자체가 평소보다 느렸던 것으로 보임).
     try:
-        no_register = WebDriverWait(driver, 8).until(EC.element_to_be_clickable(
+        no_register = WebDriverWait(driver, 20).until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, "a.btn_basic.btn_easy.bg_dgray.mt5")))
     except TimeoutException:
         no_register = None
