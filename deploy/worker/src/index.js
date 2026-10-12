@@ -290,7 +290,11 @@ export default {
       }
       return json({ detail: "not found" }, 404, cors);
     } catch (err) {
-      return json({ detail: `서버 오류: ${err.message}` }, 500, cors);
+      console.error(`[${pathname}] ${err.stack || err.message}`);
+      // /admin/*은 인증된 호출자(우리)뿐이라 디버깅용으로 원문 노출, 공개
+      // 엔드포인트는 DB 스키마 등 내부 정보가 새나가지 않게 일반 메시지만(보안 점검, 2026-10-12).
+      const detail = pathname.startsWith("/admin") ? `서버 오류: ${err.message}` : "서버 오류가 발생했습니다.";
+      return json({ detail }, 500, cors);
     }
   },
 };
@@ -319,13 +323,23 @@ function json(data, status, cors) {
 // 영구 키(INGEST_SECRET) 대신, 강의실 공용 컴퓨터처럼 영구 키를 입력하기 꺼려지는
 // 자리에서 쓰는 기한부 임시 키. TEMP_ADMIN_SECRET·TEMP_ADMIN_EXPIRES(ISO) secret을
 // 둘 다 넣어야 동작하고, 기한이 지나면 따로 지우지 않아도 자동으로 못 씀.
+// 길이·내용을 한 글자씩 보고 바로 끝내는 === 비교는 비밀 길이·값에 따라 응답
+// 시간이 미세하게 달라짐(타이밍 사이드채널). 실제 네트워크 지연 잡음 속에서
+// 악용 난이도는 높지만, 공짜로 막을 수 있어서 상수 시간 비교로 바꿈(보안 점검, 2026-10-12).
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 function isAdmin(request, env) {
   const auth = request.headers.get("Authorization") || "";
-  if (Boolean(env.INGEST_SECRET) && auth === `Bearer ${env.INGEST_SECRET}`) return true;
+  if (Boolean(env.INGEST_SECRET) && timingSafeEqual(auth, `Bearer ${env.INGEST_SECRET}`)) return true;
   if (
     env.TEMP_ADMIN_SECRET &&
     env.TEMP_ADMIN_EXPIRES &&
-    auth === `Bearer ${env.TEMP_ADMIN_SECRET}` &&
+    timingSafeEqual(auth, `Bearer ${env.TEMP_ADMIN_SECRET}`) &&
     Date.now() < new Date(env.TEMP_ADMIN_EXPIRES).getTime()
   ) {
     return true;
