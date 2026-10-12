@@ -194,7 +194,6 @@ def login_and_get_driver(kaist_id: str):
     왔다는 전제라, 여기 도달했을 땐 이미 핸드폰을 보고 있을 거라고 가정한다.
     """
     from selenium import webdriver
-    from selenium.common.exceptions import TimeoutException
     from selenium.webdriver.chrome.service import Service
     from selenium.webdriver.common.by import By
     from selenium.webdriver.support.ui import WebDriverWait
