@@ -52,3 +52,46 @@ def test_one_board_failing_does_not_raise_when_other_succeeds(monkeypatch):
 
     monkeypatch.setattr(crawler, "fetch_board", half_fail)
     assert crawler.crawl_public_boards() == []
+
+
+def test_dismiss_new_device_notice_reads_url_before_click(monkeypatch):
+    """
+    2026-10-12 회귀 — EC.url_changes()의 기준 URL을 클릭 *후*에 읽으면, 클릭이
+    즉시 navigate해버리는 경우(location.replace()가 execute_script보다 빨리
+    끝남) "변화"를 영원히 감지 못 한다. 기준 URL은 클릭 *전*에 읽어야 한다.
+    """
+    import selenium.webdriver.support.expected_conditions as EC
+    import selenium.webdriver.support.ui as ui
+
+    captured = {}
+
+    class _FakeWait:
+        def __init__(self, driver, timeout):
+            self.driver = driver
+
+        def until(self, condition):
+            return condition(self.driver)
+
+    def fake_element_to_be_clickable(locator):
+        return lambda d: object()
+
+    def fake_url_changes(before_url):
+        captured["before_url"] = before_url
+        return lambda d: d.current_url != before_url
+
+    monkeypatch.setattr(ui, "WebDriverWait", _FakeWait)
+    monkeypatch.setattr(EC, "element_to_be_clickable", fake_element_to_be_clickable)
+    monkeypatch.setattr(EC, "url_changes", fake_url_changes)
+
+    class _FakeDriver:
+        def __init__(self):
+            self.current_url = "https://sso.kaist.ac.kr/auth/kaist/user/device/view"
+
+        def execute_script(self, script, element):
+            # "Do Not Register" 클릭이 location.replace()로 즉시 navigate함을 시뮬레이션
+            self.current_url = "https://portal.kaist.ac.kr/"
+
+    driver = _FakeDriver()
+    assert crawler._dismiss_new_device_notice(driver) is True
+    # 기준 URL이 클릭 전 URL이어야 한다 — 클릭 후 URL이면 버그 재발.
+    assert captured["before_url"] == "https://sso.kaist.ac.kr/auth/kaist/user/device/view"

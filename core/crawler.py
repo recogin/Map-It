@@ -250,41 +250,50 @@ def login_and_get_driver(kaist_id: str):
     approval_wait.until(EC.url_changes("https://portal.kaist.ac.kr"))
     print("✅ 로그인 성공!")
 
-    # GitHub Actions 러너는 매번 새 기기로 보여서(쿠키가 매 실행마다 새로 시작)
-    # "New Login Environment Notification" 중간 페이지가 뜰 수 있음(2026-10-11,
-    # 5회 연속 실패 — crawl_portal_seminars가 그 페이지에서 멈춰서 셀렉터 못 찾음).
-    # 안 뜨는 게 정상 경로라 있는지만 먼저 확인.
-    #
-    # 타임아웃을 8초 → 20초로 늘림(2026-10-12 재발, 진단 artifact로 확인):
-    # url_changes()가 뜬 시점엔 페이지가 로딩 중일 수 있어서 — 이 페이지가 실제로
-    # 뜬 상황에서도 8초 안에 버튼이 clickable해지지 않으면 no_register=None으로
-    # 오판, 이 블록을 건너뛰고 그대로 crawl_portal_seminars()로 진입 — 실제론 아직
-    # 이 알림 페이지에 머물러 있어서 more_btn을 못 찾고 실패(이때 공개 게시판
-    # urlopen도 전부 타임아웃 — KAIST 쪽 응답 자체가 평소보다 느렸던 것으로 보임).
+    if _dismiss_new_device_notice(driver):
+        print("ℹ️ 새 기기 알림 화면 건너뜀 (Do Not Register)")
+
+    return driver
+
+
+def _dismiss_new_device_notice(driver) -> bool:
+    """
+    GitHub Actions 러너는 매번 새 기기로 보여서(쿠키가 매 실행마다 새로 시작)
+    "New Login Environment Notification" 중간 페이지가 뜰 수 있음(2026-10-11,
+    5회 연속 실패 — crawl_portal_seminars가 그 페이지에서 멈춰서 셀렉터 못 찾음).
+    안 뜨는 게 정상 경로라 있는지만 먼저 확인하고, 뜬 경우에만 "Do Not Register"를
+    눌러서 건너뛴다. 건너뛰었으면 True, 원래 안 떴으면 False.
+
+    타임아웃을 8초 → 20초로 늘림(2026-10-12 재발, 진단 artifact로 확인): 이
+    페이지가 실제로 뜬 상황에서도 8초 안에 버튼이 clickable해지지 않으면
+    "안 뜬 것"으로 오판, crawl_portal_seminars()로 그대로 진입해서 실패했음.
+
+    url_changes()의 기준 URL은 클릭 *전*에 읽어야 한다(2026-10-12 재발, 타임아웃을
+    몇 번 늘려도 그대로 재발해서 발견) — 클릭이 호출하는 nextProc()의
+    location.replace()가 execute_script 호출 자체보다 빠르게 끝나버리면, 클릭
+    *후*에 읽은 driver.current_url이 이미 새 URL이 되어 있어서 "변화"를 영원히
+    감지 못 함(타임아웃 길이와 무관한 경쟁 조건 — 8초/10초/20초 전부 같은
+    이유로 실패했었음). 회귀 테스트: tests/test_crawler.py.
+    """
+    from selenium.common.exceptions import TimeoutException
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support.ui import WebDriverWait
+    from selenium.webdriver.support import expected_conditions as EC
+
     try:
         no_register = WebDriverWait(driver, 20).until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, "a.btn_basic.btn_easy.bg_dgray.mt5")))
     except TimeoutException:
-        no_register = None
+        return False
 
-    if no_register is not None:
-        # 네이티브 .click()이 간헐적으로 막혀서(원인 미상 — 요소 자체는 존재) 안
-        # 눌리는 사례가 있었음 — crawl_portal_seminars의 more_btn과 같은 방식으로
-        # JS 클릭을 씀. 이 단계는 "알림이 떴는데도 못 넘어감"이라 진짜 실패로 보고
-        # 조용히 넘기지 않는다(ingest_seminars.py가 예외를 잡아 진단 artifact 저장함).
-        #
-        # url_changes()의 기준 URL은 클릭 *전*에 읽어야 한다(2026-10-12 재발,
-        # 타임아웃을 몇 번 늘려도 그대로 재발해서 발견) — 클릭이 호출하는
-        # nextProc()의 location.replace()가 execute_script 호출 자체보다 빠르게
-        # 끝나버리면, 클릭 *후*에 읽은 driver.current_url이 이미 새 URL이 되어
-        # 있어서 "변화"를 영원히 감지 못 함(타임아웃 길이와 무관한 경쟁 조건 —
-        # 8초/10초/20초 전부 같은 이유로 실패했었음).
-        before_url = driver.current_url
-        driver.execute_script("arguments[0].click();", no_register)
-        WebDriverWait(driver, 20).until(EC.url_changes(before_url))
-        print("ℹ️ 새 기기 알림 화면 건너뜀 (Do Not Register)")
-
-    return driver
+    # 네이티브 .click()이 간헐적으로 막혀서(원인 미상 — 요소 자체는 존재) 안
+    # 눌리는 사례가 있었음 — crawl_portal_seminars의 more_btn과 같은 방식으로
+    # JS 클릭을 씀. 이 단계는 "알림이 떴는데도 못 넘어감"이라 진짜 실패로 보고
+    # 조용히 넘기지 않는다(ingest_seminars.py가 예외를 잡아 진단 artifact 저장함).
+    before_url = driver.current_url
+    driver.execute_script("arguments[0].click();", no_register)
+    WebDriverWait(driver, 20).until(EC.url_changes(before_url))
+    return True
 
 
 def _get_this_week_date_list() -> list[str]:
