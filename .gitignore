@@ -262,7 +262,11 @@ docs/survey_data/
 
 # 실행할 때마다 내용이 바뀌는 로컬 SQLite 마커 저장소 — 커밋 이력에 남길 필요 없음.
 # init_db()가 없으면 자동으로 새로 만들어주므로 클론 직후엔 빈 DB로 시작하면 됨.
-maps/kaist/markers.db
+# maps/<env>/ 전체(캠퍼스별 로컬 DB, 2026-10-12 MAPIT_ENV 작업 이후 kaist 외에도 생김).
+maps/*/markers.db
+maps/*/markers.db-journal
+maps/*/markers.db-wal
+maps/*/markers.db-shm
 
 # 파이프라인 텔레메트리 / 앱 로그 (core/telemetry.py) — 실행마다 쌓이는 런타임 데이터
 logs/
@@ -272,3 +276,9 @@ logs/
 .serena/
 # 세션 간 작업 메모(공개 불필요)
 docs/ADMIN_REDESIGN.md
+
+# OS가 폴더마다 자동으로 흘리는 파일 — 지금 추적된 건 없지만(2026-10-12 보안 점검),
+# 어느 폴더에서 생겨도 안 걸리게 전역으로.
+Thumbs.db
+desktop.ini
+.DS_Store
