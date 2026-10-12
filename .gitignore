@@ -240,6 +240,11 @@ docs/FIELD_SURVEY.md
 # 코드가 참조하지 않음. 반영되면 building_aliases.json에 들어가고 이 파일은 정리됨.
 maps/kaist/need_to_add.json
 
+# fetch_all_buildings()가 수동 검토용으로 따로 모아두는 후보 목록(코드명 없는
+# WAY<id> 등) — buildings.json엔 안 들어가고 사람이 검토할 때만 참고. 공개
+# 레포엔 노이즈라 추적 해제(2026-10-12, 보안/정리 점검).
+maps/kaist/skipped_buildings.json
+
 # 봄·가을학기 발표 자료(pptx) 모음 — 로컬 참고용, 레포에는 안 올림.
 for presentation/
 
