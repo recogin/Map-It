@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS markers (
   location_raw    TEXT,
   location_changed INTEGER NOT NULL DEFAULT 0,
   summary         TEXT,
+  category        TEXT,                  -- 세미나/강연 | 행사/공연 | 동아리 행사 | NULL(미분류). LLM 분류(2026-10-12), PATCH로만 채워짐
 
   result          TEXT,                  -- kaist | postech | NULL(미정) — 카포전 경기 결과, admin에서만 설정
 

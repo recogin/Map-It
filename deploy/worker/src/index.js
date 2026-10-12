@@ -18,7 +18,7 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
- *   PATCH  /admin/markers/:id         Bearer — { title?, summary? } 제목·내용 수정(고친 칸은 hand_edited_fields로 보호)
+ *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category? } 수정(고친 칸은 hand_edited_fields로 보호)
  *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
  *   POST   /admin/markers/:id/end     Bearer — 조기 종료 처리(expires_at을 지금으로, hand_edited_fields로 보호, B8)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
@@ -404,6 +404,7 @@ function rowToEvent(r) {
     location_raw: r.location_raw,
     location_changed: !!r.location_changed,
     summary: r.summary,
+    category: r.category || null, // 세미나/강연 | 행사/공연 | 동아리 행사 | null(미분류) — LLM 분류, PATCH 전용
     lat: r.lat,
     lng: r.lng,
     geocode_source: r.geocode_source,
@@ -828,6 +829,11 @@ async function adminResetField(request, env, cors, id) {
 }
 
 // 제목·내용만 고친다(4-2절). 고친 칸은 hand_edited_fields에 쌓여서 다음 수집이 덮어쓰지 않는다(B2).
+// LLM이 분류하는 종류(2026-10-12). "비행사"는 여기 안 넣음 — 그건 마커를
+// 남겨두는 값이 아니라 DELETE 대상이라, PATCH로 붙이면 안 됨(enrich 스크립트는
+// is_event:false면 DELETE 호출, true면 이 셋 중 하나로 PATCH).
+const MARKER_CATEGORIES = ["세미나/강연", "행사/공연", "동아리 행사"];
+
 async function adminPatchMarker(request, env, cors, id) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
   const body = await request.json().catch(() => ({}));
@@ -843,8 +849,14 @@ async function adminPatchMarker(request, env, cors, id) {
     }
     changes.summary = body.summary === null ? null : body.summary.trim() || null;
   }
+  if (body.category !== undefined) {
+    if (body.category !== null && !MARKER_CATEGORIES.includes(body.category)) {
+      return json({ detail: `category는 ${MARKER_CATEGORIES.join(", ")} 중 하나이거나 null이어야 합니다("비행사"는 DELETE 대상).` }, 400, cors);
+    }
+    changes.category = body.category;
+  }
   const cols = Object.keys(changes);
-  if (!cols.length) return json({ detail: "title 또는 summary 중 하나 이상이 필요합니다." }, 400, cors);
+  if (!cols.length) return json({ detail: "title·summary·category 중 하나 이상이 필요합니다." }, 400, cors);
 
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
   if (!row) return json({ detail: `id=${id} 마커 없음` }, 404, cors);
