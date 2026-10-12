@@ -352,13 +352,25 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
 _LOCATION_FIELD_RE = re.compile(r'[□\s]*장소\*{0,2}\s*[:：][ \t]*([^\n□]+)')
 
 
+# "장소:" 값이 과도하게 길면 실제 장소가 아니라 다음 필드(참가비·준비물 등)까지
+# 통째로 삼킨 것으로 본다(2026-10-12, map-it-c8 보고 — id=332 "몰입캠프 겨울학기
+# 모집": 개행·"□" 없이 이어진 HTML이라 "장소:" 뒤에 참가비·노트북 사양 문단이
+# 그대로 캡처돼서, building_code/room이 둘 다 없어도 location_raw가 비어있지
+# 않다는 이유로 85행 가드를 통과해 빈 마커가 생성됨). 실제 장소 값은
+# parsed_weekly_events.json 골든 데이터 기준 최장 43자 — 80자를 넉넉한 상한으로 둠.
+_LOCATION_RAW_MAX_LEN = 80
+
+
 def extract_location_raw(text: str) -> str | None:
-    """'장소:' 라벨이 붙은 줄을 그대로 뽑는다. 라벨 자체가 없거나 값이 비어있으면 None."""
+    """'장소:' 라벨이 붙은 줄을 그대로 뽑는다. 라벨 자체가 없거나 값이 비어있거나,
+    너무 길어서 실제 장소로 보기 어려우면(_LOCATION_RAW_MAX_LEN 참고) None."""
     m = _LOCATION_FIELD_RE.search(text)
     if not m:
         return None
     value = m.group(1).strip()
-    return value or None
+    if not value or len(value) > _LOCATION_RAW_MAX_LEN:
+        return None
+    return value
 
 
 # "**기간**: 2026.04.15 00:00:00 ~ 2026.04.15 00:00:00" 처럼 라벨로 명시된 기간

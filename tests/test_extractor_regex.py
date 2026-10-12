@@ -31,6 +31,21 @@ def test_no_location_found_returns_empty_list():
     assert extract_events_regex(text) == []
 
 
+def test_overlong_location_field_is_rejected():
+    """2026-10-12, map-it-c8 보고 — id=332 "몰입캠프 겨울학기 모집": 개행·"□"
+    없이 이어진 HTML이라 "장소:" 뒤에 참가비·노트북 사양 안내 문단이 그대로
+    캡처돼서(실제 장소 아님), building_code/room이 둘 다 없어도 location_raw가
+    비어있지 않다는 이유로 가드를 통과해 좌표 없는 빈 마커가 생성됐었음."""
+    text = (
+        "몰입캠프 겨울학기 모집\n"
+        "모집 기간: 2026.10.01 ~ 2026.10.15\n"
+        "장소 : 참가비는 전액 무료이며 참가자는 개인 노트북(8GB 이상 RAM, "
+        "SSD 256GB 이상 권장)을 반드시 준비해야 합니다 자세한 사항은 아래 "
+        "신청서를 참고하세요\n"
+    )
+    assert extract_events_regex(text) == []
+
+
 def test_structured_notice_fills_all_fields():
     text = (
         "Event Title: KAIST 캠퍼스 세미나\n"
