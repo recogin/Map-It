@@ -272,10 +272,16 @@ def login_and_get_driver(kaist_id: str):
         # 눌리는 사례가 있었음 — crawl_portal_seminars의 more_btn과 같은 방식으로
         # JS 클릭을 씀. 이 단계는 "알림이 떴는데도 못 넘어감"이라 진짜 실패로 보고
         # 조용히 넘기지 않는다(ingest_seminars.py가 예외를 잡아 진단 artifact 저장함).
+        #
+        # url_changes()의 기준 URL은 클릭 *전*에 읽어야 한다(2026-10-12 재발,
+        # 타임아웃을 몇 번 늘려도 그대로 재발해서 발견) — 클릭이 호출하는
+        # nextProc()의 location.replace()가 execute_script 호출 자체보다 빠르게
+        # 끝나버리면, 클릭 *후*에 읽은 driver.current_url이 이미 새 URL이 되어
+        # 있어서 "변화"를 영원히 감지 못 함(타임아웃 길이와 무관한 경쟁 조건 —
+        # 8초/10초/20초 전부 같은 이유로 실패했었음).
+        before_url = driver.current_url
         driver.execute_script("arguments[0].click();", no_register)
-        # 10초 → 20초(2026-10-12 재발, 바로 위 요소 탐지와 같은 느린 KAIST
-        # 응답이 클릭 뒤 페이지 전환에도 그대로 영향 — 같은 체인의 다음 지점).
-        WebDriverWait(driver, 20).until(EC.url_changes(driver.current_url))
+        WebDriverWait(driver, 20).until(EC.url_changes(before_url))
         print("ℹ️ 새 기기 알림 화면 건너뜀 (Do Not Register)")
 
     return driver
