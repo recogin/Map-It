@@ -57,6 +57,29 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .sidebar-spacer { flex: 1; }
   .sidebar-link { display: flex; align-items: center; width: 100%; height: 40px; padding: 0 16px; border: none; border-radius: 12px; background: none; color: var(--text-muted); text-align: left; }
   .sidebar-link:hover { background: var(--sunken); }
+  .nav-main, .sidebar-link { gap: 10px; }
+  .nav-main { display: flex; align-items: center; }
+  .nav-icon { flex: none; }
+  /* 메뉴 접기 — 72px 아이콘 줄. 좁은 화면(위쪽 가로 메뉴)에서는 쓰지 않는다. */
+  @media (min-width: 901px) {
+    .app--rail .sidebar { width: 72px; padding: 0 12px 24px; }
+    .app--rail .view { max-width: 1368px; } /* 접어서 생긴 168px를 본문이 쓰게 */
+    .app--rail .logo { justify-content: center; padding-left: 0; }
+    .app--rail .logo-text, .app--rail .nav-label { display: none; }
+    .app--rail .nav-group { padding: 8px 0; }
+    .app--rail .nav-group::before { content: ""; display: block; height: 1px; margin: 0 12px; background: var(--border); }
+    .app--rail .nav-group--first { padding: 4px 0; }
+    .app--rail .nav-group--first::before { display: none; }
+    .app--rail .nav-item, .app--rail .sidebar-link { justify-content: center; padding: 0; }
+    .app--rail .nav-item { position: relative; }
+    .app--rail .nav-item .count { position: absolute; top: 3px; right: 1px; padding: 0 5px; font-size: 11px; }
+    .app--rail #railBtn .nav-icon { transform: rotate(180deg); }
+    .app--rail [data-tip] { position: relative; }
+    .app--rail [data-tip]:hover::after, .app--rail [data-tip]:focus-visible::after {
+      content: attr(data-tip); position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); z-index: 30;
+      padding: 6px 10px; border-radius: 8px; background: var(--text-primary); color: #fff; font-weight: 500; font-size: 13px; line-height: 1.3; white-space: nowrap; pointer-events: none;
+    }
+  }
   .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 70px; padding: 0 32px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
   .topbar-right { display: flex; align-items: center; gap: 12px; }
@@ -107,6 +130,10 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   th:first-child, td:first-child { padding-left: 20px; }
   th:last-child, td:last-child { padding-right: 20px; }
   tr.selected td { background: var(--mint); }
+  tr.raw-row td { padding: 0; background: var(--sunken); }
+  .raw-inline { padding: 14px 24px 16px 66px; }
+  .raw-inline-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .raw-inline-body { max-height: 240px; margin-top: 8px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; line-height: 1.6; color: var(--text-primary); user-select: text; }
   .cell-actions { display: flex; justify-content: flex-end; gap: 12px; white-space: nowrap; }
   .cell-title { font-weight: 500; font-size: 15px; color: var(--text-primary); word-break: break-word; }
   .nowrap { white-space: nowrap; }
@@ -187,6 +214,15 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .scrim.scrim--drawer { z-index: 15; align-items: stretch; justify-content: flex-end; padding: 0; } /* 확인 창(.scrim, 20)보다 아래 */
   .drawer { width: min(480px, 100%); background: var(--surface); box-shadow: var(--shadow-sheet); }
   .drawer-form { display: flex; flex-direction: column; height: 100%; }
+  .drawer--wide { display: flex; width: min(960px, 100%); }
+  .drawer--wide .drawer-form { flex: none; width: 480px; max-width: 100%; }
+  .drawer-head-actions { display: flex; align-items: center; gap: 12px; }
+  .raw-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--sunken); border-right: 1px solid var(--border); }
+  .raw-pane[hidden] { display: none; }
+  .raw-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 70px; padding: 0 24px; border-bottom: 1px solid var(--border); }
+  .raw-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .raw-actions { display: flex; align-items: center; gap: 14px; flex: none; }
+  .raw-body { flex: 1; overflow-y: auto; padding: 20px 24px; white-space: pre-wrap; word-break: break-word; line-height: 1.65; color: var(--text-primary); user-select: text; }
   .drawer-head { display: flex; align-items: center; justify-content: space-between; height: 70px; padding: 0 24px; border-bottom: 1px solid var(--border); }
   .drawer-close { width: 36px; height: 36px; border: none; border-radius: 8px; background: none; color: var(--text-muted); }
   .drawer-close:hover { background: var(--sunken); }
@@ -232,11 +268,17 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     .sidebar { position: static; flex-direction: row; align-items: center; width: 100%; height: auto; padding: 8px 12px; gap: 4px; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
     .sidebar .logo { height: 44px; padding: 0 8px; }
     .nav-group, .sidebar-spacer, .sidebar-link { display: none; }
+    .nav-icon { display: none; }
     .nav-item { flex: none; }
     .topbar { position: static; height: 56px; padding: 0 16px; }
     .view { padding: 20px 16px; }
     .columns { grid-template-columns: minmax(0, 1fr); }
     .toolbar .input { width: 100%; }
+    .drawer--wide { flex-direction: column; width: 100%; }
+    .drawer--wide .drawer-form { width: 100%; flex: 1; min-height: 0; }
+    .raw-pane { flex: none; max-height: 38vh; border-right: none; border-bottom: 1px solid var(--border); }
+    .raw-head { height: 52px; padding: 0 16px; }
+    .raw-body { padding: 14px 16px; }
   }
 </style>
 </head>
@@ -257,17 +299,18 @@ export const ADMIN_HTML = String.raw`<!doctype html>
 
 <div id="app" class="app" hidden>
   <aside class="sidebar">
-    <div class="logo"><span class="logo-dot"></span><span class="t-title">Map-It</span><span class="t-caption muted">관리</span></div>
-    <div class="nav-group t-caption muted">운영</div>
-    <a class="nav-item" href="#/overview" data-route="overview">현황</a>
-    <a class="nav-item" href="#/events" data-route="events">행사</a>
-    <a class="nav-item" href="#/inbox" data-route="inbox">제보함 <span id="navInboxCount" class="count" hidden></span></a>
-    <div class="nav-group t-caption muted">기타</div>
-    <a class="nav-item" href="#/survey" data-route="survey">설문</a>
-    <a class="nav-item" href="#/settings" data-route="settings">설정</a>
+    <div class="logo"><span class="logo-dot"></span><span class="t-title logo-text">Map-It</span><span class="t-caption muted logo-text">관리</span></div>
+    <div class="nav-group nav-group--first t-caption muted"><span class="nav-label">운영</span></div>
+    <a class="nav-item" href="#/overview" data-route="overview" data-tip="현황"><span class="nav-main"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.2"/></svg><span class="nav-label">현황</span></span></a>
+    <a class="nav-item" href="#/events" data-route="events" data-tip="행사"><span class="nav-main"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span class="nav-label">행사</span></span></a>
+    <a class="nav-item" href="#/inbox" data-route="inbox" data-tip="제보함"><span class="nav-main"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5l2-7h10l2 7v4.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 11.5h4l1 2h4l1-2h4"/></svg><span class="nav-label">제보함</span></span><span id="navInboxCount" class="count" hidden></span></a>
+    <div class="nav-group t-caption muted"><span class="nav-label">기타</span></div>
+    <a class="nav-item" href="#/survey" data-route="survey" data-tip="설문"><span class="nav-main"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="12" height="14" rx="2"/><path d="M7 8h6M7 11h6M7 14h3.5"/></svg><span class="nav-label">설문</span></span></a>
+    <a class="nav-item" href="#/settings" data-route="settings" data-tip="설정"><span class="nav-main"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h7.5M15 6h1.5M3.5 14h1.5M9 14h7.5"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg><span class="nav-label">설정</span></span></a>
     <div class="sidebar-spacer"></div>
-    <a class="sidebar-link" href="https://mapit.dlszing13.workers.dev/" target="_blank" rel="noopener">사용자 화면 열기 ↗</a>
-    <button id="logoutBtn" class="sidebar-link" type="button">나가기</button>
+    <button id="railBtn" class="sidebar-link" type="button" aria-label="메뉴 접기" data-tip="메뉴 펼치기"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 5l-5 5 5 5M15.5 5l-5 5 5 5"/></svg><span class="nav-label">메뉴 접기</span></button>
+    <a class="sidebar-link" href="https://mapit.dlszing13.workers.dev/" target="_blank" rel="noopener" data-tip="사용자 화면 열기"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3.5M11.5 4H16v4.5M16 4l-7 7"/></svg><span class="nav-label">사용자 화면 열기</span></a>
+    <button id="logoutBtn" class="sidebar-link" type="button" data-tip="나가기"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M12 6.5l3.5 3.5-3.5 3.5M15.5 10H8"/></svg><span class="nav-label">나가기</span></button>
   </aside>
   <div class="main">
     <header class="topbar">
@@ -316,7 +359,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
 
   var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null };
   var U = { route: "overview", inboxTab: "field", evPeriod: "upcoming", evSearch: "", evFixOnly: false, evSelected: {}, evPage: 1, subOpen: {},
-    evEditing: null, evDraft: "", drawerId: null };
+    evEditing: null, evDraft: "", drawerId: null, rawRowId: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var view = $("view");
@@ -537,6 +580,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var c = inboxCounts(), total = c.field + c.event + c.issue;
     $("navInboxCount").textContent = total;
     $("navInboxCount").hidden = !total;
+    $("navInboxCount").parentNode.dataset.tip = "제보함" + (total ? " · " + total : "");
     ({ overview: renderOverview, events: renderEvents, inbox: renderInbox, survey: renderSurvey, settings: renderSettings })[U.route]();
   }
   function titleHtml(title, sub, right) {
@@ -642,7 +686,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       html += '<div class="card empty">' + (S.markers.length ? "조건에 맞는 행사가 없어요." : "등록된 행사가 없어요.") + "</div>";
     } else {
       var allOn = rows.every(function (m) { return U.evSelected[m.id]; });
-      html += '<div class="table-card"><table><thead><tr><th style="width:38px"><input class="check" type="checkbox" data-act="ev-all" aria-label="이 쪽 모두 선택"' + (allOn ? " checked" : "") + " /></th><th>제목</th><th>일시</th><th>장소</th><th>상태</th><th></th></tr></thead><tbody>" +
+      html += '<div class="table-card"><table><thead><tr><th style="width:38px"><input class="check" type="checkbox" data-act="ev-all" aria-label="이 쪽 모두 선택"' + (allOn ? " checked" : "") + " /></th><th>제목</th><th>일시</th><th>장소</th><th>상태</th><th>출처</th><th></th></tr></thead><tbody>" +
         rows.map(function (m) {
           var on = !!U.evSelected[m.id];
           return '<tr class="' + (on ? "selected" : "") + '"><td><input class="check" type="checkbox" data-act="ev-select" data-id="' + m.id + '" aria-label="선택"' + (on ? " checked" : "") + " /></td>" +
@@ -650,11 +694,12 @@ export const ADMIN_HTML = String.raw`<!doctype html>
             '<td class="nowrap">' + esc(fmtWhen(m)) + "</td>" +
             "<td>" + (place(m) ? esc(place(m)) : '<span class="muted">장소 없음</span>') + "</td>" +
             "<td>" + labelsHtml(markerFlags(m).concat(endNote(m)).concat(editedNote(m))) + "</td>" +
+            '<td class="nowrap">' + sourceCellHtml(m) + "</td>" +
             '<td><div class="cell-actions">' + (String(U.evEditing) === String(m.id)
               ? '<button class="link" data-act="ev-title-save">저장</button><button class="link muted" data-act="ev-title-cancel">취소</button>'
-              : (isWebLink(m.source_url) ? '<a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 ↗</a>' : "") +
-                (CAN.edit ? '<button class="link" data-act="ev-edit" data-id="' + m.id + '">수정</button>' : "") +
-                '<button class="link danger" data-act="ev-delete" data-id="' + m.id + '">삭제</button>') + "</div></td></tr>";
+              : (CAN.edit ? '<button class="link" data-act="ev-edit" data-id="' + m.id + '">수정</button>' : "") +
+                '<button class="link danger" data-act="ev-delete" data-id="' + m.id + '">삭제</button>') + "</div></td></tr>" +
+            rawRowHtml(m);
         }).join("") + "</tbody></table></div>";
       var pager = "";
       if (pages > 1) {
@@ -708,8 +753,11 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     if (!m) return;
     U.drawerId = id; U.evEditing = null;
     $("drawer").innerHTML =
-      '<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><form id="drawerForm" class="drawer-form">' +
-      '<div class="drawer-head"><h2 id="drawerTitle" class="t-title">행사 수정</h2><button type="button" class="drawer-close" data-act="drawer-close" aria-label="닫기">✕</button></div>' +
+      '<div class="drawer' + (m.raw_text && rawPaneOpen() ? " drawer--wide" : "") + '" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">' + rawPaneHtml(m) +
+      '<form id="drawerForm" class="drawer-form">' +
+      '<div class="drawer-head"><h2 id="drawerTitle" class="t-title">행사 수정</h2><div class="drawer-head-actions">' +
+      (m.raw_text ? '<button type="button" class="link" data-act="raw-show"' + (rawPaneOpen() ? " hidden" : "") + '>원문 보기</button>' : "") +
+      '<button type="button" class="drawer-close" data-act="drawer-close" aria-label="닫기">✕</button></div></div>' +
       '<div class="drawer-body">' +
       '<div class="field">' + fieldHead(m, "title", "edTitle") + '<input id="edTitle" class="input" maxlength="' + TITLE_MAX + '" value="' + esc(m.title) + '" /></div>' +
       '<div class="field">' + fieldHead(m, "summary", "edSummary") + '<textarea id="edSummary" class="input input--area" maxlength="' + SUMMARY_MAX + '" placeholder="사용자 화면의 행사 상세에 보이는 글">' + esc(m.summary || "") + "</textarea>" +
@@ -885,6 +933,50 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     if (head && now && String(U.drawerId) === String(id)) head.outerHTML = fieldHead(now, field, field === "title" ? "edTitle" : "edSummary");
     if (U.route === "events") updateEvents();
     toast("다음 자동 수집 때 자동 " + name + "으로 돌아와요.");
+  }
+  // ----- 행사 표의 출처 칸 -----
+  // 원문 주소가 있으면 링크, 없으면 자동 수집이 읽은 글(raw_text)을 그 줄 아래에 펼친다(한 번에 한 줄).
+  function sourceCellHtml(m) {
+    if (isWebLink(m.source_url)) return '<a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a>';
+    if (m.raw_text) {
+      var open = String(U.rawRowId) === String(m.id);
+      return '<button class="link" data-act="raw-row" data-id="' + m.id + '" aria-expanded="' + open + '">' + (open ? "본문 접기 ▴" : "본문 보기 ▾") + "</button>";
+    }
+    return '<span class="muted">—</span>';
+  }
+  function rawRowHtml(m) {
+    if (String(U.rawRowId) !== String(m.id) || !m.raw_text || isWebLink(m.source_url)) return "";
+    return '<tr class="raw-row"><td colspan="7"><div class="raw-inline"><div class="raw-inline-head"><span class="t-caption muted">원문 본문 · 자동 수집이 읽은 글 그대로</span>' +
+      '<span class="raw-actions"><button class="link" data-act="raw-copy" data-v="rawInline">복사</button><button class="link" data-act="raw-row" data-id="' + m.id + '">접기 ▴</button></span></div>' +
+      '<div class="raw-inline-body" id="rawInline" tabindex="0">' + esc(m.raw_text) + "</div></div></td></tr>";
+  }
+  // ----- 수정 창 왼쪽의 원문 -----
+  // 자동 수집이 읽은 글(raw_text)을 옆에 띄워 두고 제목·내용을 대조하며 고친다. 관리자 응답에만 있는 값.
+  var RAW_KEY = "mapit_admin_raw_pane";
+  function rawPaneOpen() { try { return localStorage.getItem(RAW_KEY) !== "0"; } catch (e) { return true; } }
+  function rawPaneHtml(m) {
+    if (!m.raw_text) return "";
+    return '<section class="raw-pane" aria-label="원문"' + (rawPaneOpen() ? "" : " hidden") + '>' +
+      '<div class="raw-head"><div class="raw-title"><h3 class="t-heading">원문</h3><span class="t-caption muted">자동 수집이 읽은 글 그대로</span></div>' +
+      '<div class="raw-actions">' + (isWebLink(m.source_url) ? '<a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a>' : "") +
+      '<button type="button" class="link" data-act="raw-copy">복사</button><button type="button" class="link muted" data-act="raw-hide">숨기기</button></div></div>' +
+      '<div class="raw-body" id="rawBody" tabindex="0">' + esc(m.raw_text) + "</div></section>";
+  }
+  function setRawPane(open) {
+    try { localStorage.setItem(RAW_KEY, open ? "1" : "0"); } catch (e) {}
+    var pane = document.querySelector(".raw-pane"), drawer = document.querySelector(".drawer"), show = document.querySelector('[data-act="raw-show"]');
+    if (pane) pane.hidden = !open;
+    if (drawer) drawer.classList.toggle("drawer--wide", !!(open && pane));
+    if (show) show.hidden = open;
+  }
+  async function copyRaw(elId) {
+    var body = $(elId || "rawBody");
+    if (!body) return;
+    try { await navigator.clipboard.writeText(body.textContent); toast("원문을 복사했어요."); }
+    catch (e) {
+      var r = document.createRange(); r.selectNodeContents(body); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      toast("원문을 선택했어요. Ctrl+C로 복사해 주세요.");
+    }
   }
   function closeDrawer() { U.drawerId = null; $("drawer").hidden = true; $("drawer").innerHTML = ""; }
   async function saveDrawer() {
@@ -1085,6 +1177,10 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else if (a === "ev-title-cancel") { U.evEditing = null; updateEvents(); }
     else if (a === "ev-edit") openDrawer(id);
     else if (a === "drawer-close") closeDrawer();
+    else if (a === "raw-show") setRawPane(true);
+    else if (a === "raw-hide") setRawPane(false);
+    else if (a === "raw-copy") copyRaw(v);
+    else if (a === "raw-row") { U.rawRowId = String(U.rawRowId) === String(id) ? null : id; updateEvents(); }
     else if (a === "ev-reset-field") resetField(id, el.dataset.field);
     else if (a === "ev-bold") toggleWrap("**", "굵게");
     else if (a === "ev-green") toggleWrap("==", "초록으로");
@@ -1165,6 +1261,14 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     showApp();
   });
 
+  var RAIL_KEY = "mapit_admin_rail";
+  function setRail(on, save) {
+    $("app").classList.toggle("app--rail", on);
+    var b = $("railBtn"); b.setAttribute("aria-label", on ? "메뉴 펼치기" : "메뉴 접기"); b.querySelector(".nav-label").textContent = on ? "메뉴 펼치기" : "메뉴 접기";
+    if (save) { try { localStorage.setItem(RAIL_KEY, on ? "1" : "0"); } catch (e) {} }
+  }
+  try { setRail(localStorage.getItem(RAIL_KEY) === "1"); } catch (e) {}
+  $("railBtn").addEventListener("click", function () { setRail(!$("app").classList.contains("app--rail"), true); });
   if (localStorage.getItem(LS_KEY)) showApp(); else showGate();
 </script>
 </body>
