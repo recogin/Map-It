@@ -54,6 +54,20 @@ export function kakaoDirectionsUrl(event) {
 // KST라고 가정해도 안전하다.
 export function isLiveNow(event, now = new Date()) {
   if (!event.date_start || !event.time_start || !event.time_end) return false
+  // "매일 반복"(daily_recurring, 2026-10-14) — "[KAI-X Chemistry]"처럼 여러 날에 걸쳐
+  // 매일 같은 시간대만 하는 행사. 아래 일반 규칙대로라면 date_start~date_end 전체를
+  // 하나의 연속 구간으로 봐서 밤에도 LIVE로 떴다(실사용 버그 발견). 관리자가 켠
+  // 행사만 "오늘 날짜가 기간 안이고, 지금 시각이 매일의 time_start~time_end 안"으로
+  // 따로 본다. time_end가 time_start보다 이른(자정 넘어가는) 경우는 없다고 가정.
+  if (event.daily_recurring) {
+    const today = toISODate(now)
+    const endDate = event.date_end || event.date_start
+    if (today < event.date_start || today > endDate) return false
+    const [sh, sm] = event.time_start.split(':').map(Number)
+    const [eh, em] = event.time_end.split(':').map(Number)
+    const nowMinutes = now.getHours() * 60 + now.getMinutes()
+    return nowMinutes >= sh * 60 + sm && nowMinutes <= eh * 60 + em
+  }
   const start = new Date(`${event.date_start}T${event.time_start}:00`)
   const endDate = event.is_multiday && event.date_end ? event.date_end : event.date_start
   const end = new Date(`${endDate}T${event.time_end}:00`)
@@ -63,6 +77,9 @@ export function isLiveNow(event, now = new Date()) {
 
 // 예정 종료 시각(date_end/time_end)이 지났는지 — 크라우드 제보(ended_reports)와는
 // 별개로, 하단 제보 버튼을 숨길지 판단하는 데 쓴다(2026-09-18).
+// daily_recurring이어도 이 기준(마지막 날 time_end)은 그대로 맞다 — "완전히
+// 끝났다"는 뜻이지 "지금 이 순간이 아니다"는 뜻이 아니라서, isLiveNow와 달리
+// 손댈 필요가 없다(2026-10-14 확인).
 export function hasEnded(event, now = new Date()) {
   if (!event.date_start || !event.time_end) return false
   const endDate = event.is_multiday && event.date_end ? event.date_end : event.date_start
