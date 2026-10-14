@@ -250,6 +250,14 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .drawer-info > div { display: flex; gap: 12px; }
   .drawer-info > div > span:first-child { flex: none; width: 36px; }
   .drawer-info .end-link { margin-left: auto; padding: 0; }
+  .drawer-info > div.run-mode { align-items: flex-start; }
+  .run-options { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .run-opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; }
+  .run-opt:has(input:checked) { border-color: var(--accent); background: var(--mint); }
+  .run-opt:has(input:disabled) { cursor: default; opacity: 0.6; }
+  .run-opt input { margin-top: 3px; accent-color: var(--accent); }
+  .run-text { display: flex; flex-direction: column; gap: 2px; }
+  .run-title { font-weight: 500; color: var(--text-primary); }
   .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); }
 
   /* 들어가기 · 확인 창 · 알림 */
@@ -435,10 +443,12 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     if (isNaN(d)) return dateStr;
     return (d.getUTCMonth() + 1) + "월 " + d.getUTCDate() + "일 (" + WEEKDAYS[d.getUTCDay()] + ")";
   }
+  function isMultiDay(m) { return !!(m.date_end && m.date_end !== m.date_start); }
   function fmtWhen(m) {
     var date = fmtDate(m.date_start);
     if (m.date_end && m.date_end !== m.date_start) date += " ~ " + fmtDate(m.date_end);
     var time = m.time_start ? (m.time_end && m.time_end !== m.time_start ? m.time_start + "–" + m.time_end : m.time_start) : "";
+    if (time && m.daily_recurring && isMultiDay(m)) time = "매일 " + time;
     return [date, time].filter(Boolean).join(" · ");
   }
   // 제보·제출이 들어온 시각: 오늘 16:05 / 어제 13:55 / 10월 2일
@@ -476,7 +486,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   }
   function needsFix(m) { return markerFlags(m).length > 0; }
   // 백엔드가 hand_edited_fields(손으로 고친 칸 이름 목록)를 내려 줄 때만 보인다.
-  var FIELD_NAMES = { title: "제목", summary: "내용", expires_at: "종료 시각" };
+  var FIELD_NAMES = { title: "제목", summary: "내용", expires_at: "종료 시각", daily_recurring: "진행 방식", category: "분류" };
   function fieldName(f) { return FIELD_NAMES[f] || f; }
   function handEdited(m) { return Array.isArray(m.hand_edited_fields) ? m.hand_edited_fields : []; }
   // 관리자가 종료 처리한 행사 — 종료 시각(expires_at)을 손으로 당겨 둔 끝난 행사.
@@ -768,7 +778,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
           '<button type="button" class="btn btn--small" data-act="ev-heading" title="이 줄을 작은 제목으로">제목</button>' : "") +
         '</div><p class="t-caption muted">' + (CAN.rich ? "굵게·초록·링크는 글자를 선택하고, 목록·제목은 그 줄에 커서를 두고 누르세요. 한 번 더 누르면 풀려요." : "굵게 할 글자를 선택하고 누르세요. 한 번 더 누르면 풀려요.") + "</p>" +
         '<div class="preview"><span class="t-caption muted">사용자 화면에 보이는 모습</span><div id="edPreview" class="preview-body">' + summaryPreviewHtml(m.summary || "") + "</div></div>" : "") + "</div>" +
-      '<div class="drawer-info">' + endRowHtml(m) + '<div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" +
+      '<div class="drawer-info">' + endRowHtml(m) + '<div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" + runModeHtml(m) +
       '<div><span class="t-caption muted">장소</span><span>' + (place(m) ? esc(place(m)) : "장소 없음") + "</span></div>" +
       (isWebLink(m.source_url) ? '<div><span class="t-caption muted">원문</span><a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a></div>' : "") +
       '<p class="t-caption muted">날짜·시간·장소는 아직 여기서 고칠 수 없어요.</p></div>' +
@@ -934,6 +944,22 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     if (U.route === "events") updateEvents();
     toast("다음 자동 수집 때 자동 " + name + "으로 돌아와요.");
   }
+  // ----- 여러 날 행사의 진행 방식 -----
+  // "10/12~10/14 13:30–17:50"을 이어서 진행(첫날 13:30부터 마지막 날 17:50까지 쭉)으로 볼지,
+  // 매일 같은 시간에만 진행으로 볼지 관리자가 고른다(daily_recurring). 자동으로 구분하지 않는다(2026-10-14).
+  function runModeHtml(m) {
+    if (!isMultiDay(m)) return "";
+    var hasTime = !!(m.time_start && m.time_end), daily = !!m.daily_recurring;
+    var d1 = fmtDate(m.date_start), d2 = fmtDate(m.date_end);
+    var opt = function (val, title, desc, on) {
+      return '<label class="run-opt"><input type="radio" name="edDaily" value="' + val + '"' + (on ? " checked" : "") + (hasTime ? "" : " disabled") + " />" +
+        '<span class="run-text"><span class="run-title">' + title + '</span><span class="t-caption muted">' + esc(desc) + "</span></span></label>";
+    };
+    return '<div class="run-mode"><span class="t-caption muted">진행</span><div class="run-options" role="radiogroup" aria-label="진행 방식">' +
+      opt(0, "이어서 진행", hasTime ? d1 + " " + m.time_start + "부터 " + d2 + " " + m.time_end + "까지 쭉" : "첫날 시작부터 마지막 날 끝까지 쭉", !daily) +
+      opt(1, "매일 같은 시간", hasTime ? d1 + " ~ " + d2 + " 매일 " + m.time_start + "–" + m.time_end + "만" : "날마다 같은 시간대에만", daily) +
+      (hasTime ? "" : '<p class="t-caption muted">시작·끝 시간이 있어야 고를 수 있어요.</p>') + "</div></div>";
+  }
   // ----- 행사 표의 출처 칸 -----
   // 원문 주소가 있으면 링크, 없으면 자동 수집이 읽은 글(raw_text)을 그 줄 아래에 펼친다(한 번에 한 줄).
   function sourceCellHtml(m) {
@@ -987,6 +1013,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var body = {};
     if (title !== m.title) body.title = title;
     if (summary !== (m.summary || "")) body.summary = summary || null;
+    var run = document.querySelector('input[name="edDaily"]:checked');
+    if (run && !run.disabled && (run.value === "1") !== !!m.daily_recurring) body.daily_recurring = run.value === "1";
     if (!Object.keys(body).length) { closeDrawer(); return; }
     if (await patchMarker(id, body, "행사를 고쳤어요.")) { closeDrawer(); if (U.route === "events") updateEvents(); else render(); }
   }
