@@ -18,7 +18,7 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
- *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category? } 수정(고친 칸은 hand_edited_fields로 보호)
+ *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring? } 수정(고친 칸은 hand_edited_fields로 보호)
  *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
  *   POST   /admin/markers/:id/end     Bearer — 조기 종료 처리(expires_at을 지금으로, hand_edited_fields로 보호, B8)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
@@ -419,6 +419,7 @@ function rowToEvent(r) {
     location_changed: !!r.location_changed,
     summary: r.summary,
     category: r.category || null, // 세미나/강연 | 행사/공연 | 동아리 행사 | null(미분류) — LLM 분류, PATCH 전용
+    daily_recurring: !!r.daily_recurring, // true면 date_start~date_end 매일 time_start~time_end만(연속 아님) — 관리자 수동 지정
     lat: r.lat,
     lng: r.lng,
     geocode_source: r.geocode_source,
@@ -873,8 +874,14 @@ async function adminPatchMarker(request, env, cors, id) {
     }
     changes.category = body.category;
   }
+  if (body.daily_recurring !== undefined) {
+    if (typeof body.daily_recurring !== "boolean") {
+      return json({ detail: "daily_recurring은 true/false여야 합니다." }, 400, cors);
+    }
+    changes.daily_recurring = body.daily_recurring ? 1 : 0;
+  }
   const cols = Object.keys(changes);
-  if (!cols.length) return json({ detail: "title·summary·category 중 하나 이상이 필요합니다." }, 400, cors);
+  if (!cols.length) return json({ detail: "title·summary·category·daily_recurring 중 하나 이상이 필요합니다." }, 400, cors);
 
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
   if (!row) return json({ detail: `id=${id} 마커 없음` }, 404, cors);

@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS markers (
   summary         TEXT,
   category        TEXT,                  -- 세미나/강연 | 행사/공연 | 동아리 행사 | NULL(미분류). LLM 분류(2026-10-12), PATCH로만 채워짐
   raw_text        TEXT,                  -- 추출 직전 원문 전체(/admin/ingest가 채움). LLM 분류용 입력, 관리자 응답에만 포함(공개 API엔 안 내려줌)
+  daily_recurring INTEGER NOT NULL DEFAULT 0, -- true면 date_start~date_end 매일 time_start~time_end만(연속 아님). 관리자 수동 지정, PATCH로만 채워짐(2026-10-14)
 
   result          TEXT,                  -- kaist | postech | NULL(미정) — 카포전 경기 결과, admin에서만 설정
 
