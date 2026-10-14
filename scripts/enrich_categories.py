@@ -26,6 +26,7 @@ PC에서 Windows 작업 스케줄러로 주기 실행한다.
 """
 
 import os
+import re
 import time
 
 import requests
@@ -40,6 +41,15 @@ load_dotenv()
 VALID_CATEGORIES = {"세미나/강연", "행사/공연", "동아리 행사"}
 
 REQUEST_INTERVAL_SEC = 2
+
+
+def _clean_summary(summary: str | None) -> str | None:
+    """앞뒤 빈 줄 제거 + 연속 빈 줄은 하나로(E3). 표기를 고치거나 지우지는 않음
+    — 틀린 표기는 화면에 글자 그대로 보일 뿐 깨지지 않으므로 손 안 댐."""
+    if summary is None:
+        return None
+    cleaned = re.sub(r"\n{3,}", "\n\n", summary.strip())
+    return cleaned or None
 
 
 def decide_action(marker: dict, classify_fn=classify_and_summarize) -> dict:
@@ -75,7 +85,7 @@ def decide_action(marker: dict, classify_fn=classify_and_summarize) -> dict:
 
     return {
         "action": "patch",
-        "body": {"title": title.strip()[:120], "category": category, "summary": summary},
+        "body": {"title": title.strip()[:120], "category": category, "summary": _clean_summary(summary)},
     }
 
 

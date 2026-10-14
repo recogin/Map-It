@@ -281,6 +281,7 @@ logs/
 .serena/
 # 세션 간 작업 메모(공개 불필요)
 docs/ADMIN_REDESIGN.md
+docs/EVENT_CONTENT_STYLE.md
 
 # OS가 폴더마다 자동으로 흘리는 파일 — 지금 추적된 건 없지만(2026-10-12 보안 점검),
 # 어느 폴더에서 생겨도 안 걸리게 전역으로.

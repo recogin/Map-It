@@ -76,3 +76,14 @@ def test_llm_error_is_skipped_not_raised():
 def test_non_dict_response_is_skipped():
     decision = decide_action(_marker(), classify_fn=lambda _: "그냥 문자열 응답")
     assert decision["action"] == "skip"
+
+
+def test_summary_blank_lines_are_cleaned():
+    """E3: 앞뒤 빈 줄 제거, 연속 빈 줄은 하나로. 표기는 그대로 둠."""
+    decision = decide_action(_marker(), classify_fn=lambda _: {
+        "title": "AI 세미나",
+        "category": "세미나/강연",
+        "summary": "\n\n**홍길동** 교수\n주제\n\n\n\n==사전등록==\n\n",
+        "is_event": True,
+    })
+    assert decision["body"]["summary"] == "**홍길동** 교수\n주제\n\n==사전등록=="
