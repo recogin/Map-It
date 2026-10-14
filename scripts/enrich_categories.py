@@ -79,12 +79,32 @@ def decide_action(marker: dict, classify_fn=classify_and_summarize) -> dict:
     }
 
 
+def _request_with_retry(method, url, retries: int = 3, **kwargs):
+    """
+    GET/PATCH/DELETE 호출 중 하나가 일시적 네트워크 문제(DNS 해석 실패 등)로
+    죽으면 그 뒤 배치 전체가 죽는다 — 특히 PATCH/DELETE 직전까지 LLM 호출이
+    이미 끝난 상태라면 그 결과가 통째로 날아감(2026-10-14, Windows 작업
+    스케줄러 실행에서 실제로 겪음 — mapit-api.dlszing13.workers.dev DNS 해석이
+    잠깐 안 됨). LLM 재시도(core/llm_ts.py)와 같은 이유로 여기도 재시도를 둔다.
+    """
+    last_error: Exception | None = None
+    for attempt in range(retries):
+        try:
+            return method(url, **kwargs)
+        except requests.exceptions.RequestException as e:
+            last_error = e
+            print(f"[enrich_categories] {url} 요청 실패(시도 {attempt + 1}/{retries}): {e}")
+            if attempt < retries - 1:
+                time.sleep(5)
+    raise last_error
+
+
 def main() -> None:
     worker_url = os.environ["MAPIT_WORKER_URL"].rstrip("/")
     secret = os.environ["MAPIT_INGEST_SECRET"]
     headers = {"Authorization": f"Bearer {secret}"}
 
-    markers = requests.get(f"{worker_url}/admin/markers", headers=headers, timeout=20).json()
+    markers = _request_with_retry(requests.get, f"{worker_url}/admin/markers", headers=headers, timeout=20).json()
     targets = [m for m in markers if not m.get("category") and m.get("raw_text")]
 
     if not targets:
@@ -101,22 +121,34 @@ def main() -> None:
         decision = decide_action(marker)
         marker_id = marker["id"]
 
-        if decision["action"] == "delete":
-            requests.delete(f"{worker_url}/admin/markers/{marker_id}", headers=headers, timeout=20)
-            deleted.append(marker_id)
-            print(f"  #{marker_id} 삭제(비행사): {marker['title']}")
-        elif decision["action"] == "patch":
-            requests.patch(
-                f"{worker_url}/admin/markers/{marker_id}",
-                json=decision["body"],
-                headers=headers,
-                timeout=20,
-            )
-            patched.append(marker_id)
-            print(f"  #{marker_id} 분류({decision['body']['category']}): {decision['body']['title']}")
-        else:
+        if decision["action"] == "skip":
             skipped.append((marker_id, decision["reason"]))
             print(f"  #{marker_id} 건너뜀: {decision['reason']}")
+            continue
+
+        try:
+            if decision["action"] == "delete":
+                _request_with_retry(
+                    requests.delete, f"{worker_url}/admin/markers/{marker_id}", headers=headers, timeout=20,
+                )
+                deleted.append(marker_id)
+                print(f"  #{marker_id} 삭제(비행사): {marker['title']}")
+            elif decision["action"] == "patch":
+                _request_with_retry(
+                    requests.patch,
+                    f"{worker_url}/admin/markers/{marker_id}",
+                    json=decision["body"],
+                    headers=headers,
+                    timeout=20,
+                )
+                patched.append(marker_id)
+                print(f"  #{marker_id} 분류({decision['body']['category']}): {decision['body']['title']}")
+        except requests.exceptions.RequestException as e:
+            # LLM 호출은 이미 끝난 상태라 그 결과를 버리긴 아깝지만, PATCH/DELETE가
+            # 끝까지 네트워크 문제면 다음 실행(1시간 뒤)에 이 마커를 처음부터 다시
+            # 분류하는 게 재시도 로직을 또 만드는 것보다 단순하다 — 배치는 안 죽임.
+            skipped.append((marker_id, f"PATCH/DELETE 네트워크 실패: {e}"))
+            print(f"  #{marker_id} 건너뜀(네트워크 실패, 다음 실행에서 재시도): {e}")
 
     print(f"\n완료: {len(patched)}건 분류, {len(deleted)}건 삭제, {len(skipped)}건 건너뜀.")
 
