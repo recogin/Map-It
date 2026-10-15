@@ -165,8 +165,12 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
     if (isCluster) {
       if (allEnded) el.classList.add('map-pin--cluster-ended')
       el.classList.add('t-badge')
-      el.title = `이 위치의 행사 ${group.length}건`
-      el.textContent = String(group.length)
+      // 배지 숫자는 끝난 행사를 안 센다(F10, 2026-10-15) — 전부 끝났으면(allEnded,
+      // 회색) 그 숫자가 0이 되어 버리니 그때만 원래 전체 건수를 보여준다.
+      const activeCount = group.filter((e) => !isEventEnded(e, now)).length
+      const shown = allEnded ? group.length : activeCount
+      el.title = `이 위치의 행사 ${shown}건`
+      el.textContent = String(shown)
       // "지금 진행 중"(LIVE) — 묶인 행사 중 하나라도 지금이면 모서리에 작은 빨간 점.
       // 행사 하나짜리 핀은 이제 빨간 물방울 자체로 보여서 점을 따로 안 붙인다.
       if (group.some((e) => isLiveNow(e, now))) {
@@ -733,8 +737,10 @@ export default function MapView({ onAddClick }) {
               </button>
             </div>
             <div className="agenda-panel-scroll">
+              {/* 끝난 행사를 빼지 않고 그대로 넘긴다 — AgendaView가 직접 나눠서
+                  맨 아래 "지난 행사" 섹션으로 보여준다(F10, 2026-10-15). */}
               <AgendaView
-                events={allEvents.filter((e) => !isEventEnded(e, now))}
+                events={allEvents}
                 now={now}
                 onSelect={handleAgendaSelect}
                 loading={!mapFailed && markersLoading}

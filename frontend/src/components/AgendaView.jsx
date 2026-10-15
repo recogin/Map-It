@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatLocation, isLiveNow, isEventThisWeek } from '../eventFormat'
+import { formatLocation, isLiveNow, isEventThisWeek, isEventEnded } from '../eventFormat'
 import { CalendarDaysIcon, CircleAlertIcon, SpinnerArcIcon } from '../icons'
 
 // S? — "전체 일정 한눈에 보기" 아젠다/타임테이블 뷰. 지도 탭 옆에서 전체 마커를
@@ -37,17 +37,23 @@ function relativeDay(dateStr, now) {
   return diff === 0 ? '오늘' : diff === 1 ? '내일' : null
 }
 
-function AgendaRow({ event, now, onSelect }) {
-  const live = isLiveNow(event, now)
+// ended: 지난 행사 섹션(F10)의 줄이면 true — 흐리게 + "종료됨" 배지, LIVE 판정은 안 함.
+function AgendaRow({ event, now, onSelect, ended }) {
+  const live = !ended && isLiveNow(event, now)
   const location = formatLocation(event)
 
   return (
-    <button type="button" className="agenda-row" onClick={() => onSelect(event)}>
+    <button
+      type="button"
+      className={`agenda-row${ended ? ' agenda-row--ended' : ''}`}
+      onClick={() => onSelect(event)}
+    >
       <span className={`agenda-row-time${live ? ' agenda-row-time--live' : ''}`}>{event.time_start || ''}</span>
       <span className="agenda-row-body">
         <span className="agenda-row-title-line">
           <span className="agenda-row-title">{event.title}</span>
           {live && <span className="agenda-live-badge">LIVE</span>}
+          {ended && <span className="badge badge--ended t-badge">종료됨</span>}
         </span>
         {location && <span className="agenda-row-meta">{location}</span>}
       </span>
@@ -57,6 +63,21 @@ function AgendaRow({ event, now, onSelect }) {
       </span>
     </button>
   )
+}
+
+// 날짜별 묶음 렌더 — 다가오는 일정 목록과 지난 행사 섹션이 같은 모양을 쓴다.
+function DateGroups({ groups, now, onSelect, ended }) {
+  return groups.map(([date, dayEvents]) => (
+    <div key={date} className="agenda-date-group">
+      <div className={`agenda-date-header${!ended && relativeDay(date, now) === '오늘' ? ' agenda-date-header--today' : ''}`}>
+        {!ended && relativeDay(date, now) ? `${relativeDay(date, now)} · ` : ''}
+        {formatDateHeader(date)}
+      </div>
+      {dayEvents.map((e) => (
+        <AgendaRow key={e.id ?? `${date}-${e.title}`} event={e} now={now} onSelect={onSelect} ended={ended} />
+      ))}
+    </div>
+  ))
 }
 
 // "이번 주"(오늘부터 6일 뒤까지) / "전체" — 포털 대신 습관적으로 훑어보는 용도라
@@ -177,44 +198,48 @@ export default function AgendaView({ events, now, onSelect, loading, error, onRe
     )
   }
 
-  const visibleEvents = scope === 'week' ? events.filter((e) => isEventThisWeek(e, now)) : events
-  const groups = groupByDate(visibleEvents)
+  // F10(2026-10-15, 7주차 피드백) — 끝난 행사는 지도 핀·건수 딱지에서는 F7대로 빠지지만,
+  // 일정 탭에서는 맨 아래 "지난 행사" 섹션으로 다시 보여준다(일정 탭만 뒤집은 결정).
+  // GET /markers가 끝난 지 3일 이내만 내려주므로 범위가 크지 않다 — "이번 주"/"전체"
+  // 토글과 무관하게 항상 보여준다.
+  const upcoming = events.filter((e) => !isEventEnded(e, now))
+  const past = events.filter((e) => isEventEnded(e, now))
+  const visibleUpcoming = scope === 'week' ? upcoming.filter((e) => isEventThisWeek(e, now)) : upcoming
+  const groups = groupByDate(visibleUpcoming)
+  // 최근에 끝난 것이 위로 오게 — groupByDate는 날짜 오름차순이라 뒤집는다.
+  const pastGroups = [...groupByDate(past)].reverse()
 
-  // 일정은 있지만 "이번 주"엔 없음 — "전체"로 건너뛸 길을 바로 준다.
-  if (groups.length === 0) {
-    return (
-      <div className="agenda-list">
-        <ScopeToggle scope={scope} onChange={setScope} />
+  return (
+    <div className="agenda-list">
+      <ScopeToggle scope={scope} onChange={setScope} />
+      {groups.length === 0 ? (
         <div className="agenda-week-empty">
           <div className="agenda-state-box">
             <span className="agenda-state-icon">
               <CalendarDaysIcon />
             </span>
-            <p className="t-heading agenda-state-title">이번 주엔 일정이 없어요</p>
-            <p className="t-caption agenda-state-desc">다음 주 이후 일정은 "전체"에서 볼 수 있어요.</p>
-            <button type="button" className="btn btn--primary btn--hug t-button" onClick={() => setScope('all')}>
-              전체 보기
-            </button>
+            <p className="t-heading agenda-state-title">
+              {scope === 'week' ? '이번 주엔 일정이 없어요' : '앞으로 예정된 일정이 없어요'}
+            </p>
+            {scope === 'week' && (
+              <>
+                <p className="t-caption agenda-state-desc">다음 주 이후 일정은 "전체"에서 볼 수 있어요.</p>
+                <button type="button" className="btn btn--primary btn--hug t-button" onClick={() => setScope('all')}>
+                  전체 보기
+                </button>
+              </>
+            )}
           </div>
         </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="agenda-list">
-      <ScopeToggle scope={scope} onChange={setScope} />
-      {groups.map(([date, dayEvents]) => (
-        <div key={date} className="agenda-date-group">
-          <div className={`agenda-date-header${relativeDay(date, now) === '오늘' ? ' agenda-date-header--today' : ''}`}>
-            {relativeDay(date, now) ? `${relativeDay(date, now)} · ` : ''}
-            {formatDateHeader(date)}
-          </div>
-          {dayEvents.map((e) => (
-            <AgendaRow key={e.id ?? `${date}-${e.title}`} event={e} now={now} onSelect={onSelect} />
-          ))}
+      ) : (
+        <DateGroups groups={groups} now={now} onSelect={onSelect} />
+      )}
+      {pastGroups.length > 0 && (
+        <div className="agenda-past-section">
+          <div className="agenda-past-heading">지난 행사</div>
+          <DateGroups groups={pastGroups} now={now} onSelect={onSelect} ended />
         </div>
-      ))}
+      )}
     </div>
   )
 }
