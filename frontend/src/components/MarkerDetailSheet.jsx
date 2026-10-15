@@ -176,41 +176,63 @@ export default function MarkerDetailSheet({
 }
 
 // 겹침 목록 — Figma "03 겹침 목록"(20:105). 분류 태그는 데이터에 분류가 없어 넣지 않았다.
+// F15(2026-10-15) — 끝난 행사는 맨 아래 "지난 행사" 묶음으로 내린다(일정 탭 F10과 같은
+// 규칙). 최근에 끝난 것이 위. onPick에는 group 안의 원래 번호를 넘긴다.
+// 제목 건수는 핀의 건수 딱지와 맞춰 아직 안 끝난 행사 수(전부 끝났으면 전체 수).
 function SheetList({ group, me, now, onPick }) {
   const place = formatLocation(group[0])
+  const indexed = group.map((e, i) => ({ e, i }))
+  const upcoming = indexed.filter(({ e }) => !isEventEnded(e, now))
+  const past = indexed.filter(({ e }) => isEventEnded(e, now)).reverse()
+  const count = upcoming.length > 0 ? upcoming.length : group.length
   return (
     <div className="detail-scroll detail-scroll--list">
       <h2 className="t-heading detail-list-title">
-        이 위치의 행사 {group.length}건{place ? ` · ${place}` : ''}
+        이 위치의 행사 {count}건{place ? ` · ${place}` : ''}
       </h2>
-      <ul className="detail-list">
-        {group.map((e, i) => {
-          const ended = isEventEnded(e, now)
-          const live = isLiveNow(e, now)
-          const dist = formatDistance(distanceTo(me, e))
-          return (
-            <li key={e.id ?? i}>
-              <button className="detail-list-item" type="button" onClick={() => onPick(i)}>
-                <span className="detail-list-text">
-                  <span className="t-body-med detail-list-name">
-                    {e.title}
-                    {live && <span className="badge badge--live t-badge">LIVE</span>}
-                    {ended && <span className="badge badge--ended t-badge">종료됨</span>}
-                  </span>
-                  <span className="t-caption detail-list-meta">
-                    {formatWhen(e)}
-                    {dist ? ` · ${dist}` : ''}
-                  </span>
-                </span>
-                <span className="detail-list-chevron" aria-hidden="true">
-                  ›
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      {upcoming.length > 0 && (
+        <ul className="detail-list">
+          {upcoming.map(({ e, i }) => (
+            <SheetListItem key={e.id ?? i} event={e} me={me} now={now} onPick={() => onPick(i)} />
+          ))}
+        </ul>
+      )}
+      {past.length > 0 && (
+        <div className={upcoming.length > 0 ? 'detail-list-past' : undefined}>
+          <div className="detail-list-past-heading">지난 행사 {past.length}건</div>
+          <ul className="detail-list">
+            {past.map(({ e, i }) => (
+              <SheetListItem key={e.id ?? i} event={e} me={me} now={now} ended onPick={() => onPick(i)} />
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
+  )
+}
+
+function SheetListItem({ event: e, me, now, ended = false, onPick }) {
+  const live = !ended && isLiveNow(e, now)
+  const dist = formatDistance(distanceTo(me, e))
+  return (
+    <li>
+      <button className={`detail-list-item${ended ? ' detail-list-item--ended' : ''}`} type="button" onClick={onPick}>
+        <span className="detail-list-text">
+          <span className="t-body-med detail-list-name">
+            {e.title}
+            {live && <span className="badge badge--live t-badge">LIVE</span>}
+            {ended && <span className="badge badge--ended t-badge">종료됨</span>}
+          </span>
+          <span className="t-caption detail-list-meta">
+            {formatWhen(e)}
+            {dist ? ` · ${dist}` : ''}
+          </span>
+        </span>
+        <span className="detail-list-chevron" aria-hidden="true">
+          ›
+        </span>
+      </button>
+    </li>
   )
 }
 
