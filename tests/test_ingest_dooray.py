@@ -124,6 +124,34 @@ def test_parse_message_falls_back_to_html_when_no_plain_text():
     assert "HTML 본문" in result["body"]
 
 
+def test_parse_message_picks_largest_image_as_poster():
+    """2026-10-16, 사용자 요청 — 서명 로고 같은 작은 이미지가 포스터랑 같이
+    첨부되는 실제 사례가 있어서(Merck Chemistry Innovation Day 메일), 크기로
+    가려냄."""
+    msg = EmailMessage()
+    msg["Subject"] = "포스터 있는 공지"
+    msg.set_content("본문")
+    msg.add_attachment(b"x" * 100, maintype="image", subtype="png", filename="signature.png")
+    msg.add_attachment(b"y" * 50_000, maintype="image", subtype="jpeg", filename="poster.jpg")
+
+    result = parse_message(msg.as_bytes())
+    assert result["poster"] is not None
+    data, content_type = result["poster"]
+    assert len(data) == 50_000
+    assert content_type == "image/jpeg"
+
+
+def test_parse_message_poster_is_none_when_images_too_small():
+    """추적 픽셀·작은 아이콘만 있으면 포스터로 안 봄(5KB 미만 제외)."""
+    msg = EmailMessage()
+    msg["Subject"] = "포스터 없는 공지"
+    msg.set_content("본문")
+    msg.add_attachment(b"x" * 100, maintype="image", subtype="png", filename="tracker.png")
+
+    result = parse_message(msg.as_bytes())
+    assert result["poster"] is None
+
+
 def test_ingest_mail_candidates_saves_extractable_mail():
     candidates = [
         {
@@ -133,6 +161,53 @@ def test_ingest_mail_candidates_saves_extractable_mail():
     ]
     summary = ingest_mail_candidates(candidates)
     assert summary == {"total": 1, "saved": 1, "failed": [], "duplicates": []}
+
+
+def test_ingest_mail_candidates_uploads_poster_and_sets_image_url(monkeypatch):
+    """2026-10-16, 사용자 요청 — poster가 있으면 R2에 올리고 그 URL을
+    Event.image_url로 넘긴다. 실제 R2 호출은 안 하고 업로드 함수만 가짜로."""
+    uploaded = {}
+
+    def fake_upload(data, content_type, subject):
+        uploaded["args"] = (data, content_type, subject)
+        return "https://posters.example.com/abc123.jpg"
+
+    monkeypatch.setattr(scripts.ingest_dooray, "upload_poster_image", fake_upload)
+
+    saved_events = []
+    monkeypatch.setattr(scripts.ingest_dooray, "save_event", lambda e: (saved_events.append(e), 1)[1])
+
+    candidates = [
+        {
+            "subject": "포스터 있는 세미나",
+            "body": "□ 기간 : 2026.09.10 14:00:00 ~ 2026.09.10 16:00:00\n□ 장소 : E11 1층 로비\n",
+            "poster": (b"fake-image-bytes", "image/jpeg"),
+        }
+    ]
+    summary = ingest_mail_candidates(candidates)
+
+    assert summary["saved"] == 1
+    assert uploaded["args"] == (b"fake-image-bytes", "image/jpeg", "포스터 있는 세미나")
+    assert saved_events[0].image_url == "https://posters.example.com/abc123.jpg"
+
+
+def test_ingest_mail_candidates_continues_when_poster_upload_fails(monkeypatch):
+    """R2 업로드가 실패해도(자격증명 미설정 등) 그 메일만 image_url 없이
+    저장되고, 배치 전체는 안 죽어야 함."""
+    def failing_upload(data, content_type, subject):
+        raise RuntimeError("R2 자격증명 없음")
+
+    monkeypatch.setattr(scripts.ingest_dooray, "upload_poster_image", failing_upload)
+
+    candidates = [
+        {
+            "subject": "포스터 있는 세미나",
+            "body": "□ 기간 : 2026.09.10 14:00:00 ~ 2026.09.10 16:00:00\n□ 장소 : E11 1층 로비\n",
+            "poster": (b"fake-image-bytes", "image/jpeg"),
+        }
+    ]
+    summary = ingest_mail_candidates(candidates)
+    assert summary["saved"] == 1  # 포스터 업로드 실패해도 마커 자체는 저장됨
 
 
 def test_ingest_mail_candidates_reports_failure_when_not_map_worthy():

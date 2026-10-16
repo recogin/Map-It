@@ -20,6 +20,9 @@ anthropic
 fastapi
 uvicorn[standard]
 
+# Dooray 메일 첨부 포스터 이미지를 Cloudflare R2에 업로드(S3 호환 API, 2026-10-16)
+boto3
+
 # 설정/환경변수
 python-dotenv
 pyyaml

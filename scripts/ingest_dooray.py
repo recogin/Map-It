@@ -33,6 +33,7 @@ from dotenv import load_dotenv
 
 from core.extractor import extract_events
 from core.notify import notify_slack
+from core.r2_upload import upload_poster_image
 from core.regex_utils import is_map_worthy
 from core.telemetry import record_extraction
 from core.ttl_manager import get_active_markers, save_event
@@ -132,12 +133,35 @@ def clean_subject(subject: str) -> str:
     return subject
 
 
+_MIN_POSTER_BYTES = 5_000  # 서명 로고·추적 픽셀 같은 작은 이미지 제외(2026-10-16)
+
+
+def _extract_poster_attachment(msg: Message) -> tuple[bytes, str] | None:
+    """
+    메일에 실린 이미지 중 가장 큰 것을 포스터로 간주한다 — 서명 로고 같은 작은
+    이미지가 같이 첨부되는 경우가 많아서, 크기로 가려낸다(2026-10-16, 사용자
+    요청). 인라인/일반 첨부 둘 다 봄(Gmail이 같은 이미지를 양쪽에 중복으로
+    넣는 경우가 있어서 한쪽만 보면 놓칠 수 있음 — 실제 메일로 확인됨).
+    """
+    best = None
+    for part in msg.walk():
+        if part.is_multipart() or not part.get_content_type().startswith("image/"):
+            continue
+        payload = part.get_payload(decode=True)
+        if not payload or len(payload) < _MIN_POSTER_BYTES:
+            continue
+        if best is None or len(payload) > len(best[0]):
+            best = (payload, part.get_content_type())
+    return best
+
+
 def parse_message(raw: bytes) -> dict:
-    """RFC822 원본 바이트를 {"subject", "body"}로 파싱한다. IMAP 없이 테스트 가능."""
+    """RFC822 원본 바이트를 {"subject", "body", "poster"}로 파싱한다.
+    "poster"는 (bytes, content_type) 또는 None. IMAP 없이 테스트 가능."""
     msg = email.message_from_bytes(raw)
     subject = clean_subject(_decode_header_value(msg.get("Subject", "")))
     body = clean_body(_extract_body(msg))
-    return {"subject": subject, "body": body}
+    return {"subject": subject, "body": body, "poster": _extract_poster_attachment(msg)}
 
 
 # 같은 행사의 후속 메일("동문초청워크숍 Q&A 질문 사전 접수 안내")이 별도 마커로
@@ -202,7 +226,15 @@ def ingest_mail_candidates(candidates: list[dict], existing: list[dict] | None =
             record_extraction("ingest_dooray", text, [], error="not map-worthy")
             continue
 
-        events = extract_events(text)
+        image_url = None
+        if item.get("poster"):
+            try:
+                data, content_type = item["poster"]
+                image_url = upload_poster_image(data, content_type, subject)
+            except Exception as e:  # noqa: BLE001 — 포스터 업로드 실패로 전체를 죽이지 않는다
+                print(f"[ingest_dooray] 포스터 업로드 실패({subject}): {e}")
+
+        events = extract_events(text, image_url=image_url)
 
         if not events:
             # 날짜/장소 둘 다, 또는 둘 중 하나가 아예 없어서 extract_events_regex()가
