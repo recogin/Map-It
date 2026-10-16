@@ -14,11 +14,13 @@ OpenAI 호환 chat/completions API. KVPN 전용 내부망 서버라 GitHub Actio
   TS_API_KEY
   TS_MODEL      예: Qwen3.8-Flash-Next-NVFP4
 
-추론형(thinking) 모델이라 답 내기 전에 긴 reasoning을 함 — 실측(2026-10-16)으로
-짧은 공지 하나에도 reasoning만 3000토큰 넘게 씀(답은 수십 토큰). 초당 7~8토큰이라
-한 번 호출에 최대 몇 분 걸릴 수 있음 — 느리지만 사람 개입 없는 배치(시간당 1회)라
-허용. `_MAX_TOKENS`가 모자라면 reasoning 중간에 끊겨 답이 통째로 비니, 이 값은
-절대 줄이지 말 것.
+추론형(thinking) 모델. 기본 reasoning_effort가 서버 쪽 기본값 "xhigh"라 짧은 공지
+하나에도 reasoning만 3000토큰 넘게 썼었음(2026-10-16 실측, 174초). 이 작업(제목
+정리+분류+요약)엔 그 정도 추론이 필요 없어서 `reasoning_effort="low"`로 낮춤 —
+같은 공지가 reasoning 1500토큰대·78초로 줄고 결과 품질도 그대로(모델이 하나뿐이라
+"가벼운 모델로 바꾸기"가 아니라 "같은 모델의 추론 강도를 낮추기"로 해결).
+`_MAX_TOKENS`가 모자라면 reasoning 중간에 끊겨 답이 통째로 비니, 이 값은 줄일 때
+`reasoning_effort`를 더 낮추지 않는 한 같이 줄이지 말 것.
 """
 
 import json
@@ -63,13 +65,13 @@ JSON 한 줄로만 답하세요. summary 안의 줄바꿈은 \\n으로 씁니다
 형식: {"title": "...", "category": "...", "summary": "..." 또는 null, "is_event": true}"""
 
 _RETRIES = 3
-# 추론형(thinking) 모델이라 답 내기 전에 긴 reasoning을 거침 — 실측(2026-10-16)으로
-# 짧은 공지 하나에도 reasoning만 3000토큰 넘게 씀(10000자+). max_tokens가 모자라면
-# reasoning 중간에 끊겨 content가 통째로 빈 문자열("") → json.loads("")가
-# "Expecting value" 에러로 터짐(서버 장애처럼 보이지만 실은 토큰 예산 부족).
-# 초당 7~8토큰이라 4000토큰짜리 응답은 ~3분 걸림 — 느리지만 사람 개입 없는 배치라 허용.
-_TIMEOUT_SEC = 300
-_MAX_TOKENS = 4000
+# reasoning_effort="low"로 낮춰서 reasoning 토큰 소모를 크게 줄임(모듈 docstring
+# 참고, 2026-10-16). 그래도 추론형 모델이라 max_tokens가 모자라면 reasoning 중간에
+# 끊겨 content가 통째로 빈 문자열("") → json.loads("")가 "Expecting value" 에러로
+# 터짐(서버 장애처럼 보이지만 실은 토큰 예산 부족) — 여유 있게 둠.
+_TIMEOUT_SEC = 120
+_MAX_TOKENS = 2000
+_REASONING_EFFORT = "low"
 
 
 class LlmTsError(Exception):
@@ -110,6 +112,7 @@ def classify_and_summarize(raw_text: str) -> dict:
                     ],
                     "temperature": 0,
                     "max_tokens": _MAX_TOKENS,
+                    "reasoning_effort": _REASONING_EFFORT,
                 },
                 timeout=_TIMEOUT_SEC,
             )
