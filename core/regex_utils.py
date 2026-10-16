@@ -534,8 +534,8 @@ _LOCATION_RE = re.compile(
 _EVENT_RE = re.compile(
     r"세미나|특강|강연|강의|발표회|포럼|워크숍|워크샵|심포지엄|콜로키움|토론회"
     r"|설명회|간담회|행사|이벤트|기념식|시상식|졸업식|입학식|개막식|초청"
-    r"|축제|공연|전시|박람회|콘서트|대회|페어|오리엔테이션"
-    r"|컨퍼런스|conference|seminar|workshop|lecture|talk\b|symposium|colloquium|fair\b|festival",
+    r"|축제|공연|전시|박람회|콘서트|대회|페어|오리엔테이션|세션"
+    r"|컨퍼런스|콘퍼런스|conference|seminar|workshop|lecture|talk\b|symposium|colloquium|fair\b|festival|session",
     re.IGNORECASE,
 )
 

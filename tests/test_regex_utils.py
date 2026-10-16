@@ -178,3 +178,16 @@ def test_is_map_worthy_rejects_admin_notices_seen_on_public_boards():
     assert not is_map_worthy("신학기 등록금 납부 안내 thkim@kaist.ac.kr")
     assert not is_map_worthy("장영신학생회관 증축공사 공사감독자 배치기준(안) 공고")
     assert is_map_worthy("2025 상반기 KAIST 창업인 동반성장 Fair 개최 (5.26-27, KI빌딩 1층)")
+
+
+def test_is_map_worthy_recognizes_session_keyword():
+    """2026-10-16, 사용자 제보 — 실제 Dooray 메일 "Chemistry Innovation Day 2026"
+    (Merck 주최)이 mapit-failed로 걸러짐. "Keynote 세션"·"KAIST 세션"처럼 "세션"
+    으로만 행사를 설명해서 _EVENT_RE에 걸리는 키워드가 하나도 없었음(장소
+    신호 "KI Building"·"장소:"는 있었는데 _EVENT_RE가 먼저 막음)."""
+    from core.regex_utils import is_map_worthy
+
+    assert is_map_worthy(
+        "Chemistry Innovation Day 2026\n장소: KAIST, KI Building 서남표 Fusion Hall\n"
+        "ㅇ 프로그램\n  - Keynote 세션\n  - KAIST 세션"
+    )
