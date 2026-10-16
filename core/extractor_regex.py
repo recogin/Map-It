@@ -38,7 +38,7 @@ from .regex_utils import (
 from .schema import Event
 
 
-def extract_events_regex(text: str, source_url: str | None = None) -> list[Event]:
+def extract_events_regex(text: str, source_url: str | None = None, image_url: str | None = None) -> list[Event]:
     if not text or not text.strip():
         return []
 
@@ -111,5 +111,6 @@ def extract_events_regex(text: str, source_url: str | None = None) -> list[Event
             lng=lng,
             geocode_source=geocode_source,
             source_url=source_url,
+            image_url=image_url,
         )
     ]

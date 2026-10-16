@@ -83,6 +83,13 @@ class MarkerRecord(Base):
     # (백엔드 커밋 4e6dd9f)와 짝. core/schema.py Event.raw_text 주석 참고.
     raw_text = Column(String, nullable=True)
 
+    # 포스터 이미지 URL(2026-10-16, 사용자 요청). 공개 게시판은 크롤러가 KAIST
+    # 자체 서버의 공개 URL을 바로 채움(core/crawler.py extract_poster_image_url).
+    # Dooray/메일 첨부 쪽은 R2 업로드 후 URL이 채워질 예정(백엔드 조율 중) —
+    # core/schema.py Event.image_url 계약은 2026-10-02부터 있었지만 저장 칼럼이
+    # 없어서 여태 조용히 버려지고 있었음.
+    image_url = Column(String, nullable=True)
+
     # FR-08 TTL 만료 판단용. date_end(없으면 date_start) + time_end(없으면 23:59)로
     # save_event()가 계산해서 저장 — 매번 문자열 파싱하는 대신 SQL WHERE절에서
     # 바로 "expires_at > now" 비교로 걸러낼 수 있게 하기 위함.
@@ -115,3 +122,6 @@ def _migrate_add_missing_columns() -> None:
     if "raw_text" not in existing_cols:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE markers ADD COLUMN raw_text VARCHAR"))
+    if "image_url" not in existing_cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE markers ADD COLUMN image_url VARCHAR"))

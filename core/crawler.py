@@ -23,6 +23,7 @@ Map-It — 공지 크롤러
 
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -127,6 +128,23 @@ def fetch_board(code: str, site_dvs_cd: str = "kr",
     return data if isinstance(data, list) else []
 
 
+_IMG_SRC_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
+
+
+def extract_poster_image_url(html: str) -> str | None:
+    """
+    공지 본문 HTML에서 포스터 이미지(첫 번째 <img> 태그)의 절대 URL을 뽑는다
+    (2026-10-16, 사용자 요청). KAIST 공지는 이미지가 자체 서버의 상대 경로로
+    박혀있어서(예: "/_prog/download/?editor_image=/images/000140/poster.jpg")
+    이미 공개 URL이라 재호스팅 없이 그대로 쓸 수 있음 — 앞에 도메인만 붙이면 됨.
+    """
+    m = _IMG_SRC_RE.search(html or "")
+    if not m:
+        return None
+    src = m.group(1)
+    return src if src.startswith("http") else f"https://www.kaist.ac.kr{src}"
+
+
 def crawl_public_boards(display: int = 100, this_week_only: bool = True) -> list[dict]:
     """
     알림사항·학사공지 게시판을 수집해서:
@@ -156,6 +174,7 @@ def crawl_public_boards(display: int = 100, this_week_only: bool = True) -> list
         for item in items:
             item["board"] = board_name
             item["contents_plain"] = strip_html(item.get("contents", ""))
+            item["image_url"] = extract_poster_image_url(item.get("contents", ""))
             combined = item.get("subject", "") + " " + item["contents_plain"]
             item["building_code"] = extract_building_code(combined)
             item["event_dates"] = [str(d) for d in extract_event_dates(combined)]

@@ -95,3 +95,22 @@ def test_dismiss_new_device_notice_reads_url_before_click(monkeypatch):
     assert crawler._dismiss_new_device_notice(driver) is True
     # 기준 URL이 클릭 전 URL이어야 한다 — 클릭 후 URL이면 버그 재발.
     assert captured["before_url"] == "https://sso.kaist.ac.kr/auth/kaist/user/device/view"
+
+
+def test_extract_poster_image_url_finds_first_img_src():
+    """2026-10-16, 사용자 요청 — 공개 게시판 공지는 포스터가 자체 서버 공개
+    URL(상대 경로)로 박혀있어서 재호스팅 없이 도메인만 붙이면 됨."""
+    html = '<p>안내</p><img src="/_prog/download/?editor_image=/images/000140/poster.jpg">'
+    assert crawler.extract_poster_image_url(html) == (
+        "https://www.kaist.ac.kr/_prog/download/?editor_image=/images/000140/poster.jpg"
+    )
+
+
+def test_extract_poster_image_url_keeps_absolute_url_as_is():
+    html = '<img src="https://cdn.example.com/poster.jpg">'
+    assert crawler.extract_poster_image_url(html) == "https://cdn.example.com/poster.jpg"
+
+
+def test_extract_poster_image_url_returns_none_when_no_image():
+    assert crawler.extract_poster_image_url("<p>이미지 없는 공지</p>") is None
+    assert crawler.extract_poster_image_url("") is None

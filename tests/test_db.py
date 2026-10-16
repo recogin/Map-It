@@ -48,13 +48,15 @@ def test_init_db_adds_environment_column_to_pre_existing_table(monkeypatch):
         cols = {c["name"] for c in sa_inspect(test_engine).get_columns("markers")}
         assert "environment" in cols
         assert "raw_text" in cols  # 2026-10-12 추가분, 같은 "과거" 테이블에 같이 없었음
+        assert "image_url" in cols  # 2026-10-16 추가분, 같은 이유
 
         with test_engine.connect() as conn2:
             row = conn2.execute(
-                text("SELECT environment, raw_text FROM markers WHERE title = '옛날 마커'")
+                text("SELECT environment, raw_text, image_url FROM markers WHERE title = '옛날 마커'")
             ).fetchone()
         assert row[0] == "kaist"  # ALTER TABLE 기본값 — MAPIT_ENV 도입 전 데이터는 전부 kaist였음
         assert row[1] is None  # raw_text는 기본값 없이 NULL — 과거 데이터는 원문을 복구할 수 없음
+        assert row[2] is None  # image_url도 마찬가지
     finally:
         if test_engine is not None:
             test_engine.dispose()  # Windows는 파일 핸들이 열려 있으면 삭제가 막힘

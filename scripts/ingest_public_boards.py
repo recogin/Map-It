@@ -39,7 +39,7 @@ def ingest_board_candidates(candidates: list[dict]) -> dict:
         text = f"{subject}\n{item.get('contents_plain', '')}"
         # view_link(게시글 고유 URL)를 upsert 키로 — 없으면 제목+날짜 조합에만
         # 의존해서, 공지 제목이 수정되면 매일 cron마다 중복 마커가 생김.
-        events = extract_events(text, source_url=item.get("view_link"))
+        events = extract_events(text, source_url=item.get("view_link"), image_url=item.get("image_url"))
 
         if not events:
             failed.append(subject)

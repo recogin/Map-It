@@ -50,6 +50,15 @@ def test_serialize_includes_raw_text():
     assert set(d.keys()) == set(_COLS)
 
 
+def test_serialize_includes_image_url():
+    """2026-10-16, 사용자 요청 — 포스터 이미지 URL(공개 게시판은 크롤러가
+    바로 채움, Dooray는 R2 업로드 후 채워질 예정)."""
+    m = _marker(image_url="https://www.kaist.ac.kr/_prog/download/?editor_image=/images/poster.jpg")
+    d = _serialize(m)
+    assert d["image_url"] == "https://www.kaist.ac.kr/_prog/download/?editor_image=/images/poster.jpg"
+    assert set(d.keys()) == set(_COLS)
+
+
 def test_natural_key_unaffected_by_environment():
     """natural_key는 environment 추가 전과 똑같이 source_url/제목·날짜·건물만 씀 —
     같은 제목의 마커를 캠퍼스별로 구분하는 건 이번 범위 밖(여러 캠퍼스를 동시에
