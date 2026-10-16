@@ -285,6 +285,10 @@ def _login_via_email_otp(driver, wait, kaist_id: str) -> None:
 
     kaist_pw = os.environ["KAIST_PW"]
 
+    # 포털 홈 → SSO 로그인 폼까지는 간편 로그인과 같은 경로(_login_via_phone_mfa도
+    # 똑같이 이 버튼을 먼저 누름) — 2026-10-16 첫 실 테스트에서 이 클릭을
+    # 빼먹어서 바로 다음 줄(loginTab02 탭 전환)에서 타임아웃났었음.
+    wait.until(EC.element_to_be_clickable((By.ID, "btn-sso-login"))).click()
     wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, "a[href='#loginTab02']"))).click()
     wait.until(EC.presence_of_element_located((By.ID, "login_id"))).send_keys(kaist_id)
     driver.find_element(By.ID, "login_pwd").send_keys(kaist_pw)
