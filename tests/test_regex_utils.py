@@ -178,6 +178,27 @@ def test_is_map_worthy_ignores_contact_field_building():
     assert is_map_worthy("특강 장소: E11 문의: 학사팀(E3)")
 
 
+def test_is_map_worthy_recognizes_english_venue_label():
+    """2026-10-16, 사용자 지적 — 영어 공지 전수 점검. 실제 메일(KAI-X & GSMSE
+    Distinguished Lecture Series)이 "◎ Venue: L104, KAIST Munji Campus"라는
+    장소 신호가 있었는데도 한글 라벨("장소"/"위치")만 보던 _LOCATION_RE에
+    안 걸려서 is_map_worthy가 False였음."""
+    from core.regex_utils import is_map_worthy
+
+    assert is_map_worthy("Distinguished Lecture Series\nVenue: L104, KAIST Munji Campus")
+    assert is_map_worthy("Seminar\nLocation: E11")
+
+
+def test_extract_location_raw_recognizes_english_labels():
+    """is_map_worthy 판정만 영문을 알고 실제 값 추출(_LOCATION_FIELD_RE)은
+    몰라서 location_raw가 None으로 남는 반쪽 수정이 될 뻔했던 지점(위 테스트와
+    같은 날 발견) — 둘 다 고쳤는지 확인."""
+    from core.regex_utils import extract_location_raw
+
+    assert extract_location_raw("Venue: L104, KAIST Munji Campus") == "L104, KAIST Munji Campus"
+    assert extract_location_raw("Location: E11 Auditorium") == "E11 Auditorium"
+
+
 def test_extract_title_skips_greeting_line():
     from core.regex_utils import extract_title
 

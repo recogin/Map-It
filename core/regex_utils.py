@@ -378,7 +378,16 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
 # 개행 없이 한 줄에 죽 이어지는 경우가 있어서 "\n"만으로는 안 끊김.)
 # 콜론 뒤 공백은 [ \t]*로만 건너뛴다 — \s*를 쓰면 개행까지 먹어버려서 "장소" 필드가
 # 비어있을 때("- **장소**: \n- **내용**:") 다음 줄까지 값으로 잘못 캡처하는 버그가 있었음.
-_LOCATION_FIELD_RE = re.compile(r'[□\s]*장소\*{0,2}\s*[:：][ \t]*([^\n□]+)')
+#
+# "장소" 라벨만 보던 것에 영문 라벨(Venue/Location/Place)도 추가(2026-10-16,
+# 영문 공지 전수 점검) — _LOCATION_RE(is_map_worthy용 존재 여부 판정)만 영문을
+# 먼저 알아서 is_map_worthy는 통과하는데, 실제 값을 뽑는 이 정규식은 못 알아서
+# location_raw가 None으로 남는 반쪽 수정이 될 뻔했음("KAI-X ... Distinguished
+# Lecture Series"의 "◎ Venue: L104, KAIST Munji Campus"로 재현).
+_LOCATION_FIELD_RE = re.compile(
+    r'[□\s]*(?:장소|venue|location|place)\*{0,2}\s*[:：][ \t]*([^\n□]+)',
+    re.IGNORECASE,
+)
 
 
 # "장소:" 값이 과도하게 길면 실제 장소가 아니라 다음 필드(참가비·준비물 등)까지
@@ -556,7 +565,12 @@ _BUILDING_RE = re.compile(
 # 게시판 200건 중 104건 통과 → 대부분 등록금·복학·학생증 안내).
 _LOCATION_RE = re.compile(
     r"장소\s*[:：]|위치\s*[:：]"
-    r"|강당|강의실|세미나실|회의실|로비|홀\b|층\b",
+    r"|강당|강의실|세미나실|회의실|로비|홀\b|층\b"
+    # 영문 공지는 전부 한글 라벨이 없어서 안 걸렸음(2026-10-16, 사용자 지적으로
+    # 전수 점검 — "KAI-X ... Distinguished Lecture Series" 실제 메일로 재현:
+    # "◎ Venue: L104, KAIST Munji Campus"가 있어도 BUILDING/LOCATION 둘 다
+    # 못 찾아서 is_map_worthy가 False).
+    r"|venue\s*[:：]|location\s*[:：]|place\s*[:：]",
     re.IGNORECASE,
 )
 # "모집/선발/참가/신청/참여/지원/발표"는 행정 공지에 더 흔한 말이라 뺐음(같은 측정).
