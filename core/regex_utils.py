@@ -179,6 +179,35 @@ def extract_event_dates(text: str) -> list[date]:
 
     text_rest = range_day_only_re.sub(_consume_range_day_only, text_rest)
 
+    # ── 2단계-a2: 영문 월 이름, 연도 없는 범위 — "November 2-5 (Mon.-Thu.)"
+    # (2026-10-16 KAIST 자연과학대학 "토크 콘서트" 공지로 재현 — 근시일 행사라
+    # 연도를 안 적는 영문 공지가 실제로 있음. 숫자 day-only 범위와 같은 이유로
+    # 오늘 연도로 채움. 여기 도달했다는 건 found가 비어 있다는 뜻이라, 연도
+    # 포함 언급과 혼동될 일이 없음.)
+    en_range_no_year_re = re.compile(
+        rf"\b({_EN_MONTH_ALTERNATION})\.?\s+(\d{{1,2}})\s*[~\-–]\s*(\d{{1,2}})\b",
+        re.IGNORECASE,
+    )
+
+    def _consume_en_range_no_year(m: re.Match) -> str:
+        mo = _EN_MONTHS[m.group(1).lower()]
+        for d in (int(m.group(2)), int(m.group(3))):
+            try:
+                found.add(date(this_year, mo, d))
+            except ValueError:
+                pass
+        return "__DATE_RANGE__"
+
+    text_rest = en_range_no_year_re.sub(_consume_en_range_no_year, text_rest)
+
+    # ── 2단계-a3: 영문 월 이름, 연도 없는 단일 날짜 — "November 6 (Fri.)" ──
+    for m in re.finditer(rf"\b({_EN_MONTH_ALTERNATION})\.?\s+(\d{{1,2}})\b", text_rest, re.IGNORECASE):
+        mo = _EN_MONTHS[m.group(1).lower()]
+        try:
+            found.add(date(this_year, mo, int(m.group(2))))
+        except ValueError:
+            pass
+
     # ── 2단계-b: 5월 27일 / 5월27일 / 5 월 11일(숫자-월 사이 공백, 실제 공지에서
     # 확인됨 — "8 월 11일" 표기가 안 걸려서 텍스트 등록 자체가 거부되던 버그,
     # 2026-08-20 Day 8 피드백) ────────────────────────────

@@ -54,6 +54,20 @@ def test_english_month_single_with_year():
     assert dates == [date(2026, 8, 24)]
 
 
+def test_english_month_range_without_year():
+    """2026-10-16, 사용자 제보 — 실제 Dooray 메일(자연과학대학 "토크 콘서트"
+    안내)이 "November 2-5 (Mon.-Thu.)"처럼 연도 없이 영문 월 이름 범위를 써서
+    날짜 추출이 아예 실패하고 mapit-failed로 걸러짐. 숫자 day-only 범위
+    (5.26-27)와 같은 이유로 오늘 연도를 채워야 함."""
+    dates = extract_event_dates("Date and Venue - November 2-5 (Mon.-Thu.), 12:00-12:50")
+    assert dates == [date(THIS_YEAR, 11, 2), date(THIS_YEAR, 11, 5)]
+
+
+def test_english_month_single_without_year():
+    dates = extract_event_dates("November 6 (Fri.), 16:00-19:30")
+    assert dates == [date(THIS_YEAR, 11, 6)]
+
+
 def test_reg_date_label_is_not_mistaken_for_event_date():
     """
     '작성일: 2026.08.03'과 진짜 행사 날짜(2026.08.11)가 같이 있을 때
