@@ -313,9 +313,16 @@ def _login_via_email_otp(driver, wait, kaist_id: str) -> None:
     print("✅ 로그인 성공!")
 
 
-# KAIST 본인인증 메일 제목(Feedback/로그인 경로 수정용(임시).md §4) — Gmail
-# X-GM-RAW 검색에 그대로 씀. 제목이 바뀌면 이 상수만 고치면 됨.
+# KAIST 본인인증 메일 제목(Feedback/로그인 경로 수정용(임시).md §4) — 에러
+# 메시지 표시용. 실제 검색어는 아래 _OTP_MAIL_SEARCH_TERM(ASCII만) 참고.
 _OTP_MAIL_SUBJECT = "KAIST 본인인증번호"
+
+# imaplib.uid()가 명령을 ASCII로만 인코딩해서, 검색어에 한글이 섞이면
+# UnicodeEncodeError가 남(2026-10-16 첫 실 테스트에서 실제로 겪음) — 그래서
+# X-GM-RAW 검색어 자체는 제목의 ASCII 부분만 쓴다. 이 계정에 "KAIST"가 들어간
+# 다른 메일이 거의 없고, baseline UID 비교로 "이전부터 있던 메일"은 걸러내므로
+# 느슨한 검색어로도 충분하다.
+_OTP_MAIL_SEARCH_TERM = "KAIST"
 
 
 def _gmail_all_mail_folder(imap) -> bytes:
@@ -336,7 +343,7 @@ def _gmail_otp_uids() -> set[bytes]:
     with imaplib.IMAP4_SSL("imap.gmail.com", 993) as imap:
         imap.login(user, password)
         imap.select(_gmail_all_mail_folder(imap))
-        _, data = imap.uid("search", None, "X-GM-RAW", f'"subject:\\"{_OTP_MAIL_SUBJECT}\\""')
+        _, data = imap.uid("search", None, "X-GM-RAW", f'subject:{_OTP_MAIL_SEARCH_TERM}')
         return set(data[0].split())
 
 
@@ -354,7 +361,7 @@ def _poll_gmail_otp_code(baseline_uids: set[bytes], timeout_sec: int = 150, poll
         with imaplib.IMAP4_SSL("imap.gmail.com", 993) as imap:
             imap.login(user, password)
             imap.select(_gmail_all_mail_folder(imap))
-            _, data = imap.uid("search", None, "X-GM-RAW", f'"subject:\\"{_OTP_MAIL_SUBJECT}\\""')
+            _, data = imap.uid("search", None, "X-GM-RAW", f'subject:{_OTP_MAIL_SEARCH_TERM}')
             new_uids = set(data[0].split()) - baseline_uids
             if new_uids:
                 newest = max(new_uids, key=int)
