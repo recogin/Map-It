@@ -22,6 +22,7 @@ Map-It — 공지 크롤러
 """
 
 import json
+import os
 import time
 import urllib.parse
 import urllib.request
@@ -234,6 +235,27 @@ def login_and_get_driver(kaist_id: str):
     wait = WebDriverWait(driver, 20)
     approval_wait = WebDriverWait(driver, 190)  # KAIST 자체 제한 3분(180초) + 여유
 
+    # KAIST_LOGIN_MODE=email_otp — 2026-10-16 임시 실험(사용자 요청,
+    # Feedback/로그인 경로 수정용(임시).md). 간편 로그인(폰 승인)이 기본값이고,
+    # email_otp는 사람 개입 없이 돌려보려고 ID/PW + 메일 인증번호로 바꾼 경로.
+    # 일주일 정도 지켜보고 기본값으로 삼을지 결정 — 승인 게이트(GitHub 이슈)
+    # 자체는 그대로 두고 이 경로를 쓰는 워크플로에서만 빼기로 함.
+    if os.getenv("KAIST_LOGIN_MODE") == "email_otp":
+        _login_via_email_otp(driver, wait, kaist_id)
+    else:
+        _login_via_phone_mfa(driver, wait, approval_wait, kaist_id)
+
+    if _dismiss_new_device_notice(driver):
+        print("ℹ️ 새 기기 알림 화면 건너뜀 (Do Not Register)")
+
+    return driver
+
+
+def _login_via_phone_mfa(driver, wait, approval_wait, kaist_id: str) -> None:
+    """간편 로그인(기본값) — ID 입력 뒤 휴대폰에서 번호 수동 승인."""
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+
     wait.until(EC.element_to_be_clickable((By.ID, "btn-sso-login"))).click()
     wait.until(EC.presence_of_element_located((By.ID, "login_id_mfa"))).send_keys(kaist_id)
     driver.find_element(By.CLASS_NAME, "btn_login").click()
@@ -249,10 +271,104 @@ def login_and_get_driver(kaist_id: str):
     approval_wait.until(EC.url_changes("https://portal.kaist.ac.kr"))
     print("✅ 로그인 성공!")
 
-    if _dismiss_new_device_notice(driver):
-        print("ℹ️ 새 기기 알림 화면 건너뜀 (Do Not Register)")
 
-    return driver
+def _login_via_email_otp(driver, wait, kaist_id: str) -> None:
+    """
+    ID/PW 로그인 → "외부 메일" 인증 선택 → Gmail(IMAP, GMAIL_USER와 동일 계정 —
+    KAIST 계정 인증 메일 수신처를 이걸로 맞춰둠) 폴링으로 인증번호 받아서 자동
+    입력. 사람 개입 없음 — 승인 게이트 없이 도는 걸 전제로 한 경로라 Slack
+    알림도 안 보냄(2026-10-16, 사용자 지시: "알림은 우선 빼고 파이프라인
+    구현만").
+    """
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+
+    kaist_pw = os.environ["KAIST_PW"]
+
+    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, "a[href='#loginTab02']"))).click()
+    wait.until(EC.presence_of_element_located((By.ID, "login_id"))).send_keys(kaist_id)
+    driver.find_element(By.ID, "login_pwd").send_keys(kaist_pw)
+    driver.find_element(By.CSS_SELECTOR, "#loginTab02 .btn_login").click()
+
+    # 외부 메일 인증 수단을 고르는 순간 KAIST 쪽 3분 타이머가 시작됨(승인번호
+    # 선택과 같은 제한) — 그 전에 메일함 상태를 먼저 찍어서(baseline), 그
+    # 시점 이후 새로 도착한 메일만 인증번호로 인정한다(이전에 받은 OTP 메일을
+    # 잘못 재사용하지 않게).
+    baseline_uids = _gmail_otp_uids()
+    print("\n📧 외부 메일 인증번호 요청 중...")
+    wait.until(EC.element_to_be_clickable((By.ID, "email"))).click()
+
+    print("⏳ 인증 메일 도착 대기 중...")
+    code = _poll_gmail_otp_code(baseline_uids, timeout_sec=150)
+    print(f"✅ 인증번호 확인: {code}")
+
+    driver.find_element(By.ID, "crtfc_no").send_keys(code)
+    driver.find_element(By.ID, "proc").click()
+
+    wait.until(EC.url_changes("https://portal.kaist.ac.kr"))
+    print("✅ 로그인 성공!")
+
+
+# KAIST 본인인증 메일 제목(Feedback/로그인 경로 수정용(임시).md §4) — Gmail
+# X-GM-RAW 검색에 그대로 씀. 제목이 바뀌면 이 상수만 고치면 됨.
+_OTP_MAIL_SUBJECT = "KAIST 본인인증번호"
+
+
+def _gmail_all_mail_folder(imap) -> bytes:
+    """RFC 6154 \\All 플래그로 전체보관함을 찾는다(scripts/ingest_dooray.py와 같은 방식)."""
+    _, folders = imap.list()
+    for entry in folders:
+        if rb"\All" in entry:
+            return entry.split(b' "/" ')[-1].strip()
+    raise RuntimeError("전체보관함(All Mail) 폴더를 못 찾았습니다.")
+
+
+def _gmail_otp_uids() -> set[bytes]:
+    """지금 이 순간 존재하는 OTP 메일 UID 집합 — "새로 온 것"을 가리기 위한 기준선."""
+    import imaplib
+
+    user = os.environ["GMAIL_USER"]
+    password = os.environ["GMAIL_APP_PASSWORD"]
+    with imaplib.IMAP4_SSL("imap.gmail.com", 993) as imap:
+        imap.login(user, password)
+        imap.select(_gmail_all_mail_folder(imap))
+        _, data = imap.uid("search", None, "X-GM-RAW", f'"subject:\\"{_OTP_MAIL_SUBJECT}\\""')
+        return set(data[0].split())
+
+
+def _poll_gmail_otp_code(baseline_uids: set[bytes], timeout_sec: int = 150, poll_interval: int = 5) -> str:
+    """baseline_uids 이후 새로 도착한 OTP 메일에서 6자리 인증번호를 뽑는다."""
+    import email
+    import imaplib
+    import re
+
+    user = os.environ["GMAIL_USER"]
+    password = os.environ["GMAIL_APP_PASSWORD"]
+    deadline = time.time() + timeout_sec
+
+    while time.time() < deadline:
+        with imaplib.IMAP4_SSL("imap.gmail.com", 993) as imap:
+            imap.login(user, password)
+            imap.select(_gmail_all_mail_folder(imap))
+            _, data = imap.uid("search", None, "X-GM-RAW", f'"subject:\\"{_OTP_MAIL_SUBJECT}\\""')
+            new_uids = set(data[0].split()) - baseline_uids
+            if new_uids:
+                newest = max(new_uids, key=int)
+                _, msg_data = imap.uid("fetch", newest, "(RFC822)")
+                msg = email.message_from_bytes(msg_data[0][1])
+                body = msg.get_payload(decode=True) if not msg.is_multipart() else b""
+                if msg.is_multipart():
+                    for part in msg.walk():
+                        if part.get_content_type() == "text/plain":
+                            body = part.get_payload(decode=True)
+                            break
+                text = (body or b"").decode("utf-8", errors="ignore")
+                match = re.search(r"\b(\d{6})\b", text)
+                if match:
+                    return match.group(1)
+        time.sleep(poll_interval)
+
+    raise TimeoutError(f"{_OTP_MAIL_SUBJECT} 메일이 {timeout_sec}초 안에 안 도착함")
 
 
 def _dismiss_new_device_notice(driver) -> bool:

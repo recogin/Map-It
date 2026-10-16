@@ -75,7 +75,11 @@ jobs:
           exclude-workflow-initiator-as-approver: false
 
   ingest:
-    needs: wait-for-approval
+    # needs: wait-for-approval — 2026-10-16, 1주일 임시로 뺌(사용자 지시,
+    # Feedback/로그인 경로 수정용(임시).md). KAIST_LOGIN_MODE=email_otp로
+    # 바꾸면서 사람 승인 없이(새 기기 로그인 메일만 매번 옴, 별도 알림 안 보냄)
+    # 돌려보는 실험 — 승인 게이트 job 자체는 안 지우고 그대로 둠, 되돌릴 땐
+    # 이 줄 주석만 풀면 됨.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -93,6 +97,10 @@ jobs:
           PYTHONUNBUFFERED: "1" # 안 주면 print()가 프로세스 종료 시점까지 버퍼링돼서
                                  # 로그 타임스탬프로 실행 순서를 못 읽음(2026-10-11 확인)
           KAIST_ID: ${{ secrets.KAIST_ID }}
+          KAIST_PW: ${{ secrets.KAIST_PW }}
+          KAIST_LOGIN_MODE: ${{ secrets.KAIST_LOGIN_MODE }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
           MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
