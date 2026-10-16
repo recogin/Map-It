@@ -14,8 +14,11 @@ OpenAI 호환 chat/completions API. KVPN 전용 내부망 서버라 GitHub Actio
   TS_API_KEY
   TS_MODEL      예: Qwen3.8-Flash-Next-NVFP4
 
-응답 속도가 들쭉날쭉해서(map-it-c8 실측 — 30초 넘는 요청 있었음) 타임아웃을
-90초로 넉넉히 두고, 실패하면 재시도한다.
+추론형(thinking) 모델이라 답 내기 전에 긴 reasoning을 함 — 실측(2026-10-16)으로
+짧은 공지 하나에도 reasoning만 3000토큰 넘게 씀(답은 수십 토큰). 초당 7~8토큰이라
+한 번 호출에 최대 몇 분 걸릴 수 있음 — 느리지만 사람 개입 없는 배치(시간당 1회)라
+허용. `_MAX_TOKENS`가 모자라면 reasoning 중간에 끊겨 답이 통째로 비니, 이 값은
+절대 줄이지 말 것.
 """
 
 import json
@@ -60,7 +63,13 @@ JSON 한 줄로만 답하세요. summary 안의 줄바꿈은 \\n으로 씁니다
 형식: {"title": "...", "category": "...", "summary": "..." 또는 null, "is_event": true}"""
 
 _RETRIES = 3
-_TIMEOUT_SEC = 90
+# 추론형(thinking) 모델이라 답 내기 전에 긴 reasoning을 거침 — 실측(2026-10-16)으로
+# 짧은 공지 하나에도 reasoning만 3000토큰 넘게 씀(10000자+). max_tokens가 모자라면
+# reasoning 중간에 끊겨 content가 통째로 빈 문자열("") → json.loads("")가
+# "Expecting value" 에러로 터짐(서버 장애처럼 보이지만 실은 토큰 예산 부족).
+# 초당 7~8토큰이라 4000토큰짜리 응답은 ~3분 걸림 — 느리지만 사람 개입 없는 배치라 허용.
+_TIMEOUT_SEC = 300
+_MAX_TOKENS = 4000
 
 
 class LlmTsError(Exception):
@@ -100,11 +109,17 @@ def classify_and_summarize(raw_text: str) -> dict:
                         {"role": "user", "content": raw_text},
                     ],
                     "temperature": 0,
+                    "max_tokens": _MAX_TOKENS,
                 },
                 timeout=_TIMEOUT_SEC,
             )
             resp.raise_for_status()
-            content = resp.json()["choices"][0]["message"]["content"]
+            choice = resp.json()["choices"][0]
+            content = choice["message"]["content"]
+            if not content and choice.get("finish_reason") == "length":
+                raise LlmTsError(
+                    f"max_tokens={_MAX_TOKENS} 안에서 reasoning을 못 끝내서 답이 비었음 — max_tokens를 올릴 것"
+                )
             return json.loads(_strip_code_fence(content))
         except Exception as e:  # noqa: BLE001 — 타임아웃/HTTP 오류/JSON 파싱 오류 전부 재시도 대상
             last_error = e
