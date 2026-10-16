@@ -55,7 +55,7 @@ const MARKER_COLS = [
   "natural_key", "environment", "title", "date_start", "date_end", "time_start", "time_end",
   "is_multiday", "building_code", "building_name", "room", "location_raw",
   "location_changed", "summary", "lat", "lng", "geocode_source", "source_url",
-  "expires_at", "created_at", "updated_at", "raw_text",
+  "expires_at", "created_at", "updated_at", "raw_text", "image_url",
 ];
 
 // 종료된 행사는 사이트에서 내려간 뒤(=expires_at 지남)에도 이 유예기간 동안은
@@ -424,6 +424,7 @@ function rowToEvent(r) {
     lng: r.lng,
     geocode_source: r.geocode_source,
     source_url: r.source_url,
+    image_url: r.image_url || null, // 포스터 이미지 — 공개 게시판 URL 직접 또는 R2 업로드 결과, /admin/ingest가 채움
     ended_reports: r.ended_reports || 0,
     result: r.result || null, // kaist | postech | null — admin에서만 설정(§경기 결과)
     ended: new Date(r.expires_at).getTime() <= Date.now(), // 끝난 행사(3일 회색 핀, B8)

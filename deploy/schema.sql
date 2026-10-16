@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS markers (
   geocode_source  TEXT,
 
   source_url      TEXT,
+  image_url       TEXT,                  -- 포스터 이미지(공개 URL 또는 R2 업로드 결과). /admin/ingest가 채움, 공개 API에도 내려감(2026-10-16)
   expires_at      TEXT    NOT NULL,      -- ISO8601, UTC. WHERE expires_at > now 로 TTL 필터
   created_at      TEXT    NOT NULL,
   updated_at      TEXT    NOT NULL,
