@@ -78,6 +78,23 @@ def test_reg_date_label_is_not_mistaken_for_event_date():
     assert dates == [date(2026, 8, 11)]
 
 
+def test_registration_deadline_is_not_mistaken_for_event_date():
+    """
+    2026-10-17, 사용자 제보 — '유현준 교수 특강' 공지. 신청 마감일(10월
+    16일)과 진짜 강의일(11월 13일)이 같은 메일에 한글/영문 두 번 다
+    나와서 [10월16일, 11월13일] 날짜 범위로 잘못 합쳐짐. 신청기한에는
+    작성일과 달리 연도가 안 붙어 0단계-a(작성일 strip)가 못 걸러냄.
+    """
+    text = (
+        "■ 강의일시: 11월 13일(금), 오후 4시 ~ 5시 30분\n"
+        "■ 사전 참가 신청 링크: https://forms.gle/xxx (신청기한: 10월 16일(금) 까지))\n"
+        "■ Date & Time: Friday, November 13, 4:00-5:30 PM\n"
+        "■ Registration: https://forms.gle/xxx *Registration Deadline: Friday, October 16"
+    )
+    dates = extract_event_dates(text)
+    assert dates == [date(THIS_YEAR, 11, 13)]
+
+
 # ──────────────────────────────────────────────────────────────
 # 시간 추출
 # ──────────────────────────────────────────────────────────────
