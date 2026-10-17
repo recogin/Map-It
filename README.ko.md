@@ -61,13 +61,13 @@ Map-It은 그 텍스트 공지를 자동으로 지도 마커로 바꿉니다:
 | 항목 | 상태 |
 | --- | --- |
 | KAIST 공개 공지 수집 (로그인 불필요) | ✅ `scripts/ingest_public_boards.py` |
-| SSO 세미나/행사 캘린더 수집 | ✅ `scripts/ingest_seminars.py` (2FA 수동 승인) |
+| SSO 세미나/행사 캘린더 수집 | ✅ `scripts/ingest_seminars.py` (기본값: 폰 2단계 인증 수동 승인; 2026-10-16부터 이메일 인증번호 자동 수신으로 완전 무인화 실험 중) |
 | 텍스트/링크 붙여넣기 → 마커 | ✅ `POST /analyze` |
 | 프리페치 마커가 깔린 지도, 검색, 마커 상세 시트 | ✅ React + Kakao Maps 프론트엔드 |
 | TTL 자동 만료 + 멀티데이 처리 | ✅ 경계 케이스 7가지 검증 |
 | 건물 해석 실패 시 수동 위치 지정 | ✅ `PATCH /markers/{id}` + 입력 UI |
 | 건물 참조 데이터 커버리지 | KAIST 건물 102개 (OSM 기반 + 수작업 별칭) |
-| 회귀 테스트 | 44개 통과 (`pytest tests/ -v`, DB 격리) |
+| 회귀 테스트 | 122개 통과 (`pytest tests/ -v`, DB 격리) |
 | 측정된 지연시간 (로컬) | `GET /markers` ~240ms · 검색 ~223ms · 추출+지오코딩 ~120ms — 목표 2초 대비 여유 |
 
 ### 스크린샷
@@ -87,7 +87,7 @@ Map-It은 그 텍스트 공지를 자동으로 지도 마커로 바꿉니다:
 - **정규식 제목 추출에 한계가 있음.** 정규식 추출기는 원문에서 제목을 그대로 가져올 뿐, 불규칙한 제목을 요약·정제하지 못합니다. Claude 추출기가 필요합니다(API 결제 문제로 보류 — [§7](#7-llm-추출기-보류)).
 - **순수 행정 공지가 지도에 올라올 수 있음.** 행정 공지 본문에 건물이 우연히 언급되면(예: 문의처 주소) 현재 규칙은 그것도 지도에 올립니다.
 - **같은 건물의 여러 행사가 마커 1개로 합쳐짐.** 마커 클러스터링/오프셋이 아직 없음.
-- **정확도가 아직 엄밀하게 측정되지 않음.** 44개 테스트는 회귀 검사지 정확도 점수가 아닙니다. 라벨링된 평가셋과 채점 하니스를 구축 중입니다 — [docs/EVALUATION.md](./docs/EVALUATION.md) 참고.
+- **정확도가 아직 엄밀하게 측정되지 않음.** 122개 테스트는 회귀 검사지 정확도 점수가 아닙니다. 라벨링된 평가셋과 채점 하니스를 구축 중입니다 — [docs/EVALUATION.md](./docs/EVALUATION.md) 참고.
 
 ---
 
@@ -157,7 +157,7 @@ cd frontend && npm install && npm run dev    # 프론트엔드 — http://localh
 python -m scripts.ingest_public_boards       # 공지 프리페치 (로그인 불필요)
 python -m scripts.ingest_seminars            # 세미나 프리페치 (SSO 2FA 수동)
 python -m scripts.debug_db                   # TTL 필터링 전 markers.db 확인
-pytest tests/ -v                             # 회귀 테스트 44개 (DB 격리)
+pytest tests/ -v                             # 회귀 테스트 122개 (DB 격리)
 ```
 
 새로 클론하면 마커 저장소가 비어 있습니다 — 정상입니다. `ingest_*` 스크립트 중 하나를 돌리거나 `POST /analyze`로 채우세요.

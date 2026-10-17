@@ -61,13 +61,13 @@ The full pipeline runs end-to-end locally today: crawl → extract → geocode �
 | What | Status |
 | --- | --- |
 | Ingest KAIST public notices (no login) | ✅ `scripts/ingest_public_boards.py` |
-| Ingest SSO seminar/event calendar | ✅ `scripts/ingest_seminars.py` (manual 2FA approval) |
+| Ingest SSO seminar/event calendar | ✅ `scripts/ingest_seminars.py` (default: manual phone 2FA approval; trialing fully unattended email-OTP login since 2026-10-16) |
 | Paste text / a link → markers | ✅ `POST /analyze` |
 | Map with prefetched markers, search, marker detail sheet | ✅ React + Kakao Maps frontend |
 | TTL auto-expiry + multi-day handling | ✅ verified across 7 boundary cases |
 | Manual location fix when a building can't be resolved | ✅ `PATCH /markers/{id}` + input UI |
 | Building reference coverage | 102 KAIST buildings (OSM-derived + manual aliases) |
-| Regression tests | 44 passing (`pytest tests/ -v`, DB-isolated) |
+| Regression tests | 122 passing (`pytest tests/ -v`, DB-isolated) |
 | Measured latency (local) | `GET /markers` ~240 ms · search ~223 ms · extract+geocode ~120 ms — well under the 2 s target |
 
 ### Screenshots
@@ -87,7 +87,7 @@ The full pipeline runs end-to-end locally today: crawl → extract → geocode �
 - **Regex title extraction has a ceiling.** The regex extractor takes the title verbatim from the source; it can't summarize or clean up an irregular one. This needs the Claude extractor (blocked on API billing — see [§7](#7-the-llm-extractor-deferred)).
 - **Pure administrative notices can land on the map.** If an admin notice happens to mention a building (e.g. an inquiry-desk address), the current rule maps it anyway.
 - **Multiple events in the same building collapse to one pin.** No marker clustering/offset yet.
-- **Accuracy is not yet rigorously measured.** The 44 tests are regression checks, not an accuracy score. A labeled evaluation set and scoring harness are being built — see [docs/EVALUATION.md](./docs/EVALUATION.md).
+- **Accuracy is not yet rigorously measured.** The 122 tests are regression checks, not an accuracy score. A labeled evaluation set and scoring harness are being built — see [docs/EVALUATION.md](./docs/EVALUATION.md).
 
 ---
 
@@ -157,7 +157,7 @@ cd frontend && npm install && npm run dev    # frontend — http://localhost:517
 python -m scripts.ingest_public_boards       # notices prefetch (no login)
 python -m scripts.ingest_seminars            # seminar prefetch (manual SSO 2FA)
 python -m scripts.debug_db                   # inspect markers.db before TTL filtering
-pytest tests/ -v                             # 44 regression tests (DB-isolated)
+pytest tests/ -v                             # 122 regression tests (DB-isolated)
 ```
 
 A fresh clone starts with an empty marker store — that's expected. Run one of the `ingest_*` scripts (or `POST /analyze`) to populate it.
