@@ -308,12 +308,12 @@ function PinGuidePopup({ onClose }) {
       </div>
       <div className="map-guide-popup-row">
         <span className="map-guide-popup-icon map-guide-popup-icon--group" aria-hidden="true">
-          <GuideDrop fillVar="var(--color-marker-active)" width={28} height={36} />
-          <span className="map-pin-count-badge">+2</span>
+          <GuideDrop fillVar="var(--color-marker-active)" width={27} height={34} />
+          <span className="map-pin-count-badge map-pin-count-badge--mini">+2</span>
         </span>
         <span className="map-guide-popup-text">
           <span className="t-body-sm">같은 곳에 여러 행사</span>
-          <span className="t-caption">가장 급한 행사 핀 + 남은 건수, 누르면 목록이 열림</span>
+          <span className="t-caption">가장 급한 행사 핀 + 남은 건수</span>
         </span>
       </div>
     </div>

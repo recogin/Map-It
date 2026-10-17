@@ -584,6 +584,12 @@
   transform: none;
 }
 
+/* 핀 안내 팝업의 미리보기 핀은 작아서 딱지도 같이 줄임(Figma 348:1384) */
+.map-pin-count-badge--mini {
+  padding: 1px 3px;
+  font-size: 9px;
+}
+
 /* 내 위치 — 파란 점 + 맥동 halo */
 .map-pin-me {
   position: relative;
