@@ -209,6 +209,17 @@ function plainText(parts) {
   return parts.map((p) => (p.kind === 'text' ? p.text : plainText(p.children))).join('')
 }
 
+// 일정 탭 카드의 부제(F9, EVENT_CONTENT_STYLE.md §0-1) — summary 첫 줄만 뽑아 표기를
+// 뺀 글자로. structured=true로 강제해 parseSummaryLine의 머리 규칙(##·-·HH:MM은
+// 떼고, "[" 줄은 그대로)을 한 줄에도 그대로 적용한다 — item 종류는 body가 원래 줄
+// 그대로라 "[1] 부스"도 안 잘리고 나온다.
+export function summarySubtitle(summary) {
+  const line = (summary || '').split('\n')[0] || ''
+  if (!line) return ''
+  const { body } = parseSummaryLine(line, true)
+  return body == null ? '' : plainText(splitInline(body))
+}
+
 // 표기를 뺀 글자 — "더 보기" 길이 판단에 쓴다.
 export function plainSummary(summary) {
   const lines = summary.split('\n')

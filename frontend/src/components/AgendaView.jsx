@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatLocation, isLiveNow, isEventThisWeek, isEventEnded } from '../eventFormat'
+import { formatLocation, isLiveNow, isEventThisWeek, isEventEnded, summarySubtitle } from '../eventFormat'
 import { CalendarDaysIcon, CircleAlertIcon, SpinnerArcIcon } from '../icons'
 
 // S? — "전체 일정 한눈에 보기" 아젠다/타임테이블 뷰. 지도 탭 옆에서 전체 마커를
@@ -41,6 +41,9 @@ function relativeDay(dateStr, now) {
 function AgendaRow({ event, now, onSelect, ended }) {
   const live = !ended && isLiveNow(event, now)
   const location = formatLocation(event)
+  // F9 — 제목 아래 부제 한 줄(summary 첫 줄, 표기 뺌). 세미나는 연사, 행사는 한 줄
+  // 개요가 보여서 제목만으론 고르기 어려운 영어 세미나도 고를 수 있다.
+  const subtitle = event.summary ? summarySubtitle(event.summary) : ''
 
   return (
     <button
@@ -55,6 +58,7 @@ function AgendaRow({ event, now, onSelect, ended }) {
           {live && <span className="agenda-live-badge">LIVE</span>}
           {ended && <span className="badge badge--ended t-badge">종료됨</span>}
         </span>
+        {subtitle && <span className="agenda-row-subtitle t-caption">{subtitle}</span>}
         {location && <span className="agenda-row-meta">{location}</span>}
       </span>
       {/* 누르면 지도에서 상세가 열린다는 표시 — 겹침 목록과 같은 화살표 */}

@@ -2104,6 +2104,15 @@
   line-height: 1.2;
 }
 
+/* 제목 아래 부제 한 줄(F9) — summary 첫 줄. 한 줄 말줄임, 자리는 Caption */
+.agenda-row-subtitle {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+
 .agenda-row-meta {
   font-size: var(--font-size-micro);
   line-height: 1.2;
