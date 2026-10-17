@@ -18,7 +18,7 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
- *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring? } 수정(고친 칸은 hand_edited_fields로 보호)
+ *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order? } 수정(고친 칸은 hand_edited_fields로 보호)
  *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
  *   POST   /admin/markers/:id/end     Bearer — 조기 종료 처리(expires_at을 지금으로, hand_edited_fields로 보호, B8)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
@@ -56,6 +56,7 @@ const MARKER_COLS = [
   "is_multiday", "building_code", "building_name", "room", "location_raw",
   "location_changed", "summary", "lat", "lng", "geocode_source", "source_url",
   "expires_at", "created_at", "updated_at", "raw_text", "image_url",
+  "zone_id", "zone_order",
 ];
 
 // 종료된 행사는 사이트에서 내려간 뒤(=expires_at 지남)에도 이 유예기간 동안은
@@ -425,6 +426,8 @@ function rowToEvent(r) {
     geocode_source: r.geocode_source,
     source_url: r.source_url,
     image_url: r.image_url || null, // 포스터 이미지 — 공개 게시판 URL 직접 또는 R2 업로드 결과, /admin/ingest가 채움
+    zone_id: r.zone_id || null, // 구간형 행사(공사·축제 구간 등) 묶음 키 — 같으면 프론트가 선으로 이어 그림(2026-10-17)
+    zone_order: r.zone_order ?? null, // zone_id 안에서 선을 이을 순서
     ended_reports: r.ended_reports || 0,
     result: r.result || null, // kaist | postech | null — admin에서만 설정(§경기 결과)
     ended: new Date(r.expires_at).getTime() <= Date.now(), // 끝난 행사(3일 회색 핀, B8)
@@ -881,8 +884,22 @@ async function adminPatchMarker(request, env, cors, id) {
     }
     changes.daily_recurring = body.daily_recurring ? 1 : 0;
   }
+  if (body.zone_id !== undefined) {
+    if (body.zone_id !== null && typeof body.zone_id !== "string") {
+      return json({ detail: "zone_id는 문자열이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.zone_id = body.zone_id;
+  }
+  if (body.zone_order !== undefined) {
+    if (body.zone_order !== null && !Number.isInteger(body.zone_order)) {
+      return json({ detail: "zone_order는 정수이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.zone_order = body.zone_order;
+  }
   const cols = Object.keys(changes);
-  if (!cols.length) return json({ detail: "title·summary·category·daily_recurring 중 하나 이상이 필요합니다." }, 400, cors);
+  if (!cols.length) {
+    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order 중 하나 이상이 필요합니다." }, 400, cors);
+  }
 
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
   if (!row) return json({ detail: `id=${id} 마커 없음` }, 404, cors);
