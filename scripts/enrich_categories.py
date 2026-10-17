@@ -23,10 +23,12 @@ PC에서 Windows 작업 스케줄러로 주기 실행한다.
 
 실행 (레포 루트에서, venv 활성화 상태로):
   python -m scripts.enrich_categories
+  python -m scripts.enrich_categories --reclassify-all   # 이미 분류된 것도 새 규칙으로 재시도(E5, 2026-10-17)
 """
 
 import os
 import re
+import sys
 import time
 
 import requests
@@ -110,12 +112,24 @@ def _request_with_retry(method, url, retries: int = 3, **kwargs):
 
 
 def main() -> None:
+    reclassify_all = "--reclassify-all" in sys.argv
+    # hand_edited_fields는 "PATCH로 건드린 칸"을 전부 찍어서, 사람이 admin 화면에서
+    # 고친 건지 이 스크립트가 예전에 분류해서 PATCH한 건지 구분을 못 함(2026-10-17
+    # 발견 — E5로 재분류하려던 13건 전부 title/summary/category가 찍혀 있어서 그대로
+    # 두면 전부 스킵됨). 진짜 사람 수정이 없을 때만(사용자 확인 필요) 이 플래그로
+    # 보호를 끄고 완전히 덮어씀.
+    ignore_hand_edited = "--ignore-hand-edited" in sys.argv
+
     worker_url = os.environ["MAPIT_WORKER_URL"].rstrip("/")
     secret = os.environ["MAPIT_INGEST_SECRET"]
     headers = {"Authorization": f"Bearer {secret}"}
 
     markers = _request_with_retry(requests.get, f"{worker_url}/admin/markers", headers=headers, timeout=20).json()
-    targets = [m for m in markers if not m.get("category") and m.get("raw_text")]
+    if reclassify_all:
+        # E5: 이미 category가 붙어 있어도 raw_text만 있으면 전부 다시 분류(새 프롬프트 규칙 적용).
+        targets = [m for m in markers if m.get("raw_text")]
+    else:
+        targets = [m for m in markers if not m.get("category") and m.get("raw_text")]
 
     if not targets:
         print("분류할 마커가 없습니다(category 비어있고 raw_text 있는 것 기준).")
@@ -136,23 +150,36 @@ def main() -> None:
             print(f"  #{marker_id} 건너뜀: {decision['reason']}")
             continue
 
+        hand_edited = set() if ignore_hand_edited else set(marker.get("hand_edited_fields") or [])
+
         try:
             if decision["action"] == "delete":
+                # 재분류(E5) 중 admin이 손으로 category를 고쳐둔 마커는 "비행사" 재판정을
+                # 무시 — 관리자가 행사라고 직접 확정한 걸 LLM이 지우면 안 됨.
+                if "category" in hand_edited:
+                    skipped.append((marker_id, "손으로 고친 category가 있어서 '비행사' 재판정 무시"))
+                    print(f"  #{marker_id} 건너뜀(hand_edited category 보호): {marker['title']}")
+                    continue
                 _request_with_retry(
                     requests.delete, f"{worker_url}/admin/markers/{marker_id}", headers=headers, timeout=20,
                 )
                 deleted.append(marker_id)
                 print(f"  #{marker_id} 삭제(비행사): {marker['title']}")
             elif decision["action"] == "patch":
+                body = {k: v for k, v in decision["body"].items() if k not in hand_edited}
+                if not body:
+                    skipped.append((marker_id, "title·category·summary 전부 손으로 고쳐져 있어서 보낼 게 없음"))
+                    print(f"  #{marker_id} 건너뜀(전부 hand_edited_fields): {marker['title']}")
+                    continue
                 _request_with_retry(
                     requests.patch,
                     f"{worker_url}/admin/markers/{marker_id}",
-                    json=decision["body"],
+                    json=body,
                     headers=headers,
                     timeout=20,
                 )
                 patched.append(marker_id)
-                print(f"  #{marker_id} 분류({decision['body']['category']}): {decision['body']['title']}")
+                print(f"  #{marker_id} 분류({body.get('category', marker.get('category'))}): {body.get('title', marker['title'])}")
         except requests.exceptions.RequestException as e:
             # LLM 호출은 이미 끝난 상태라 그 결과를 버리긴 아깝지만, PATCH/DELETE가
             # 끝까지 네트워크 문제면 다음 실행(1시간 뒤)에 이 마커를 처음부터 다시
