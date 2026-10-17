@@ -126,6 +126,13 @@ function tagMarkup(event) {
   )
 }
 
+// "남은 건수" 딱지(F16) — 대표 핀 오른쪽 위. later는 알약 폭이 글자마다 달라서
+// 겹치지 않게 바깥(오른쪽)에 붙이고, 그 밖(물방울)은 핀 모서리에 걸치게 둔다.
+function countBadgeMarkup(n, kind) {
+  const mod = kind === 'later' ? ' map-pin-count-badge--later' : ''
+  return `<span class="map-pin-count-badge${mod}">+${n}</span>`
+}
+
 // 행사 하나짜리 핀의 상태 — 먼저 맞는 것 하나(F7 사용자 결정, 2026-10-07):
 // 1.끝남(서버 ended 또는 예정 종료 시각 경과) 2.지금 진행 중 3.오늘 4.내일 이후.
 function pinKind(event, now) {
@@ -133,6 +140,28 @@ function pinKind(event, now) {
   if (isLiveNow(event, now)) return 'live'
   if (isEventToday(event, now)) return 'today'
   return 'later'
+}
+
+// 날짜+시간 정렬 키 — groupByDate(AgendaView.jsx)와 같은 형식.
+const startKey = (e) => `${e.date_start}T${e.time_start || '99:99'}`
+const endKey = (e) => `${e.date_end || e.date_start}T${e.time_end || '23:59'}`
+
+// 여러 행사 핀(F16, 2026-10-17)의 대표 행사 — 검정 원 대신 대표 핀 + 남은 건수로
+// 바꾸면서 "검정 바탕은 지도에서 없앤다"는 원칙에 맞춘 사용자 결정. 우선순위:
+// 지금 진행 중 → 오늘 → 내일 이후 중 가장 이른 시작 → (전부 끝났으면) 가장 최근에
+// 끝난 것. 대표의 pinKind가 곧 핀 모양·색이 돼서, 묶음도 행사 하나짜리와 같은
+// 렌더링 경로를 탄다(검정 원 전용 코드가 더는 없음).
+function pickRepresentative(group, now) {
+  const live = group.find((e) => isLiveNow(e, now))
+  if (live) return live
+  const notEnded = group.filter((e) => !isEventEnded(e, now))
+  if (notEnded.length > 0) {
+    const today = notEnded.find((e) => isEventToday(e, now))
+    if (today) return today
+    return [...notEnded].sort((a, b) => (startKey(a) < startKey(b) ? -1 : 1))[0]
+  }
+  // 전부 끝남 — 가장 최근에 끝난 것(끝나는 시각이 가장 늦은 것).
+  return [...group].sort((a, b) => (endKey(a) > endKey(b) ? -1 : 1))[0]
 }
 
 // 확대/축소할 때 핀 크기도 같이 바뀌게 — CustomOverlay는 화면 픽셀 고정이라
@@ -149,47 +178,35 @@ function pinScaleForLevel(level) {
 
 // 마커는 전부 CustomOverlay 핀으로 통일한다 — Kakao 기본 Marker는 이미지가 고정이라
 // 색을 못 바꾸는데, 상태별 모양·색을 CSS/SVG로 제어하려면 통일이 필요하다(§3-1).
+// F16(2026-10-17, 사용자 확정) — 여러 행사 핀의 검정 원 + 건수를 없애고, 대표 행사
+// 하나의 핀(행사 하나짜리와 같은 모양·색) + "남은 건수" 흰 딱지로 바꿨다. 지도 위에서
+// 진한 색은 핀(초록·빨강)에만 남기기 위함 — 그래서 묶음 전용 렌더링 경로가 더는 없다.
 function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
   return groups.map((group) => {
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
-    const isCluster = group.length > 1
-    const event = isCluster ? null : group[0]
-    const kind = isCluster ? 'cluster' : pinKind(event, now)
-    // 물방울·꼬리표는 뾰족한 끝이 좌표 위에 오게 아래쪽 기준(yAnchor:1). 여러 행사
-    // 핀은 지금처럼 가운데 기준.
-    const allEnded = isCluster && group.every((e) => isEventEnded(e, now))
+    const event = pickRepresentative(group, now)
+    const kind = pinKind(event, now)
+    const activeCount = group.filter((e) => !isEventEnded(e, now)).length
+    const allEnded = activeCount === 0
+    const extra = allEnded ? group.length - 1 : activeCount - 1
 
     const el = document.createElement('div')
     el.className = `map-pin map-pin--${kind}`
+    el.title = event.title
 
-    if (isCluster) {
-      if (allEnded) el.classList.add('map-pin--cluster-ended')
-      el.classList.add('t-badge')
-      // 배지 숫자는 끝난 행사를 안 센다(F10, 2026-10-15) — 전부 끝났으면(allEnded,
-      // 회색) 그 숫자가 0이 되어 버리니 그때만 원래 전체 건수를 보여준다.
-      const activeCount = group.filter((e) => !isEventEnded(e, now)).length
-      const shown = allEnded ? group.length : activeCount
-      el.title = `이 위치의 행사 ${shown}건`
-      el.textContent = String(shown)
-      // "지금 진행 중"(LIVE) — 묶인 행사 중 하나라도 지금이면 모서리에 작은 빨간 점.
-      // 행사 하나짜리 핀은 이제 빨간 물방울 자체로 보여서 점을 따로 안 붙인다.
-      if (group.some((e) => isLiveNow(e, now))) {
-        const live = document.createElement('span')
-        live.className = 'map-pin-live'
-        el.appendChild(live)
-      }
-    } else if (kind === 'later') {
+    if (kind === 'later') {
       // 알약(글자 폭에 따라 너비가 바뀜)과 꼬리표를 한 덩어리(.map-pin-tag)로 묶어
       // 가운데 정렬한다 — 따로 두면 꼬리표가 알약 왼쪽 끝에 붙어버린다(실사용 확인).
       el.classList.add('map-pin-tag')
-      el.title = event.title
       el.innerHTML = tagMarkup(event)
     } else {
-      el.title = event.title
       const fillVar =
         kind === 'ended' ? 'var(--color-marker-ended)' : kind === 'live' ? 'var(--color-status-danger)' : 'var(--color-marker-active)'
       el.innerHTML = dropMarkup(kind, fillVar)
     }
+    // N=0이면(안 끝난 행사 1건 + 끝난 행사들만 더 있는 경우) 딱지 없이 대표 핀만 —
+    // 끝난 행사는 이미 지도·일정 탭 다른 곳에서 덜 두드러지게 보여주고 있어서다.
+    if (extra > 0) el.innerHTML += countBadgeMarkup(extra, kind)
 
     el.addEventListener('click', () => onGroupClick(group))
 
@@ -198,8 +215,8 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
       position,
       content: el,
       xAnchor: 0.5,
-      yAnchor: isCluster ? 0.5 : 1,
-      zIndex: kind === 'ended' || allEnded ? 4 : isCluster ? 6 : 5,
+      yAnchor: 1,
+      zIndex: kind === 'ended' ? 4 : 5,
       clickable: true,
     })
   })
@@ -290,16 +307,13 @@ function PinGuidePopup({ onClose }) {
         </span>
       </div>
       <div className="map-guide-popup-row">
-        {/* .map-pin--cluster가 자기 width/height(32px)를 가져서 슬롯(40×36)과 같은
-            태그에 직접 못 붙인다 — 다른 줄처럼 슬롯 안에 한 겹 더 감싼다. */}
-        <span className="map-guide-popup-icon">
-          <span className="map-pin--cluster t-badge" aria-hidden="true">
-            3
-          </span>
+        <span className="map-guide-popup-icon map-guide-popup-icon--group" aria-hidden="true">
+          <GuideDrop fillVar="var(--color-marker-active)" width={28} height={36} />
+          <span className="map-pin-count-badge">+2</span>
         </span>
         <span className="map-guide-popup-text">
           <span className="t-body-sm">같은 곳에 여러 행사</span>
-          <span className="t-caption">누르면 목록이 열림</span>
+          <span className="t-caption">가장 급한 행사 핀 + 남은 건수, 누르면 목록이 열림</span>
         </span>
       </div>
     </div>
@@ -702,9 +716,16 @@ export default function MapView({ onAddClick }) {
                 준비되면 버튼은 보인다(F7 끝난 기준). */}
             <div className="map-status-badge" ref={guideRef}>
               {noResultQuery ? (
-                <span className="map-status-pill t-badge">검색 결과 0건</span>
+                <span className="map-status-pill t-badge">
+                  <span className="map-status-dot map-status-dot--ended" aria-hidden="true" />
+                  검색 결과 0건
+                </span>
               ) : (
-                activeMarkerCount > 0 && <span className="map-status-pill t-badge">행사 {activeMarkerCount}건 표시 중</span>
+                activeMarkerCount > 0 && (
+                  <span className="map-status-pill t-badge">
+                    <span className="map-status-dot" aria-hidden="true" />행사 {activeMarkerCount}건 표시 중
+                  </span>
+                )
               )}
               <button
                 type="button"

@@ -142,11 +142,29 @@
   gap: var(--spacing-sm);
 }
 
+/* F16(2026-10-17) — 지도 위에 떠 있는 표시는 전부 흰 바탕, 진한 색은 핀에만.
+   초록 점(앞)이 "열려 있는 행사"를 대신 말해 준다. */
 .map-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
-  background: var(--color-marker-cluster);
-  color: var(--color-text-on-accent);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 2px 6px rgba(18, 20, 23, 0.18);
+}
+
+.map-status-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-marker-active);
+}
+
+.map-status-dot--ended {
+  background: var(--color-marker-ended);
 }
 
 /* "?" 버튼 — 28px, 누르는 영역은 44px(.map-pin과 같은 패턴) */
@@ -169,9 +187,12 @@
   inset: -8px;
 }
 
+/* 열림 상태(F16) — 검정 대신 제보 칩·선택 상태와 같은 민트+초록 규칙 */
 .map-guide-btn--open {
-  background: var(--color-marker-cluster);
-  color: var(--color-marker-active-ring);
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-accent);
+  background: var(--color-bg-mint);
+  color: var(--color-accent);
 }
 
 /* 핀 안내 팝업 — Figma "지도 — 핀 안내 열림(확정안)"(316:1075). 버튼 바로 아래,
@@ -219,6 +240,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* "같은 곳에 여러 행사" 안내줄의 대표 핀 + 딱지 미리보기(F16) */
+.map-guide-popup-icon--group {
+  position: relative;
 }
 
 .map-guide-popup-text {
@@ -532,21 +558,30 @@
   margin-top: -1px;
 }
 
-/* 여러 행사(검정 원 + 숫자) — 모양은 그대로, 전부 끝난 행사면 회색으로(F7) */
-.map-pin--cluster {
-  width: 32px;
-  height: 32px;
+/* 여러 행사 — 대표 핀(위 물방울·꼬리표 규칙 그대로) + "남은 건수" 흰 딱지(F16,
+   2026-10-17). 검정 원은 없앰 — 지도 위 진한 색은 핀(초록·빨강)에만 남긴다. */
+.map-pin-count-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(45%, -45%);
+  padding: 2px 5px;
+  border: 1px solid #d1d6db; /* 토큰에 없는 옅은 회색 — Figma 348:1106 */
   border-radius: var(--radius-pill);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-marker-cluster);
-  color: var(--color-text-on-accent);
-  box-shadow: var(--shadow-marker);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: 700 11px/1.2 var(--font-family-base);
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(18, 20, 23, 0.18);
 }
 
-.map-pin--cluster-ended {
-  background: var(--color-marker-ended);
+/* 꼬리표(내일 이후)는 알약 폭이 날짜마다 달라서 겹치지 않게 바깥쪽에 붙인다 */
+.map-pin-count-badge--later {
+  top: 0;
+  right: auto;
+  left: 100%;
+  margin-left: 4px;
+  transform: none;
 }
 
 /* 내 위치 — 파란 점 + 맥동 halo */
@@ -1719,20 +1754,6 @@
 .location-fix-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* "지금 진행 중"(LIVE) — 핀 모서리의 작은 빨간 점. 28px 핀엔 텍스트 배지가 너무
-   작아서(Figma는 48px 컴포넌트 기준 시안), 지도 핀은 점만, 텍스트 배지는 상세
-   시트/아젠다 뷰에서(2026-09-16). */
-.map-pin-live {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-pill);
-  background: #d14343;
-  border: 1.5px solid var(--color-marker-active-ring);
 }
 
 /* 지도/일정 뷰 전환 — 상태는 activeView 하나, 모바일은 전체화면 전환·PC는 지도 위
