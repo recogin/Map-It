@@ -226,3 +226,11 @@ def test_is_map_worthy_recognizes_session_keyword():
         "Chemistry Innovation Day 2026\n장소: KAIST, KI Building 서남표 Fusion Hall\n"
         "ㅇ 프로그램\n  - Keynote 세션\n  - KAIST 세션"
     )
+
+
+def test_dotted_date_without_year_allows_space_after_dot():
+    """2026-10-17, 한밭대 3차 검증 준비 중 실제 공지 샘플("참여일자 : 11. 3.(화)")
+    로 재현 — 점 뒤에 공백이 있으면 아예 안 걸려서 날짜를 못 찾고 메일 전체가
+    버려졌었음. "11.3."처럼 공백 없는 표기(기존 동작)도 그대로 돼야 함."""
+    assert extract_event_dates("참여일자 : 11. 3.(화) 오후 2시") == [date(THIS_YEAR, 11, 3)]
+    assert extract_event_dates("11.3. 오후 2시") == [date(THIS_YEAR, 11, 3)]

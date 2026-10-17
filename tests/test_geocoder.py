@@ -80,3 +80,12 @@ def test_resolve_building_unknown_returns_raw_with_none_name():
 def test_resolve_building_empty_returns_none_none():
     assert resolve_building("") == (None, None)
     assert resolve_building(None) == (None, None)
+
+
+def test_resolve_building_code_handles_dong_suffix_in_parens():
+    """2026-10-17, 한밭대 3차 검증 준비 — OSM 건물 이름에 "(S3동)"처럼 코드 뒤에
+    "동"이 붙는 학교가 있음(KAIST는 "(E7)"처럼 안 붙음). 둘 다 코드만 뽑혀야 함."""
+    from core.geocoder import _resolve_building_code
+
+    assert _resolve_building_code({"name": "경상학관(S3동)"}) == ("S3", "name")
+    assert _resolve_building_code({"name": "산업경영학동(E2)"}) == ("E2", "name")

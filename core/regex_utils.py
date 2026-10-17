@@ -224,8 +224,11 @@ def extract_event_dates(text: str) -> list[date]:
         except ValueError:
             pass
 
-    # ── 2단계-d: 5.27 (점 구분, 연도 없음) ─────────────────────
-    for m in re.finditer(r'\b(\d{1,2})\.(\d{1,2})\b', text_rest):
+    # ── 2단계-d: 5.27 (점 구분, 연도 없음) — 점 뒤에 공백 허용
+    # ("11. 3.(화)"처럼 격식체 한글 공문서 표기에 흔함, 2026-10-17 한밭대
+    # 샘플 공지 "참여일자 : 11. 3.(화)"로 재현 — 공백 때문에 아예 매칭 안
+    # 돼서 날짜 자체를 못 찾아 메일이 통째로 버려졌었음)
+    for m in re.finditer(r'\b(\d{1,2})\.\s*(\d{1,2})\b', text_rest):
         try:
             found.add(date(this_year, int(m.group(1)), int(m.group(2))))
         except ValueError:

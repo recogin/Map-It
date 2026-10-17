@@ -273,8 +273,10 @@ _NON_KAIST_KEYWORDS_AMBIGUOUS = ["아파트", "원룸", "빌라"]
 # OSM "ref" 태그가 비어있어도, 건물 이름 자체에 "(E7)", "(N6)" 처럼 코드가 괄호로
 # 붙어있는 경우가 많음 (예: "산업경영학동(E2)", "홍&박 KI빌딩 (E4)"). 이걸 이름에서
 # 뽑아낸다. 괄호가 여러 개면 마지막 것을 코드로 취급(관찰된 명명 규칙상 코드가
-# 맨 뒤에 옴).
-_CODE_IN_NAME_RE = re.compile(r"\(([ENSW]\d{1,2}(?:-\d+)?)\)")
+# 맨 뒤에 옴). 한밭대처럼 "(S3동)"으로 "동"이 코드 뒤에 붙는 학교도 있어서
+# (2026-10-17, 3차 검증 준비 — docs/FIELD_SITES.md §4 한밭대 메모) 괄호를
+# 닫기 전 "동"은 선택적으로 허용(그룹 1엔 코드만 캡처되게).
+_CODE_IN_NAME_RE = re.compile(r"\(([ENSW]\d{1,2}(?:-\d+)?)동?\)")
 
 
 def _resolve_building_code(tags: dict) -> tuple[str | None, str]:
