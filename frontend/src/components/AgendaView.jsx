@@ -56,7 +56,7 @@ function AgendaRow({ event, now, onSelect, ended }) {
         <span className="agenda-row-title-line">
           <span className="agenda-row-title">{event.title}</span>
           {live && <span className="agenda-live-badge">LIVE</span>}
-          {ended && <span className="badge badge--ended t-badge">종료됨</span>}
+          {ended && <span className="badge badge--ended t-badge">종료</span>}
         </span>
         {subtitle && <span className="agenda-row-subtitle t-caption">{subtitle}</span>}
         {location && <span className="agenda-row-meta">{location}</span>}

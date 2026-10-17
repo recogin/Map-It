@@ -221,7 +221,7 @@ function SheetListItem({ event: e, me, now, ended = false, onPick }) {
           <span className="t-body-med detail-list-name">
             {e.title}
             {live && <span className="badge badge--live t-badge">LIVE</span>}
-            {ended && <span className="badge badge--ended t-badge">종료됨</span>}
+            {ended && <span className="badge badge--ended t-badge">종료</span>}
           </span>
           <span className="t-caption detail-list-meta">
             {formatWhen(e)}
@@ -431,10 +431,14 @@ function SheetDetail({
 
   const live = isLiveNow(localEvent, now)
 
-  const badges = (live || endedCount >= 1 || localEvent.location_changed) && (
+  // 버그(2026-10-17, 7주차 피드백 조사 중 발견): ended가 빠져 있어서, 아무도
+  // "벌써 끝났어요"를 안 눌렀는데 시간만 지나 끝난 행사(endedCount=0)는 이 줄
+  // 전체가 안 그려져서 "종료" 배지가 빠져 있었다 — 하단 "종료된 행사예요" 안내·
+  // 제보 버튼 숨김은 별개 ended 변수를 써서 정상이었던 것과 안 맞음.
+  const badges = (live || ended || endedCount >= 1 || localEvent.location_changed) && (
     <div className="detail-badges">
       {live && <span className="badge badge--live t-badge">🔴 지금 진행 중</span>}
-      {ended && <span className="badge badge--ended t-badge">종료됨</span>}
+      {ended && <span className="badge badge--ended t-badge">종료</span>}
       {!ended && endedCount >= 1 && <span className="badge t-badge">⚠ 종료 제보 {endedCount}건</span>}
       {localEvent.location_changed && <span className="badge t-badge">⚠ 장소변경</span>}
     </div>

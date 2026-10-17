@@ -7,7 +7,7 @@ import ReportView from './ReportView'
 import PageHeader from './PageHeader'
 import AgendaView from './AgendaView'
 import TabBar from './TabBar'
-import { LocationIcon, FeedbackIcon, AddIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon } from '../icons'
+import { LocationIcon, FeedbackIcon, AddIcon, RefreshIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon } from '../icons'
 import { isLiveNow, isEventEnded, isEventToday, formatPinTag } from '../eventFormat'
 import { useOutsideClick } from '../useOutsideClick'
 
@@ -887,6 +887,17 @@ export default function MapView({ onAddClick }) {
         <div className="map-bottom">
         {!mapFailed && (
           <div className="map-controls">
+            {/* 전체 새로고침(2026-10-17 피드백) — 소리 없이 다시 받아오는 45초 폴링과
+                달리, 눌렀을 때 바로 반응이 보이길 바라는 사용자 조작이라 새로고침(reload) */}
+            <button
+              type="button"
+              className="map-ctl-btn"
+              onClick={() => window.location.reload()}
+              aria-label="새로고침"
+              title="새로고침"
+            >
+              <RefreshIcon />
+            </button>
             <button
               type="button"
               className="map-ctl-btn map-ctl-btn--location"
