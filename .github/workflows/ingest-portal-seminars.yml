@@ -54,6 +54,12 @@ jobs:
             "$SLACK_WEBHOOK_URL"
 
   wait-for-approval:
+    # 2026-10-17 — ingest의 needs: wait-for-approval만 빼고 이 job 자체를 안
+    # 멈췄더니, 매번 승인 안 된 채로 돌다가 60분 타임아웃나서 ① 이슈·알림이
+    # 계속 가고 ② ingest/public-boards 둘 다 성공해도 전체 run이 "실패"로
+    # 잘못 표시됨(사용자가 계속 승인 대기 문자 받는다고 지적해서 발견). if:
+    # false로 꺼서 skipped 처리 — needs: 줄이랑 같이 주석 풀면 원래대로 돌아감.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: 승인 대기 (GitHub 이슈)
