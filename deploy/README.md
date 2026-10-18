@@ -29,6 +29,9 @@ import secrets; print(secrets.token_urlsafe(32))
 PY
 printf '<위에서 나온 값>' | npx wrangler secret put INGEST_SECRET
 
+printf '<frontend/.env의 VITE_KAKAO_JS_KEY와 같은 값>' | npx wrangler secret put KAKAO_JS_KEY
+                                              # 관리자 "직접 등록" 화면(지도 클릭)이 카카오 지도를 띄우는 데 씀(2026-10-18, B12)
+
 npx wrangler deploy                           # → https://mapit-api.<계정>.workers.dev
 ```
 
@@ -73,6 +76,13 @@ python -m scripts.pull_reports        # 현장 제보·의견 조회 (터미널 
   전부 지우고 `location_changed`도 해제(잘못 눌린 테스트 제보 뭉치 정리용,
   `POST /admin/markers/:id/resolve`).
 - **의견** — "처리완료" 버튼 → 삭제(`DELETE /admin/feedback/:id`).
+- **직접 등록 + 구간형 행사(2026-10-18, B12)** — 행사 탭 "+ 직접 등록"에서 지도를 클릭해
+  좌표를 바로 찍어 마커를 만듦(`POST /admin/markers`, 건물 60m 안이면 입구/중심에 스냅
+  선택 가능). 공사 구간·축제 구간처럼 점이 여러 개면 "구간" 모드로 점을 연속으로 찍고
+  `PUT /admin/zones/:zone_id`로 한 번에 등록 — 같은 `zone_id`를 `zone_order` 순서로 묶고
+  프론트가 선으로 이어 그림(`DELETE /admin/zones/:zone_id`로 구간째 삭제). `GET
+  /admin/buildings`(건물 코드·이름·좌표)가 지도 클릭 스냅에 씀. `category`에 "공사/통제"
+  추가됨. 자세한 계약은 `docs/ADMIN_REDESIGN.md` §4-3·4-6.
 - 데이터 호출만 Bearer 인증, 페이지 자체는 누구나 열림(로그인 폼 셸이라 문제 없음).
 
 ## 로컬에서 돌려보기 (인증 불필요)

@@ -163,6 +163,7 @@ npx wrangler deploy                     # deploy/worker/에서
 | `INGEST_SECRET` | Worker secret | `/admin/*` Bearer 인증(영구). `.env`엔 `MAPIT_INGEST_SECRET`로 미러링해서 로컬 스크립트가 씀 |
 | `TEMP_ADMIN_SECRET`/`TEMP_ADMIN_EXPIRES` | Worker secret | 발표·시연용 기한부 `/admin/*` 인증, 위 §2 "발표·시연용 기한부 임시 키" 참고. 둘 다 없으면 비활성 |
 | `GITHUB_DISPATCH_TOKEN` | Worker secret | §2 cron이 GitHub `workflow_dispatch`를 부를 때 쓰는 fine-grained PAT(이 repo 한정, Actions 읽기/쓰기) |
+| `KAKAO_JS_KEY` | Worker secret | `GET /admin` 응답에서 `admin.js`의 `__KAKAO_JS_KEY__`를 치환 — 관리자 "직접 등록" 화면의 지도용(2026-10-18, B12). `frontend/`의 `VITE_KAKAO_JS_KEY`와 같은 값 |
 | `ALLOWED_ORIGIN` | `wrangler.jsonc` vars | CORS 허용 origin(프론트 배포 도메인 + localhost) |
 | `MAPIT_WORKER_URL` | 로컬 `.env` | 로컬 스크립트가 API를 호출할 주소 |
 | `VITE_API_BASE`/`VITE_KAKAO_JS_KEY`/`VITE_ENABLE_INPUT` | 프론트 빌드 환경변수 | `frontend/CLAUDE.md` 참고 |
