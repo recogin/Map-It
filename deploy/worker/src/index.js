@@ -38,6 +38,12 @@
  *   GET    /admin/submissions         Bearer — 최근 제출 전체(상태 무관, admin 페이지 모니터링용)
  *   POST   /admin/submissions/:id/result Bearer — { status: done|failed, result? } 처리 결과 반영
  *   DELETE /admin/submissions/:id     Bearer — 제출 1건 삭제(스팸/테스트 정리용)
+ *   GET    /admin/buildings           Bearer — 건물 코드·이름·좌표(첫 입구, 없으면 중심) 목록. 직접 등록 화면용(B12)
+ *   POST   /admin/markers             Bearer — { marker: {...}, submission_id? } 한 곳 직접 등록. submission_id
+ *                                     있으면 그 제출을 done 처리(B12, docs/ADMIN_REDESIGN.md §4-3)
+ *   PUT    /admin/zones/:zone_id      Bearer — 구간형 행사 만들기/통째로 바꾸기(그 zone_id의 줄을 전부 지우고 새로).
+ *                                     { title, date_*, summary?, category?, points: [{lat,lng,label,...}] } (B12, §4-6)
+ *   DELETE /admin/zones/:zone_id      Bearer — 그 구간의 마커 전부 삭제
  *   GET    /special-period            공개 — 활성 중인 특별 기간(축제 등) 배너/마커색.
  *                                     비활성이면 { active: false }만
  *   GET    /admin/special-period      Bearer — 현재 설정값 그대로(활성 무관, admin 편집용)
@@ -47,6 +53,7 @@
  */
 
 import { ADMIN_HTML } from "./admin.js";
+import KAIST_BUILDINGS from "../../../maps/kaist/buildings.json";
 
 // 일부러 "result"는 안 넣는다 — 스케줄 재업로드(push_kapo_venues.py 재실행)가
 // 일어나도 admin이 넣어둔 경기 결과가 덮어써지지 않게, 그 컬럼은 /admin/markers/:id/result
@@ -173,7 +180,8 @@ export default {
         // (실제로 한 번 있었음: JS 문법 오류 고친 뒤에도 브라우저가 이전 버전을 계속
         // 보여줘서 "백엔드만 되고 프론트는 안 됨"처럼 보이는 문제가 있었다) 바로
         // 헷갈린다. 매번 최신 버전을 받게 강제한다.
-        return new Response(ADMIN_HTML, {
+        const html = ADMIN_HTML.replace("__KAKAO_JS_KEY__", env.KAKAO_JS_KEY || "");
+        return new Response(html, {
           status: 200,
           headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
         });
@@ -288,6 +296,19 @@ export default {
       const submissionIdMatch = pathname.match(/^\/admin\/submissions\/(\d+)$/);
       if (request.method === "DELETE" && submissionIdMatch) {
         return await adminDeleteRow(request, env, cors, "submissions", Number(submissionIdMatch[1]));
+      }
+      if (request.method === "GET" && pathname === "/admin/buildings") {
+        return await adminListBuildings(request, env, cors);
+      }
+      if (request.method === "POST" && pathname === "/admin/markers") {
+        return await adminCreateMarker(request, env, cors);
+      }
+      const zoneMatch = pathname.match(/^\/admin\/zones\/([^/]+)$/);
+      if (request.method === "PUT" && zoneMatch) {
+        return await adminPutZone(request, env, cors, zoneMatch[1]);
+      }
+      if (request.method === "DELETE" && zoneMatch) {
+        return await adminDeleteZone(request, env, cors, zoneMatch[1]);
       }
       return json({ detail: "not found" }, 404, cors);
     } catch (err) {
@@ -855,7 +876,7 @@ async function adminResetField(request, env, cors, id) {
 // LLM이 분류하는 종류(2026-10-12). "비행사"는 여기 안 넣음 — 그건 마커를
 // 남겨두는 값이 아니라 DELETE 대상이라, PATCH로 붙이면 안 됨(enrich 스크립트는
 // is_event:false면 DELETE 호출, true면 이 셋 중 하나로 PATCH).
-const MARKER_CATEGORIES = ["세미나/강연", "행사/공연", "동아리 행사"];
+const MARKER_CATEGORIES = ["세미나/강연", "행사/공연", "동아리 행사", "공사/통제"];
 
 async function adminPatchMarker(request, env, cors, id) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
@@ -993,6 +1014,136 @@ async function adminDeleteMarker(request, env, cors, id) {
     ]);
   }
   return json({ ok: true }, 200, cors);
+}
+
+/* ---------- 직접 등록 + 구간형 행사 (B12, 2026-10-18, docs/ADMIN_REDESIGN.md §4-3·4-6) ---------- */
+
+// 건물 코드→좌표. 자동 수집(core/geocoder.py)과 같은 규칙: 첫 입구, 없으면 중심.
+function buildingCoord(entry) {
+  const p = (entry.entrances && entry.entrances[0]) || entry.centroid;
+  return p ? { lat: p.lat, lng: p.lon } : null;
+}
+
+// "YYYY-MM-DD" + "HH:MM"(KST, UTC+9)을 UTC ISO로. 직접 등록 화면이 날짜·시간만
+// 주고 expires_at은 서버가 계산한다(자동 수집은 Python core/ttl_manager가 이미 계산해서 줌).
+function expiresAtFromKst(dateStr, timeStr) {
+  return new Date(`${dateStr}T${timeStr}:00+09:00`).toISOString();
+}
+
+async function adminListBuildings(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const rows = Object.entries(KAIST_BUILDINGS)
+    .map(([code, entry]) => {
+      const coord = buildingCoord(entry);
+      return coord ? { code, name: entry.name, lat: coord.lat, lng: coord.lng } : null;
+    })
+    .filter(Boolean);
+  return json(rows, 200, cors);
+}
+
+async function adminCreateMarker(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const body = await request.json().catch(() => ({}));
+  const m = body.marker || {};
+
+  const title = typeof m.title === "string" ? m.title.trim() : "";
+  if (!title || title.length > 120) return json({ detail: "제목은 앞뒤 공백을 뺀 1~120자여야 합니다." }, 400, cors);
+  if (typeof m.date_start !== "string" || !m.date_start) return json({ detail: "date_start가 필요합니다." }, 400, cors);
+  if (typeof m.lat !== "number" || typeof m.lng !== "number") return json({ detail: "lat·lng이 필요합니다." }, 400, cors);
+  if (m.geocode_source !== "manual_snap" && m.geocode_source !== "manual_click") {
+    return json({ detail: "geocode_source는 manual_snap 또는 manual_click이어야 합니다." }, 400, cors);
+  }
+  if (m.category !== undefined && m.category !== null && !MARKER_CATEGORIES.includes(m.category)) {
+    return json({ detail: `category는 ${MARKER_CATEGORIES.join(", ")} 중 하나이거나 null이어야 합니다.` }, 400, cors);
+  }
+
+  const dateEnd = m.date_end || null;
+  const isMultiday = dateEnd && dateEnd !== m.date_start ? 1 : 0;
+  const locationRaw = m.building_name ? (m.room ? `${m.building_name} ${m.room}` : m.building_name) : null;
+  const expiresAt = expiresAtFromKst(dateEnd || m.date_start, m.time_end || "23:59");
+  const now = new Date().toISOString();
+  const naturalKey = `manual-${crypto.randomUUID()}`;
+
+  await env.DB.prepare(
+    `INSERT INTO markers (
+       natural_key, environment, title, date_start, date_end, time_start, time_end, is_multiday,
+       building_code, building_name, room, location_raw, location_changed, summary, category,
+       lat, lng, geocode_source, expires_at, created_at, updated_at
+     ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)`,
+  ).bind(
+    naturalKey, "kaist", title, m.date_start, dateEnd, m.time_start || null, m.time_end || null, isMultiday,
+    m.building_code || null, m.building_name || null, m.room || null, locationRaw, 0, m.summary || null,
+    m.category || null, m.lat, m.lng, m.geocode_source, expiresAt, now, now,
+  ).run();
+
+  const row = await env.DB.prepare(`SELECT * FROM markers WHERE natural_key = ?1`).bind(naturalKey).first();
+
+  if (body.submission_id) {
+    await env.DB.prepare(`UPDATE submissions SET status = ?2, result = ?3, processed_at = ?4 WHERE id = ?1`)
+      .bind(body.submission_id, "done", title.slice(0, 500), now).run();
+  }
+
+  return json(toAdminRow(row), 201, cors);
+}
+
+async function adminPutZone(request, env, cors, zoneId) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const body = await request.json().catch(() => ({}));
+
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  if (!title || title.length > 120) return json({ detail: "제목은 앞뒤 공백을 뺀 1~120자여야 합니다." }, 400, cors);
+  if (typeof body.date_start !== "string" || !body.date_start) return json({ detail: "date_start가 필요합니다." }, 400, cors);
+  const points = Array.isArray(body.points) ? body.points : [];
+  if (points.length < 2) return json({ detail: "points는 2개 이상이어야 합니다." }, 400, cors);
+  for (const p of points) {
+    if (typeof p.lat !== "number" || typeof p.lng !== "number" || typeof p.label !== "string") {
+      return json({ detail: "points의 각 점은 lat·lng·label이 필요합니다." }, 400, cors);
+    }
+  }
+  if (body.category !== undefined && body.category !== null && !MARKER_CATEGORIES.includes(body.category)) {
+    return json({ detail: `category는 ${MARKER_CATEGORIES.join(", ")} 중 하나이거나 null이어야 합니다.` }, 400, cors);
+  }
+
+  const dateEnd = body.date_end || null;
+  const isMultiday = dateEnd && dateEnd !== body.date_start ? 1 : 0;
+  const expiresAt = expiresAtFromKst(dateEnd || body.date_start, body.time_end || "23:59");
+  const now = new Date().toISOString();
+
+  const { results: existing } = await env.DB.prepare(`SELECT id, natural_key FROM markers WHERE zone_id = ?1`).bind(zoneId).all();
+
+  await env.DB.batch([
+    ...tombstoneStatements(env, existing || [], "zone_replace"),
+    env.DB.prepare(`DELETE FROM marker_reports WHERE marker_id IN (SELECT id FROM markers WHERE zone_id = ?1)`).bind(zoneId),
+    env.DB.prepare(`DELETE FROM markers WHERE zone_id = ?1`).bind(zoneId),
+    ...points.map((p, i) => env.DB.prepare(
+      `INSERT INTO markers (
+         natural_key, environment, title, date_start, date_end, time_start, time_end, is_multiday,
+         building_code, building_name, room, location_raw, location_changed, summary, category,
+         lat, lng, geocode_source, zone_id, zone_order, expires_at, created_at, updated_at
+       ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)`,
+    ).bind(
+      `manual-${zoneId}-${i + 1}`, "kaist", title, body.date_start, dateEnd, body.time_start || null, body.time_end || null,
+      isMultiday, p.building_code || null, p.building_name || null, null, p.label, 0, body.summary || null,
+      body.category || null, p.lat, p.lng, "manual_click", zoneId, i + 1, expiresAt, now, now,
+    )),
+  ]);
+
+  const { results } = await env.DB.prepare(`SELECT * FROM markers WHERE zone_id = ?1 ORDER BY zone_order`).bind(zoneId).all();
+  return json({ markers: (results || []).map(toAdminRow) }, 200, cors);
+}
+
+async function adminDeleteZone(request, env, cors, zoneId) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const { results } = await env.DB.prepare(`SELECT id, natural_key FROM markers WHERE zone_id = ?1`).bind(zoneId).all();
+  const rows = results || [];
+  if (rows.length) {
+    await env.DB.batch([
+      ...tombstoneStatements(env, rows, "admin_zone_delete"),
+      env.DB.prepare(`DELETE FROM marker_reports WHERE marker_id IN (SELECT id FROM markers WHERE zone_id = ?1)`).bind(zoneId),
+      env.DB.prepare(`DELETE FROM markers WHERE zone_id = ?1`).bind(zoneId),
+    ]);
+  }
+  return json({ deleted: rows.length }, 200, cors);
 }
 
 /* ---------- 관리 페이지 (GET /admin) ---------- */

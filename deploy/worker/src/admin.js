@@ -288,6 +288,76 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     .raw-head { height: 52px; padding: 0 16px; }
     .raw-body { padding: 14px 16px; }
   }
+  /* 10·11 직접 등록 — 한 곳 · 구간 (Figma Admin 357:573) */
+  body.cr-open { overflow: hidden; }
+  .creator { position: fixed; inset: 0; z-index: 14; background: var(--sunken); } /* 수정 창(15)·확인 창(20)보다 아래 */
+  .cr { display: flex; flex-direction: column; height: 100%; }
+  .cr-top { flex: none; display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .cr-top-title { flex: 1; min-width: 0; }
+  .cr-top .buttons { display: flex; gap: 8px; }
+  .cr-body { flex: 1; min-height: 0; display: flex; }
+  .cr-raw { flex: none; width: 340px; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); }
+  .cr-map { position: relative; flex: 1; min-width: 0; background: #e8eaed; }
+  .cr-map-canvas { position: absolute; inset: 0; }
+  .cr-map-top { position: absolute; top: 16px; left: 16px; right: 16px; z-index: 5; display: flex; pointer-events: none; }
+  .cr-map-bottom { position: absolute; bottom: 16px; left: 16px; right: 72px; z-index: 5; display: flex; pointer-events: none; }
+  .cr-map-top > *, .cr-map-bottom > * { pointer-events: auto; }
+  .cr-map-msg { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: #e8eaed; }
+  .cr-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 8px rgba(18, 20, 23, 0.16); color: var(--text-primary); font-size: 13px; font-weight: 500; }
+  .cr-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .cr-chip .dot--zone { width: 8px; height: 8px; background: #e07b00; }
+  .cr-chip--tools { padding: 6px 6px 6px 16px; border-radius: 12px; }
+  .cr-chip--note { border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 400; color: var(--text-body); }
+  .cr-snap { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 2px 8px rgba(18, 20, 23, 0.16); color: var(--text-primary); }
+  .cr-snap-btns { display: flex; gap: 8px; }
+  .opt { height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13px; }
+  .opt--on { border-color: var(--accent); background: var(--mint); color: var(--accent); font-weight: 600; }
+  .cr-form { flex: none; width: 460px; display: flex; flex-direction: column; gap: 16px; padding: 24px; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--border); }
+  .cr-seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--sunken); }
+  .cr-seg button { flex: 1; height: 34px; border: none; border-radius: 8px; background: none; color: var(--text-muted); font-size: 13px; }
+  .cr-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+  .cr-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 13px; color: var(--text-body); }
+  .cat[aria-pressed="true"] { border-color: var(--accent); background: var(--mint); color: var(--accent); font-weight: 600; }
+  .cat--zone[aria-pressed="true"] { border-color: #e07b00; background: #fff4e5; color: #b45309; }
+  .cat:disabled, .cr-form .input:disabled { opacity: 0.6; cursor: default; }
+  .two { display: flex; gap: 12px; }
+  .two > .field { flex: 1; min-width: 0; }
+  .cr-hint { margin-top: -8px; }
+  .cr-loc { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px; background: var(--mint); color: var(--accent); }
+  .cr-loc--empty { background: var(--sunken); color: var(--text-muted); font-size: 13px; }
+  .cr-radio { flex-wrap: wrap; }
+  .cr-radio > span { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px; }
+  .cr-select { margin-top: 6px; height: 36px; }
+  .cr-pts { list-style: none; padding: 0; border: 1px solid var(--border); border-radius: 10px; }
+  .cr-pt { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; }
+  .cr-pt + .cr-pt { border-top: 1px solid var(--border); }
+  .cr-pt--moving { background: #fff4e5; }
+  .cr-pt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .cr-pt-label { height: 30px; padding: 0 8px; font-size: 13px; }
+  .cr-num { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #e07b00; color: #fff; font-size: 11px; font-weight: 700; }
+  .cr-num--end { background: #fff; color: #e07b00; box-shadow: inset 0 0 0 2px #e07b00; }
+  .icon-btn { width: 28px; height: 28px; border: none; border-radius: 6px; background: none; color: var(--text-muted); }
+  .icon-btn:hover:not(:disabled) { background: var(--sunken); }
+  .icon-btn:disabled { color: var(--border); cursor: default; }
+  .cr-pin { width: 28px; height: 36px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31 39.5'%3E%3Cpath d='M15.5 1.5C7.8 1.5 1.5 7.8 1.5 15.5C1.5 25.3 15.5 38 15.5 38C15.5 38 29.5 25.3 29.5 15.5C29.5 7.8 23.2 1.5 15.5 1.5Z' fill='%230e8a4c' stroke='white' stroke-width='2.5'/%3E%3Ccircle cx='15.5' cy='15.5' r='4.2' fill='white'/%3E%3C/svg%3E"); filter: drop-shadow(0 2px 3px rgba(18, 20, 23, 0.3)); }
+  .cr-ghost { width: 12px; height: 12px; border: 2px dashed var(--text-muted); border-radius: 50%; }
+  .cr-dot { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; border-radius: 50%; background: #e07b00; color: #fff; font: 700 12px/1 var(--font); box-shadow: 0 2px 6px rgba(18, 20, 23, 0.25); }
+  .cr-dot--end { background: #fff; border-color: #e07b00; color: #e07b00; }
+  .cr-dot--moving { outline: 3px solid rgba(224, 123, 0, 0.35); }
+  .zone-row-title { display: flex; align-items: center; gap: 12px; }
+  .zone-thumb { flex: none; display: block; border-radius: 8px; }
+  .zone-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .zone-tag { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: #fff4e5; color: #b45309; font-size: 12px; font-weight: 700; vertical-align: 1px; }
+  .zone-route { font-size: 13px; color: var(--text-body); }
+  @media (max-width: 900px) {
+    .cr-top { flex-wrap: wrap; padding: 10px 16px; }
+    .cr-body { flex-direction: column; overflow-y: auto; }
+    .cr-raw { width: auto; max-height: 30vh; border-right: none; border-bottom: 1px solid var(--border); }
+    .cr-map { flex: none; height: 55vh; }
+    .cr-form { width: auto; overflow: visible; border-left: none; padding: 16px; }
+    .cr-chip { white-space: normal; }
+  }
 </style>
 </head>
 <body>
@@ -342,6 +412,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     </div>
   </div>
 </div>
+<div id="creator" class="creator" hidden></div>
 <div id="drawer" class="scrim scrim--drawer" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
@@ -360,12 +431,13 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     expire: false, // POST /admin/markers/:id/expire — 지도에서 내리고 며칠 남겨 두기
     bold: true,    // 내용의 **굵게** 표시 — 사용자 화면이 같은 규칙으로 그리게 된 뒤에 켠다(docs/OPEN_ITEMS.md 3절)
     rich: true,    // 내용의 초록(==글자==)·링크([글자](주소))·목록(- )·작은 제목(## ) — 사용자 화면(F6)이 배포된 뒤에 켠다
+    create: true,  // POST /admin/markers · PUT·DELETE /admin/zones/:id · GET /admin/buildings — 직접 등록(한 곳·구간). B12 배포 완료(2026-10-18)
     end: true,     // POST /admin/markers/:id/end — 관리자 종료 처리(회색 핀으로 3일 남음). 되돌리기는 reset-field(expires_at)
   };
   var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게
   var SUMMARY_MAX = 2000;
 
-  var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null };
+  var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null, buildings: null };
   var U = { route: "overview", inboxTab: "field", evPeriod: "upcoming", evSearch: "", evFixOnly: false, evSelected: {}, evPage: 1, subOpen: {},
     evEditing: null, evDraft: "", drawerId: null, rawRowId: null };
 
@@ -577,20 +649,24 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   }
   function readRoute() {
     var parts = (location.hash || "#/overview").replace(/^#\/?/, "").split("/");
-    var route = ["overview", "events", "inbox", "survey", "settings"].indexOf(parts[0]) >= 0 ? parts[0] : "overview";
-    U.route = route;
+    var route = ["overview", "events", "inbox", "survey", "settings", "create", "zone"].indexOf(parts[0]) >= 0 ? parts[0] : "overview";
+    if ((route === "create" || route === "zone") && !CAN.create) route = "events";
+    U.route = route; U.crArg = parts.slice(1);
     if (route === "inbox" && ["field", "event", "issue"].indexOf(parts[1]) >= 0) U.inboxTab = parts[1];
   }
   window.addEventListener("hashchange", function () { readRoute(); render(); window.scrollTo(0, 0); });
 
   function render() {
+    var navRoute = U.route === "zone" || (U.route === "create" && U.crArg[0] !== "sub") ? "events" : U.route === "create" ? "inbox" : U.route;
     document.querySelectorAll(".nav-item").forEach(function (a) {
-      if (a.dataset.route === U.route) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.dataset.route === navRoute) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     var c = inboxCounts(), total = c.field + c.event + c.issue;
     $("navInboxCount").textContent = total;
     $("navInboxCount").hidden = !total;
     $("navInboxCount").parentNode.dataset.tip = "제보함" + (total ? " · " + total : "");
+    if (U.route === "create" || U.route === "zone") { renderCreator(); return; }
+    if (CR) closeCreator();
     ({ overview: renderOverview, events: renderEvents, inbox: renderInbox, survey: renderSurvey, settings: renderSettings })[U.route]();
   }
   function titleHtml(title, sub, right) {
@@ -661,6 +737,13 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       if (q && ((m.title || "") + " " + place(m)).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
+    // 구간은 점마다 줄이 있지만 목록에는 한 줄로 — 첫 점 줄에 구간 전체(zone)를 붙인다.
+    var zones = zoneGroups(), seen = {};
+    list = list.filter(function (m) {
+      if (!m.zone_id || !zones[m.zone_id]) return true;
+      if (seen[m.zone_id]) return false;
+      seen[m.zone_id] = true; return true;
+    }).map(function (m) { return m.zone_id && zones[m.zone_id] ? Object.assign({}, zones[m.zone_id][0], { _zone: zones[m.zone_id] }) : m; });
     var key = function (m) { return m.date_start + " " + (m.time_start || "99:99"); };
     list.sort(function (a, b) { return key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0; });
     if (U.evPeriod === "past") list.reverse();
@@ -669,7 +752,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   function renderEvents() {
     var up = S.markers.filter(function (m) { return !isPast(m); }).length;
     var seg = function (key, text) { return '<button type="button" data-act="period" data-v="' + key + '" aria-pressed="' + (U.evPeriod === key) + '">' + text + "</button>"; };
-    view.innerHTML = titleHtml("행사", "자동으로 올라온 행사를 한꺼번에 확인하고 정리해요") +
+    view.innerHTML = titleHtml("행사", "자동으로 올라온 행사를 한꺼번에 확인하고 정리해요", CAN.create ? '<a class="btn btn--primary" href="#/create">+ 직접 등록</a>' : "") +
       '<div class="toolbar"><input id="evSearch" class="input" type="search" placeholder="제목·장소 검색" aria-label="제목·장소 검색" value="' + esc(U.evSearch) + '" />' +
       '<div class="segment segment--sm">' + seg("upcoming", "다가오는 행사 " + up) + seg("past", "지난 행사 " + (S.markers.length - up)) + seg("all", "전체 " + S.markers.length) + "</div>" +
       '<label class="toggle"><input id="evFixOnly" class="check" type="checkbox"' + (U.evFixOnly ? " checked" : "") + " />손볼 것만 <span id=\"evFixCount\"></span></label></div>" +
@@ -695,9 +778,10 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     if (!rows.length) {
       html += '<div class="card empty">' + (S.markers.length ? "조건에 맞는 행사가 없어요." : "등록된 행사가 없어요.") + "</div>";
     } else {
-      var allOn = rows.every(function (m) { return U.evSelected[m.id]; });
+      var allOn = rows.every(function (m) { return (m._zone || [m]).every(function (x) { return U.evSelected[x.id]; }); });
       html += '<div class="table-card"><table><thead><tr><th style="width:38px"><input class="check" type="checkbox" data-act="ev-all" aria-label="이 쪽 모두 선택"' + (allOn ? " checked" : "") + " /></th><th>제목</th><th>일시</th><th>장소</th><th>상태</th><th>출처</th><th></th></tr></thead><tbody>" +
         rows.map(function (m) {
+          if (m._zone) return zoneRowHtml(m);
           var on = !!U.evSelected[m.id];
           return '<tr class="' + (on ? "selected" : "") + '"><td><input class="check" type="checkbox" data-act="ev-select" data-id="' + m.id + '" aria-label="선택"' + (on ? " checked" : "") + " /></td>" +
             "<td>" + titleCellHtml(m) + "</td>" +
@@ -731,6 +815,19 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     }
     if (!CAN.edit) return '<span class="cell-title">' + esc(m.title) + "</span>";
     return '<button class="cell-title title-btn" data-act="ev-title" data-id="' + m.id + '" title="눌러서 제목 고치기">' + esc(m.title) + "</button>";
+  }
+  // 행사 탭의 구간 한 줄 — 선 모양 미리보기 + 공사/통제 딱지 + 제목 + 어디서 어디까지 + 기간(Figma 359:576 정할 것 1).
+  function zoneRowHtml(m) {
+    var rows = m._zone, ids = rows.map(function (x) { return x.id; }), on = ids.every(function (x) { return U.evSelected[x]; });
+    return '<tr class="' + (on ? "selected" : "") + '"><td><input class="check" type="checkbox" data-act="ev-select" data-id="' + ids.join(",") + '" aria-label="선택"' + (on ? " checked" : "") + " /></td>" +
+      '<td><div class="zone-row-title">' + zoneThumbSvg(rows) + '<div class="zone-row-text"><a class="cell-title title-btn" href="#/zone/' + encodeURIComponent(m.zone_id) + '"><span class="zone-tag">' + esc(m.category || "구간") + "</span>" + esc(m.title) + "</a>" +
+      '<span class="zone-route">' + esc(zoneRoute(rows)) + "</span></div></div></td>" +
+      '<td class="nowrap">' + esc(fmtWhen(m)) + "</td>" +
+      '<td><span class="muted">구간</span></td>' +
+      "<td>" + labelsHtml(markerFlags(m).concat(endNote(m))) + "</td>" +
+      '<td class="nowrap"><span class="muted">직접 등록</span></td>' +
+      '<td><div class="cell-actions"><a class="link" href="#/zone/' + encodeURIComponent(m.zone_id) + '">수정</a>' +
+      '<button class="link danger" data-act="zone-delete" data-v="' + esc(m.zone_id) + '">삭제</button></div></td></tr>';
   }
   function markerById(id) { return S.markers.filter(function (x) { return String(x.id) === String(id); })[0]; }
   // 고친 값을 서버에 보내고, 돌려받은 행사로 목록의 그 줄만 바꾼다.
@@ -1095,6 +1192,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
           "<td>" + (s.email ? esc(s.email) : '<span class="muted">—</span>') + "</td>" +
           '<td class="nowrap muted">' + esc(fmtAgo(s.created_at)) + "</td>" +
           '<td><div class="cell-actions"><button class="link" data-act="sub-toggle" data-id="' + s.id + '">' + (open ? "접기" : "원문 보기") + "</button>" +
+          (CAN.create && s.status !== "done" ? '<a class="link" href="#/create/sub/' + s.id + '">직접 등록</a>' : "") +
           (s.status === "done" && s.result ? '<button class="link" data-act="sub-find" data-v="' + esc(s.result.split(",")[0].trim()) + '">행사 보기</button>' : "") +
           '<button class="link danger" data-act="sub-delete" data-id="' + s.id + '">삭제</button></div></td></tr>';
       }).join("") + "</tbody></table></div>";
@@ -1184,19 +1282,405 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   }
 
   /* ---------- 누름 처리 ---------- */
+  /* ---------- 10·11 직접 등록 (한 곳 · 구간) — Figma Admin 357:573 ---------- */
+  // 지도를 눌러 좌표를 찍는다. 한 곳은 가까운 건물 입구에 맞출 수 있고, 구간은 점을 차례로 찍어 선으로 잇는다.
+  // 구간은 점마다 행사 줄이 하나씩 생기고 같은 zone_id로 묶인다(zone_order = 점 순서). 제목·기간·내용·분류는 구간 공통.
+  var KAKAO_KEY = "__KAKAO_JS_KEY__"; // GET /admin이 env.KAKAO_JS_KEY로 바꿔 끼운다(사용자 화면과 같은 JavaScript 키)
+  var CAMPUS = { lat: 36.3721, lng: 127.3604 };
+  var SNAP_M = 60;                    // 이 거리 안에 건물 좌표가 있으면 "건물에 맞추기"를 권한다
+  var LABEL_M = 90;                   // 구간 점 이름을 가까운 건물로 붙이는 거리
+  var CATEGORIES = ["세미나/강연", "행사/공연", "동아리 행사", "공사/통제"];
+  var ZONE_CAT = "공사/통제";
+  var CR = null, crMap = null, crOverlays = [], kakaoReady = null;
+
+  function loadKakao() {
+    if (window.kakao && window.kakao.maps && window.kakao.maps.LatLng) return Promise.resolve(window.kakao);
+    if (kakaoReady) return kakaoReady;
+    kakaoReady = new Promise(function (resolve, reject) {
+      if (!KAKAO_KEY || KAKAO_KEY.indexOf("__") === 0) { reject(new Error("no-key")); return; }
+      var s = document.createElement("script");
+      s.src = "https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=" + encodeURIComponent(KAKAO_KEY);
+      s.onload = function () { window.kakao.maps.load(function () { resolve(window.kakao); }); };
+      s.onerror = function () { reject(new Error("load")); };
+      document.head.appendChild(s);
+    });
+    kakaoReady.catch(function () { kakaoReady = null; });
+    return kakaoReady;
+  }
+  async function loadBuildings() {
+    if (S.buildings) return S.buildings;
+    try { S.buildings = await api("/admin/buildings"); } catch (e) { S.buildings = []; }
+    return S.buildings;
+  }
+  function distM(a, b) {
+    var R = 6371000, toR = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * toR, dLng = (b.lng - a.lng) * toR;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function nearestBuilding(p, within) {
+    var best = null, bestD = Infinity;
+    (S.buildings || []).forEach(function (b) { var d = distM(p, b); if (d < bestD) { bestD = d; best = b; } });
+    return best && bestD <= within ? { code: best.code, name: best.name, lat: best.lat, lng: best.lng, dist: Math.round(bestD) } : null;
+  }
+  function shortName(name) { return String(name || "").replace(/\s*\([^)]*\)\s*$/, "").trim(); }
+  function pointLabel(p, i) { var b = nearestBuilding(p, LABEL_M); return b ? shortName(b.name) + " 앞" : "점 " + (i + 1); }
+  function newZoneId() { return "zone-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  // 구간 = 같은 zone_id 줄들. 순서대로 정렬해 돌려준다.
+  function zoneGroups() {
+    var by = {};
+    S.markers.forEach(function (m) { if (m.zone_id) (by[m.zone_id] = by[m.zone_id] || []).push(m); });
+    Object.keys(by).forEach(function (k) { by[k].sort(function (a, b) { return (a.zone_order || 0) - (b.zone_order || 0); }); });
+    return by;
+  }
+  function routeText(labels) {
+    labels = labels.filter(Boolean);
+    if (labels.length > 3) labels = [labels[0], "…", labels[labels.length - 1]];
+    return labels.join(" → ");
+  }
+  function zoneRoute(rows) { return routeText(rows.map(function (m) { return m.location_raw || m.building_name || ""; })); }
+  // 선 모양 미리보기 — 지도 타일 없이 점만 비율대로 그린다(행사 탭 구간 줄, 구간 고르기 목록).
+  function zoneThumbSvg(pts, w, h) {
+    w = w || 84; h = h || 56;
+    var ok = pts.filter(function (p) { return p.lat != null && p.lng != null; });
+    if (ok.length < 2) return '<svg class="zone-thumb" width="' + w + '" height="' + h + '" aria-hidden="true"></svg>';
+    var k = Math.cos(ok[0].lat * Math.PI / 180);
+    var xs = ok.map(function (p) { return p.lng * k; }), ys = ok.map(function (p) { return p.lat; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var pad = 8, sc = Math.min((w - 2 * pad) / Math.max(maxX - minX, 1e-9), (h - 2 * pad) / Math.max(maxY - minY, 1e-9));
+    var ox = (w - (maxX - minX) * sc) / 2, oy = (h - (maxY - minY) * sc) / 2;
+    var xy = ok.map(function (p, i) { return [(ox + (xs[i] - minX) * sc).toFixed(1), (h - oy - (ys[i] - minY) * sc).toFixed(1)]; });
+    return '<svg class="zone-thumb" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '" aria-hidden="true">' +
+      '<rect width="' + w + '" height="' + h + '" rx="8" fill="#e8eaed"/>' +
+      '<polyline points="' + xy.map(function (q) { return q.join(","); }).join(" ") + '" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<polyline points="' + xy.map(function (q) { return q.join(","); }).join(" ") + '" fill="none" stroke="#e07b00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="' + xy[0][0] + '" cy="' + xy[0][1] + '" r="3.5" fill="#e07b00" stroke="#fff" stroke-width="1.5"/></svg>';
+  }
+
+  // 경로: #/create(행사 탭) · #/create/zone · #/create/sub/<제출 id>(제보함) · #/zone/<zone_id>(구간 고치기)
+  function creatorKey() { return U.route + "/" + (U.crArg || []).join("/"); }
+  function blankCreator(mode, from) {
+    return { key: creatorKey(), mode: mode, from: from, subId: null, raw: "", editZone: null, zoneChoice: "new", joinZone: "",
+      title: "", category: mode === "zone" ? ZONE_CAT : "", ds: "", de: "", ts: "", te: "", room: "", summary: "",
+      click: null, snap: null, useSnap: true, points: [], drawing: true, moving: null, saving: false, dirty: false };
+  }
+  function initCreator() {
+    var arg = U.crArg || [];
+    if (U.route === "zone") {
+      var rows = zoneGroups()[arg[0]];
+      if (!rows) return null;
+      var c = blankCreator("zone", "events"), f = rows[0];
+      c.editZone = arg[0]; c.title = f.title || ""; c.category = f.category || ZONE_CAT; c.ds = f.date_start || ""; c.de = f.date_end || "";
+      c.ts = f.time_start || ""; c.te = f.time_end || ""; c.summary = f.summary || "";
+      c.points = rows.map(function (m, i) { return { lat: m.lat, lng: m.lng, label: m.location_raw || pointLabel(m, i), code: m.building_code, name: m.building_name }; });
+      c.drawing = false;
+      return c;
+    }
+    if (arg[0] === "sub") {
+      var s = S.submissions.filter(function (x) { return String(x.id) === String(arg[1]); })[0];
+      var c2 = blankCreator("place", "inbox");
+      if (s) { c2.subId = s.id; c2.raw = s.text || s.url || ""; c2.title = (splitSubmission(c2.raw).body.split("\n").filter(function (l) { return l.trim(); })[0] || "").trim().slice(0, TITLE_MAX); }
+      return c2;
+    }
+    return blankCreator(arg[0] === "zone" ? "zone" : "place", "events");
+  }
+  function crBack() { return CR && CR.from === "inbox" ? "#/inbox/event" : "#/events"; }
+
+  function renderCreator() {
+    if (!CR || CR.key !== creatorKey()) {
+      destroyCrMap();
+      CR = initCreator();
+      if (!CR) { toast("그 구간을 찾지 못했어요.", true); location.hash = "#/events"; return; }
+    } else if ($("creator").querySelector(".cr")) {
+      // 같은 화면을 다시 그릴 때(새로 고침 등)는 지도를 그대로 두고 입력 칸만 다시 그린다.
+      syncCrForm(); renderCrForm(); renderCrMapUi(); drawCrOverlays();
+      return;
+    }
+    var editing = !!CR.editZone;
+    var heading = editing ? "구간 고치기" : "행사 직접 등록";
+    var subRow = S.submissions.filter(function (x) { return x.id === CR.subId; })[0];
+    var sub = CR.subId != null ? "행사 제보에서" + (subRow && subRow.created_at ? " · " + esc(fmtAgo(subRow.created_at)) : "") : editing ? "행사 탭에서 · 제목·기간·내용과 점을 함께 고쳐요" : "행사 탭에서 새로 만들기";
+    $("creator").innerHTML =
+      '<div class="cr" role="dialog" aria-modal="true" aria-labelledby="crHeading">' +
+      '<div class="cr-top"><a class="link muted" href="' + crBack() + '" data-act="cr-cancel">← ' + (CR.from === "inbox" ? "제보함" : "행사") + "</a>" +
+      '<div class="cr-top-title"><h1 id="crHeading" class="t-title">' + heading + '</h1><p class="t-caption muted">' + sub + "</p></div>" +
+      '<div class="buttons">' + (editing ? '<button type="button" class="btn btn--danger" data-act="cr-zone-delete">구간 삭제</button>' : "") +
+      '<button type="button" class="btn" data-act="cr-cancel">취소</button><button type="button" id="crSubmit" class="btn btn--primary" data-act="cr-submit"></button></div></div>' +
+      '<div class="cr-body">' +
+      (CR.raw ? '<section class="cr-raw"><div class="raw-head"><div class="raw-title"><span class="t-heading">원문</span><span class="t-caption muted">제보한 글 그대로</span></div><div class="raw-actions"><button type="button" class="link" data-act="raw-copy" data-v="crRawBody">복사</button></div></div><div id="crRawBody" class="raw-body">' + esc(CR.raw) + "</div></section>" : "") +
+      '<section class="cr-map"><div id="crMap" class="cr-map-canvas"></div><div id="crMapTop" class="cr-map-top"></div><div id="crMapBottom" class="cr-map-bottom"></div><div id="crMapMsg" class="cr-map-msg" hidden></div></section>' +
+      '<form id="crForm" class="cr-form" novalidate></form></div></div>';
+    $("creator").hidden = false;
+    document.body.classList.add("cr-open");
+    renderCrForm();
+    renderCrMapUi();
+    loadBuildings().then(function () { if (CR) { if (CR.click) recomputeSnap(); renderCrForm(); renderCrMapUi(); } });
+    setupCrMap();
+  }
+  function closeCreator() {
+    destroyCrMap();
+    CR = null;
+    $("creator").hidden = true; $("creator").innerHTML = "";
+    document.body.classList.remove("cr-open");
+  }
+  function destroyCrMap() { crOverlays.forEach(function (o) { o.setMap(null); }); crOverlays = []; crMap = null; }
+
+  async function setupCrMap() {
+    var el = $("crMap"); if (!el) return;
+    try {
+      var kakao = await loadKakao();
+      if (!CR || !$("crMap")) return;
+      var center = new kakao.maps.LatLng(CAMPUS.lat, CAMPUS.lng);
+      crMap = new kakao.maps.Map($("crMap"), { center: center, level: 3 });
+      kakao.maps.event.addListener(crMap, "click", function (ev) { onCrMapClick(ev.latLng.getLat(), ev.latLng.getLng()); });
+      fitCrMap();
+      drawCrOverlays();
+    } catch (e) {
+      var msg = $("crMapMsg");
+      if (msg) { msg.hidden = false; msg.innerHTML = '<p class="t-heading">지도를 불러오지 못했어요</p><p class="muted">' + (e.message === "no-key" ? "지도 키가 설정되지 않았어요(백엔드 KAKAO_JS_KEY)." : "인터넷 연결이나 카카오 지도 도메인 등록을 확인해 주세요.") + "</p>"; }
+    }
+  }
+  function fitCrMap() {
+    if (!crMap) return;
+    var kakao = window.kakao, pts = CR.mode === "zone" ? CR.points : (CR.click ? [placePoint()] : []);
+    if (pts.length >= 2) { var b = new kakao.maps.LatLngBounds(); pts.forEach(function (p) { b.extend(new kakao.maps.LatLng(p.lat, p.lng)); }); crMap.setBounds(b, 60, 60, 60, 60); }
+    else if (pts.length === 1) crMap.setCenter(new kakao.maps.LatLng(pts[0].lat, pts[0].lng));
+  }
+  function placePoint() { return CR.snap && CR.useSnap ? { lat: CR.snap.lat, lng: CR.snap.lng } : CR.click; }
+  function recomputeSnap() { CR.snap = CR.click ? nearestBuilding(CR.click, SNAP_M) : null; }
+
+  function onCrMapClick(lat, lng) {
+    if (!CR || CR.saving) return;
+    var p = { lat: lat, lng: lng };
+    CR.dirty = true;
+    if (CR.mode === "place") {
+      CR.click = p; recomputeSnap(); CR.useSnap = !!CR.snap;
+    } else if (CR.moving != null) {
+      var mp = CR.points[CR.moving]; mp.lat = lat; mp.lng = lng; if (mp.autoLabel !== false) mp.label = pointLabel(p, CR.moving);
+      CR.moving = null;
+    } else if (CR.drawing) {
+      CR.points.push({ lat: lat, lng: lng, label: pointLabel(p, CR.points.length), autoLabel: true });
+    } else return;
+    syncCrForm(); renderCrForm(); renderCrMapUi(); drawCrOverlays();
+  }
+  function crPinEl(cls, text) { var d = document.createElement("div"); d.className = cls; if (text != null) d.textContent = text; return d; }
+  function drawCrOverlays() {
+    crOverlays.forEach(function (o) { o.setMap(null); }); crOverlays = [];
+    if (!crMap) return;
+    var kakao = window.kakao, add = function (o) { o.setMap(crMap); crOverlays.push(o); };
+    var LL = function (p) { return new kakao.maps.LatLng(p.lat, p.lng); };
+    if (CR.mode === "place") {
+      if (!CR.click) return;
+      if (CR.snap && CR.useSnap) add(new kakao.maps.CustomOverlay({ position: LL(CR.click), content: crPinEl("cr-ghost"), xAnchor: 0.5, yAnchor: 0.5, zIndex: 1 }));
+      add(new kakao.maps.CustomOverlay({ position: LL(placePoint()), content: crPinEl("cr-pin"), xAnchor: 0.5, yAnchor: 1, zIndex: 3 }));
+      return;
+    }
+    if (CR.points.length >= 2) {
+      var path = CR.points.map(LL);
+      add(new kakao.maps.Polyline({ path: path, strokeWeight: 10, strokeColor: "#ffffff", strokeOpacity: 1, strokeStyle: "solid", zIndex: 1 }));
+      add(new kakao.maps.Polyline({ path: path, strokeWeight: 6, strokeColor: "#e07b00", strokeOpacity: 1, strokeStyle: "solid", zIndex: 2 }));
+    }
+    CR.points.forEach(function (p, i) {
+      var last = i === CR.points.length - 1 && CR.points.length > 1;
+      add(new kakao.maps.CustomOverlay({ position: LL(p), content: crPinEl("cr-dot" + (last ? " cr-dot--end" : "") + (CR.moving === i ? " cr-dot--moving" : ""), String(i + 1)), xAnchor: 0.5, yAnchor: 0.5, zIndex: 3 }));
+    });
+  }
+  function renderCrMapUi() {
+    var top = $("crMapTop"), bottom = $("crMapBottom"); if (!top || !CR) return;
+    if (CR.mode === "place") {
+      top.innerHTML = '<div class="cr-chip"><i class="dot"></i>지도를 눌러 위치를 찍어요 · 건물 근처면 그 건물에 맞출 수 있어요</div>';
+      bottom.innerHTML = CR.snap ? '<div class="cr-snap"><p class="t-body-med">가까운 건물 ' + esc(CR.snap.code) + " " + esc(shortName(CR.snap.name)) + " · " + CR.snap.dist + "m</p>" +
+        '<div class="cr-snap-btns"><button type="button" class="opt' + (CR.useSnap ? " opt--on" : "") + '" data-act="cr-snap" data-v="1">' + (CR.useSnap ? "✓ " : "") + "건물 입구에 맞춤</button>" +
+        '<button type="button" class="opt' + (!CR.useSnap ? " opt--on" : "") + '" data-act="cr-snap" data-v="0">' + (!CR.useSnap ? "✓ " : "") + "누른 자리 그대로</button></div></div>" : "";
+      return;
+    }
+    var n = CR.points.length;
+    top.innerHTML = '<div class="cr-chip cr-chip--tools"><i class="dot dot--zone"></i><span class="t-body-med">' +
+      (CR.moving != null ? (CR.moving + 1) + "번 점을 옮길 자리를 눌러요" : CR.drawing ? "점 찍는 중 — 지도를 누를 때마다 다음 점 · " + n + "개" : "점 " + n + "개") + "</span>" +
+      (CR.moving != null ? '<button type="button" class="btn btn--small" data-act="cr-move-cancel">옮기기 취소</button>'
+        : (CR.drawing ? '<button type="button" class="btn btn--small" data-act="cr-undo"' + (n ? "" : " disabled") + '>마지막 점 지우기</button><button type="button" class="btn btn--small btn--primary" data-act="cr-draw" data-v="0"' + (n >= 2 ? "" : " disabled") + ">다 찍음</button>"
+          : '<button type="button" class="btn btn--small" data-act="cr-draw" data-v="1">이어 찍기</button>')) + "</div>";
+    bottom.innerHTML = '<div class="cr-chip cr-chip--note">길이 꺾이는 곳마다 점을 찍어요 · 목록에서 "옮기기"를 누르고 지도를 누르면 그 점이 옮겨져요</div>';
+  }
+
+  // 입력 칸 값을 CR에 옮긴다 — 다시 그리기 전에 꼭 부를 것(타이핑하던 값을 잃지 않게).
+  function syncCrForm() {
+    if (!CR || !$("crForm")) return;
+    var v = function (id) { var el = $(id); return el ? el.value : null; };
+    var pairs = [["crTitle", "title"], ["crDs", "ds"], ["crDe", "de"], ["crTs", "ts"], ["crTe", "te"], ["crRoom", "room"], ["crSummary", "summary"], ["crJoin", "joinZone"]];
+    pairs.forEach(function (p) { var x = v(p[0]); if (x != null) CR[p[1]] = x; });
+    document.querySelectorAll("[data-pt-label]").forEach(function (el) { var p = CR.points[Number(el.dataset.ptLabel)]; if (p && p.label !== el.value) { p.label = el.value; p.autoLabel = false; } });
+  }
+  function zoneOptions() {
+    var g = zoneGroups();
+    return Object.keys(g).filter(function (k) { return k !== CR.editZone; }).map(function (k) { return { id: k, title: g[k][0].title, route: zoneRoute(g[k]), rows: g[k] }; });
+  }
+  function renderCrForm() {
+    var f = $("crForm"); if (!f || !CR) return;
+    var editing = !!CR.editZone, zone = CR.mode === "zone";
+    var inp = function (id, val, attrs) { return '<input id="' + id + '" class="input" value="' + esc(val) + '"' + (attrs || "") + " />"; };
+    var field = function (label, body, right) { return '<div class="field"><div class="field-head"><span class="t-caption muted">' + label + "</span>" + (right || "") + "</div>" + body + "</div>"; };
+    var html = "";
+    if (!editing) html += field("모양", '<div class="cr-seg"><button type="button" data-act="cr-mode" data-v="place" aria-pressed="' + !zone + '">한 곳</button><button type="button" data-act="cr-mode" data-v="zone" aria-pressed="' + zone + '">구간 (공사·통제 등)</button></div>');
+    if (zone && !editing) {
+      var opts = zoneOptions();
+      var radio = function (v, title, desc, extra) {
+        return '<label class="run-opt cr-radio"><input type="radio" name="crZoneChoice" value="' + v + '"' + (CR.zoneChoice === v ? " checked" : "") + (v === "join" && !opts.length ? " disabled" : "") + ' data-act="cr-zone-choice" />' +
+          '<span><span class="t-body-med">' + title + '</span><span class="t-caption muted">' + desc + "</span>" + (extra || "") + "</span></label>";
+      };
+      html += field("어느 구간", '<div class="run-options">' +
+        radio("new", "새 구간 만들기", "제목·기간·내용을 아래에 한 번 적고, 지도에 점을 찍어요.") +
+        radio("join", "있는 구간에 점 더하기", opts.length ? "고르면 그 구간의 점이 나오고, 이어서 찍은 점이 뒤에 붙어요." : "아직 만든 구간이 없어요.",
+          CR.zoneChoice === "join" ? '<select id="crJoin" class="input cr-select" data-act-change="cr-join"><option value="">구간 고르기</option>' + opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (CR.joinZone === o.id ? " selected" : "") + ">" + esc(o.title + " · " + o.route) + "</option>"; }).join("") + "</select>" : "") + "</div>");
+    }
+    var joinLocked = zone && CR.zoneChoice === "join" && !editing;
+    html += field("제목", inp("crTitle", CR.title, ' maxlength="' + TITLE_MAX + '"' + (joinLocked ? " disabled" : "")));
+    html += field("분류", '<div class="cr-cats">' + CATEGORIES.map(function (c) { return '<button type="button" class="cat' + (c === ZONE_CAT ? " cat--zone" : "") + '" data-act="cr-cat" data-v="' + esc(c) + '" aria-pressed="' + (CR.category === c) + '"' + (joinLocked ? " disabled" : "") + ">" + esc(c) + "</button>"; }).join("") + "</div>");
+    html += '<div class="two">' + field("시작 날짜", inp("crDs", CR.ds, ' type="date"' + (joinLocked ? " disabled" : ""))) + field(zone ? "끝 날짜" : "끝 날짜 (여러 날일 때)", inp("crDe", CR.de, ' type="date"' + (joinLocked ? " disabled" : ""))) + "</div>";
+    html += '<div class="two">' + field("시작 시간", inp("crTs", CR.ts, ' type="time"' + (joinLocked ? " disabled" : ""))) + field("끝 시간", inp("crTe", CR.te, ' type="time"' + (joinLocked ? " disabled" : ""))) + "</div>";
+    if (zone) html += '<p class="t-caption muted cr-hint">시간을 비우면 하루 종일로 봐요.</p>';
+    if (!zone) {
+      var where = !CR.click ? '<div class="cr-loc cr-loc--empty">지도를 눌러 위치를 찍어 주세요.</div>'
+        : '<div class="cr-loc"><p class="t-body-med">' + (CR.snap && CR.useSnap ? esc(CR.snap.code + " " + shortName(CR.snap.name)) + " — 입구에 맞춤" : CR.snap ? "누른 자리 그대로 (가까운 건물 " + esc(CR.snap.code) + ")" : "누른 자리 그대로 — 가까운 건물 없음") + "</p>" +
+          '<p class="t-caption muted">' + placePoint().lat.toFixed(5) + ", " + placePoint().lng.toFixed(5) + " · 지도에서 다른 곳을 누르면 바뀌어요</p></div>";
+      html += field("위치", where, CR.click ? '<button type="button" class="link" data-act="cr-clear-place">위치 지우기</button>' : "");
+      html += field(CR.snap && CR.useSnap ? "건물 안 자리 (호실·층)" : "자리 설명 (예: 정문 앞 광장)", inp("crRoom", CR.room, ' maxlength="80"'));
+    } else {
+      var rows = CR.points.map(function (p, i) {
+        var last = i === CR.points.length - 1;
+        return '<li class="cr-pt' + (CR.moving === i ? " cr-pt--moving" : "") + '"><span class="cr-num' + (last && CR.points.length > 1 ? " cr-num--end" : "") + '">' + (i + 1) + "</span>" +
+          '<span class="cr-pt-main"><input class="input cr-pt-label" data-pt-label="' + i + '" value="' + esc(p.label || "") + '" maxlength="40" aria-label="' + (i + 1) + '번 점 이름" />' +
+          '<span class="t-caption muted">' + Number(p.lat).toFixed(5) + ", " + Number(p.lng).toFixed(5) + "</span></span>" +
+          '<button type="button" class="link" data-act="cr-pt-move" data-v="' + i + '">' + (CR.moving === i ? "옮기는 중" : "옮기기") + "</button>" +
+          '<button type="button" class="icon-btn" data-act="cr-pt-up" data-v="' + i + '" aria-label="위로"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
+          '<button type="button" class="icon-btn" data-act="cr-pt-down" data-v="' + i + '" aria-label="아래로"' + (last ? " disabled" : "") + ">↓</button>" +
+          '<button type="button" class="icon-btn" data-act="cr-pt-del" data-v="' + i + '" aria-label="' + (i + 1) + '번 점 지우기">✕</button></li>';
+      }).join("");
+      html += field("점 (순서대로 이어짐 · 이름은 가까운 건물로 자동)", CR.points.length ? '<ol class="cr-pts">' + rows + "</ol>" : '<div class="cr-loc cr-loc--empty">지도를 눌러 첫 점을 찍어 주세요. 점이 2개 이상이어야 구간이 돼요.</div>',
+        !CR.drawing ? '<button type="button" class="link" data-act="cr-draw" data-v="1">지도에서 더 찍기</button>' : "");
+    }
+    html += field("내용", '<textarea id="crSummary" class="input input--area" maxlength="' + SUMMARY_MAX + '" placeholder="사용자 화면의 행사 상세에 보이는 글 — **굵게**, ==초록==, [글](주소)를 쓸 수 있어요"' + (joinLocked ? " disabled" : "") + ">" + esc(CR.summary) + "</textarea>");
+    if (zone) html += '<p class="t-caption muted cr-hint">제목·기간·내용·분류는 구간 전체에 한 번만 적어요. 저장하면 점마다 행사 줄이 생기고 같은 구간으로 묶여요.</p>';
+    else if (CR.subId != null) html += '<p class="t-caption muted cr-hint">등록하면 이 제보는 "반영됨"으로 바뀌어요.</p>';
+    f.innerHTML = html;
+    var btn = $("crSubmit");
+    if (btn) { btn.textContent = CR.saving ? "저장 중…" : CR.editZone ? "저장" : zone && CR.zoneChoice === "join" ? "구간에 점 더하기" : zone ? "구간 등록" + (CR.points.length ? " (점 " + CR.points.length + "개)" : "") : "등록"; btn.disabled = CR.saving; }
+  }
+  function joinZone(id) {
+    var rows = zoneGroups()[id];
+    CR.joinZone = id || "";
+    var drawn = CR.points.filter(function (p) { return !p.fromZone; });
+    if (!rows) { CR.points = drawn; return; }
+    var f = rows[0];
+    CR.title = f.title || ""; CR.category = f.category || ZONE_CAT; CR.ds = f.date_start || ""; CR.de = f.date_end || ""; CR.ts = f.time_start || ""; CR.te = f.time_end || ""; CR.summary = f.summary || "";
+    CR.points = rows.map(function (m, i) { return { lat: m.lat, lng: m.lng, label: m.location_raw || pointLabel(m, i), code: m.building_code, name: m.building_name, fromZone: true, autoLabel: false }; }).concat(drawn);
+  }
+  function crExpiresDate() { return CR.de || CR.ds; }
+  function validateCr() {
+    if (!CR.title.trim()) return "제목을 입력해 주세요.";
+    if (!CR.ds) return "시작 날짜를 입력해 주세요.";
+    if (CR.de && CR.de < CR.ds) return "끝 날짜가 시작 날짜보다 앞이에요.";
+    if (CR.ts && CR.te && !CR.de && CR.te < CR.ts) return "끝 시간이 시작 시간보다 앞이에요.";
+    if (CR.mode === "place" && !CR.click) return "지도를 눌러 위치를 찍어 주세요.";
+    if (CR.mode === "zone" && CR.points.length < 2) return "점을 2개 이상 찍어 주세요.";
+    if (CR.mode === "zone" && CR.zoneChoice === "join" && !CR.editZone && !CR.joinZone) return "점을 더할 구간을 골라 주세요.";
+    return null;
+  }
+  function sharedBody() {
+    return { title: CR.title.trim(), category: CR.category || null, date_start: CR.ds, date_end: CR.de && CR.de !== CR.ds ? CR.de : null,
+      time_start: CR.ts || null, time_end: CR.te || null, summary: CR.summary.trim() || null };
+  }
+  async function submitCreator() {
+    syncCrForm();
+    var err = validateCr();
+    if (err) { toast(err, true); return; }
+    CR.saving = true; renderCrForm();
+    try {
+      var msg, back = crBack();
+      if (CR.mode === "place") {
+        var p = placePoint(), snapped = !!(CR.snap && CR.useSnap);
+        var marker = Object.assign(sharedBody(), { lat: p.lat, lng: p.lng, room: CR.room.trim() || null,
+          building_code: snapped ? CR.snap.code : null, building_name: snapped ? CR.snap.name : null, geocode_source: snapped ? "manual_snap" : "manual_click" });
+        await api("/admin/markers", { method: "POST", body: CR.subId != null ? { marker: marker, submission_id: CR.subId } : { marker: marker } });
+        msg = "행사를 등록했어요.";
+      } else {
+        var zid = CR.editZone || (CR.zoneChoice === "join" ? CR.joinZone : newZoneId());
+        var points = CR.points.map(function (q, i) {
+          var b = nearestBuilding(q, LABEL_M);
+          return { lat: q.lat, lng: q.lng, label: (q.label || "").trim() || pointLabel(q, i), building_code: b ? b.code : null, building_name: b ? b.name : null };
+        });
+        await api("/admin/zones/" + encodeURIComponent(zid), { method: "PUT", body: Object.assign(sharedBody(), { points: points }) });
+        msg = CR.editZone ? "구간을 고쳤어요." : CR.zoneChoice === "join" ? "구간에 점을 더했어요." : "구간을 등록했어요.";
+      }
+      closeCreator();
+      location.hash = back;
+      await loadAll(true);
+      toast(msg);
+    } catch (e) {
+      if (CR) { CR.saving = false; renderCrForm(); }
+      if (e.message !== "unauthorized") toast("저장하지 못했어요. 잠시 뒤 다시 해 주세요.", true);
+    }
+  }
+  async function cancelCreator() {
+    syncCrForm();
+    var dirty = CR && (CR.dirty || (CR.title && !CR.subId) || CR.summary);
+    if (dirty && !CR.editZone && !(await ask("등록을 그만둘까요?", "찍은 위치와 적은 내용이 사라져요.", "그만두기", true))) return;
+    var back = crBack();
+    closeCreator();
+    location.hash = back;
+  }
+  async function deleteZone(zid, title) {
+    if (!(await ask("이 구간을 삭제할까요?", "“" + title + "” — 구간의 점과 선이 지도에서 모두 사라지고 되돌릴 수 없어요.", "구간 삭제", true))) return;
+    try {
+      await api("/admin/zones/" + encodeURIComponent(zid), { method: "DELETE" });
+      if (CR && CR.editZone === zid) { closeCreator(); location.hash = "#/events"; }
+      await loadAll(true);
+      toast("구간을 삭제했어요.");
+    } catch (e) { if (e.message !== "unauthorized") toast("삭제하지 못했어요.", true); }
+  }
+  // 직접 등록 화면의 클릭 — 처리했으면 true
+  async function creatorClick(a, el) {
+    if (!CR) return false;
+    var i = Number(el.dataset.v);
+    var redraw = function () { renderCrForm(); renderCrMapUi(); drawCrOverlays(); };
+    if (a === "cr-cancel") { cancelCreator(); }
+    else if (a === "cr-submit") submitCreator();
+    else if (a === "cr-zone-delete") deleteZone(CR.editZone, CR.title);
+    else if (a === "cr-mode") { syncCrForm(); if (CR.mode !== el.dataset.v) { CR.mode = el.dataset.v; if (CR.mode === "zone" && !CR.category) CR.category = ZONE_CAT; if (CR.mode === "place" && CR.category === ZONE_CAT) CR.category = ""; CR.moving = null; } redraw(); fitCrMap(); }
+    else if (a === "cr-cat") { syncCrForm(); CR.category = CR.category === el.dataset.v ? "" : el.dataset.v; renderCrForm(); }
+    else if (a === "cr-snap") { syncCrForm(); CR.useSnap = el.dataset.v === "1"; redraw(); }
+    else if (a === "cr-clear-place") { syncCrForm(); CR.click = null; CR.snap = null; redraw(); }
+    else if (a === "cr-undo") { syncCrForm(); CR.points.pop(); redraw(); }
+    else if (a === "cr-draw") { syncCrForm(); CR.drawing = el.dataset.v === "1"; CR.moving = null; redraw(); }
+    else if (a === "cr-move-cancel") { CR.moving = null; redraw(); }
+    else if (a === "cr-pt-move") { syncCrForm(); CR.moving = CR.moving === i ? null : i; redraw(); }
+    else if (a === "cr-pt-up" || a === "cr-pt-down") {
+      syncCrForm(); var j = a === "cr-pt-up" ? i - 1 : i + 1;
+      if (j >= 0 && j < CR.points.length) { var t = CR.points[i]; CR.points[i] = CR.points[j]; CR.points[j] = t; CR.dirty = true; }
+      CR.moving = null; redraw();
+    }
+    else if (a === "cr-pt-del") { syncCrForm(); CR.points.splice(i, 1); CR.moving = null; CR.dirty = true; redraw(); }
+    else if (a === "cr-zone-choice") { syncCrForm(); CR.zoneChoice = el.value; if (el.value === "new") { CR.points = CR.points.filter(function (p) { return !p.fromZone; }); CR.joinZone = ""; } redraw(); fitCrMap(); }
+    else return false;
+    return true;
+  }
+
   document.addEventListener("click", async function (e) {
     var el = e.target.closest("[data-act]");
     if (!el) return;
     var a = el.dataset.act, id = el.dataset.id, v = el.dataset.v;
+    if (a.indexOf("cr-") === 0) { if (el.tagName === "A") e.preventDefault(); if (await creatorClick(a, el)) return; }
+    if (a === "zone-delete") { var zr = zoneGroups()[v]; deleteZone(v, zr ? zr[0].title : ""); return; }
     if (a === "reload") loadAll();
     else if (a === "logout") showGate();
     else if (a === "fix-only") { U.evFixOnly = true; U.evPeriod = "upcoming"; U.evSearch = ""; }
     else if (a === "period") { U.evPeriod = v; U.evPage = 1; renderEvents(); }
     else if (a === "ev-page") { U.evPage = Number(v); updateEvents(); window.scrollTo(0, 0); }
-    else if (a === "ev-select") { if (el.checked) U.evSelected[id] = true; else delete U.evSelected[id]; updateEvents(); }
+    else if (a === "ev-select") { String(id).split(",").forEach(function (x) { if (el.checked) U.evSelected[x] = true; else delete U.evSelected[x]; }); updateEvents(); }
     else if (a === "ev-all") {
       var list = filteredEvents().slice((U.evPage - 1) * PAGE_SIZE, U.evPage * PAGE_SIZE);
-      list.forEach(function (m) { if (el.checked) U.evSelected[m.id] = true; else delete U.evSelected[m.id]; });
+      list.forEach(function (m) { (m._zone || [m]).forEach(function (x) { if (el.checked) U.evSelected[x.id] = true; else delete U.evSelected[x.id]; }); });
       updateEvents();
     }
     else if (a === "ev-clear") { U.evSelected = {}; updateEvents(); }
@@ -1273,9 +1757,13 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     if (e.target.dataset.form === "ev-title") { e.preventDefault(); saveTitle(); }
     else if (e.target.id === "drawerForm") { e.preventDefault(); saveDrawer(); }
   });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "crJoin" && CR) { syncCrForm(); joinZone(e.target.value); renderCrForm(); renderCrMapUi(); drawCrOverlays(); fitCrMap(); }
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" || !$("confirm").hidden) return;
-    if (U.drawerId != null) closeDrawer();
+    if (CR) { if (CR.moving != null) { CR.moving = null; renderCrForm(); renderCrMapUi(); drawCrOverlays(); } else cancelCreator(); }
+    else if (U.drawerId != null) closeDrawer();
     else if (U.evEditing != null) { U.evEditing = null; updateEvents(); }
   });
   $("drawer").addEventListener("mousedown", function (e) { if (e.target === $("drawer")) closeDrawer(); });
