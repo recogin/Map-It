@@ -261,11 +261,17 @@ function renderZoneOverlays(map, kakao, zoneGroups, onZoneClick, now) {
     const first = zone[0]
     const ended = isEventEnded(first, now)
     const colorVar = ended ? 'var(--color-marker-ended)' : 'var(--color-zone)'
+    // Kakao Polyline의 strokeColor는 리터럴 색 문자열로 — var(...)도 실제로는
+    // 동작하지만(2026-10-18 실데이터로 확인, 처음엔 선이 안 보여서 이게 원인인 줄
+    // 의심했으나 진짜 원인은 기본 지도 중심이 그 구간을 벗어나 있었던 것뿐이었음)
+    // JS API 옵션에 CSS 변수를 넘기는 건 우연히 통하는 것이지 보장된 동작이
+    // 아니라서 안전하게 리터럴로 고정. 토큰 값과 맞춰 둘 것(tokens.css).
+    const strokeHex = ended ? '#9aa0a6' : '#e07b00'
     const path = zone.map((e) => new kakao.maps.LatLng(e.lat, e.lng))
     const handleClick = () => onZoneClick(zone)
 
     instances.push(new kakao.maps.Polyline({ map, path, strokeWeight: 10, strokeColor: '#ffffff', strokeOpacity: 1 }))
-    const line = new kakao.maps.Polyline({ map, path, strokeWeight: 6, strokeColor: colorVar, strokeOpacity: 1 })
+    const line = new kakao.maps.Polyline({ map, path, strokeWeight: 6, strokeColor: strokeHex, strokeOpacity: 1 })
     kakao.maps.event.addListener(line, 'click', handleClick)
     instances.push(line)
 
