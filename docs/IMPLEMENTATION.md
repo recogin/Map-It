@@ -983,8 +983,11 @@ GitHub Actions(클라우드 러너)에서 직접 호출이 안 됨을 직접 확
   결정했다. `scripts/ingest_dooray.py`가 메일 첨부 중 가장 큰 이미지를
   포스터로 고르고(서명 로고 같은 작은 이미지가 같이 첨부되는 경우가
   실제로 있어서 5KB 미만은 제외), `core/r2_upload.py`(boto3)가 R2에
-  올려 공개 URL을 반환한다. R2 버킷 자격증명이 아직 없어서 실제 업로드는
-  막혀 있지만, 자격증명이 들어오면 바로 동작하는 구조다.
+  올려 공개 URL을 반환한다. **막힘(2026-10-18 확인) — R2가 Cloudflare 계정에서
+  아직 활성화 안 됨**(`wrangler r2 bucket list` → "Please enable R2 through the
+  Cloudflare Dashboard", code 10042). wrangler CLI로는 못 풀고 Dashboard에서
+  사용자가 직접 켜야 함(R2 요금제 동의 등 계정 소유자 조작으로 보임) — 켜지면
+  버킷 생성·API 토큰 발급은 백엔드가 이어서 함.
 
 백엔드 쪽(D1 `markers.image_url` 칼럼, `POST /admin/ingest` 저장,
 `GET /markers` 공개 응답 포함)은 완료·배포됨 — `raw_text`(관리자 전용)와
