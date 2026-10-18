@@ -189,8 +189,8 @@ export default function EventReportPage({ hidden, onBack, onClose }) {
             <div className="report-hint t-caption">
               <p className="t-heading report-extra-title">조금만 더 알려 주세요</p>
               <p>
-                붙여넣은 글에서 {[!found.date && '날짜', !found.place && '장소'].filter(Boolean).join('와 ')}를 찾지
-                못했어요. 이 정보가 있어야 지도에 올릴 수 있어요.
+                붙여넣은 글에서 {[!found.date && '날짜', !found.place && '장소'].filter(Boolean).join('와 ')}를 못
+                찾았어요.
               </p>
             </div>
 

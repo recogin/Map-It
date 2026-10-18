@@ -188,7 +188,12 @@ function pickRepresentative(group, now) {
 // 크거나 작아지지 않게 clamp. .map-container 에 CSS 변수(--pin-scale)로
 // 꽂아두면 그 안의 모든 핀(.map-pin, .map-pin-me)에 상속돼서 개별 핀을
 // 순회할 필요가 없다.
-const PIN_BASE_LEVEL = 4
+// 지도 건물 이름표 겹침(7주차 피드백) — 카카오맵 JS SDK엔 라벨 숨기기·크기 조절 공개
+// API가 없어서 직접 줄일 방법이 없다. 대신 기본 확대를 한 단계 올려(레벨 숫자는
+// 낮을수록 확대) 카카오가 자동으로 내려주는 라벨 밀도를 줄인다(2026-10-18, 사용자
+// 결정 — 간접 완화, 보이는 범위는 조금 좁아짐). 핀 크기 기준점(pinScaleForLevel)도
+// 같은 상수라 같이 따라간다.
+const PIN_BASE_LEVEL = 3
 function pinScaleForLevel(level) {
   const scale = 1 + (PIN_BASE_LEVEL - level) * 0.15
   return Math.min(1.4, Math.max(0.6, scale))

@@ -12,13 +12,13 @@ const KINDS = [
   {
     key: 'event',
     title: '행사 제보',
-    desc: '지도에 없는 행사를 알려 주세요. 공지 글을 그대로 붙여넣으면 돼요.',
+    desc: '지도에 없는 행사를 알려 주세요.',
     Icon: CalendarDaysIcon,
   },
   {
     key: 'issue',
     title: '오류 제보',
-    desc: '잘못된 장소·시간, 이미 끝난 행사, 쓰면서 불편했던 점을 알려 주세요.',
+    desc: '쓰면서 불편했던 점을 알려 주세요.',
     Icon: CircleAlertIcon,
   },
 ]
