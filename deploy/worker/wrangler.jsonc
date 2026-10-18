@@ -22,12 +22,11 @@
   ],
 
   // 매일 03:00 KST(=UTC 18:00) — 만료 3일 지난 마커 자동 삭제(scheduled(), PURGE_GRACE_DAYS).
-  // 나머지 3개는 GitHub Actions의 schedule: cron이 비공개 저장소에서 몇 시간씩 밀리는 문제를
-  // 피하려고, Worker cron이 대신 workflow_dispatch REST API를 호출함(scheduled()의
-  // GITHUB_DISPATCH_CRONS, PROJECT_LOG.md §20) — 09:00/21:00 KST(=UTC 00:00/12:00)에
-  // ingest.yml(Dooray+제출큐), 10:00 KST(=UTC 01:00)에 ingest-portal-seminars.yml.
+  // 수집 일정은 Worker 단일 기준: 매시 정각(UTC)에 ingest.yml(Dooray+제출 큐),
+  // 매일 10:00 KST(UTC 01:00)에 ingest-portal-seminars.yml을 dispatch.
+  // GitHub Actions schedule은 지연/중복 실행 방지를 위해 비활성화.
   // GITHUB_DISPATCH_TOKEN secret 필요(Actions 쓰기 권한 fine-grained PAT).
-  "triggers": { "crons": ["0 18 * * *", "0 0 * * *", "0 12 * * *", "0 1 * * *"] },
+  "triggers": { "crons": ["0 18 * * *", "0 * * * *", "0 1 * * *"] },
 
   "vars": {
     // 프론트 배포 도메인. 로컬 개발(localhost:5173)도 같이.

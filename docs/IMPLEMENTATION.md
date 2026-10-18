@@ -22,7 +22,7 @@
 | 함수 | 소스 | 인증 | 자동화 |
 | --- | --- | --- | --- |
 | `crawl_public_boards()` | KAIST 공개 알림 API (`kaist.ac.kr/_module/api/json.php`) | 없음 | 완전 자동 (cron 가능) |
-| `crawl_portal_seminars()` | 포털 세미나/행사 캘린더 (FullCalendar) | SSO + 2FA | 반자동 — 2FA는 사람이 폰으로 승인 |
+| `crawl_portal_seminars()` | 포털 세미나/행사 캘린더 (FullCalendar) | SSO + 2FA | 이메일 OTP 무인화 1주 실험 중 (2026-10-16~) |
 | `fetch_notice_text(url)` | 임의의 단일 공지 페이지 | 없음 | `POST /analyze`의 URL 모드에서 호출 |
 
 **세미나 캘린더는 URL 입력으로 수집 불가.** 포털 캘린더는 개별 행사를 클릭해도
@@ -140,7 +140,7 @@ maps/kaist/
   buildings.json           생성 파일 — 손대지 말 것
   building_aliases.json    수작업 별칭 — 별칭의 소스
   skipped_buildings.json   코드 없어 제외된 건물 후보
-tests/                      pytest 44개 (DB 격리 — conftest.py가 임시 DB로 치환)
+tests/                      pytest 회귀 테스트 (개수는 실행 결과 기준; DB 격리)
 docs/
   IMPLEMENTATION.md   (이 문서)
   EVALUATION.md       정확도 측정 방법
@@ -218,6 +218,27 @@ Anthropic API 키를 아직 쓸 수 없어(결제 문제, 곧 해결 예정) LLM
   STadium(11/14) 결과가 나와야 채워집니다.
 - 텍스트가 아닌 공지(포스터 이미지)를 다루는지 — 충남대·한남대처럼 일시·장소가
   포스터에만 있는 학교가 있음. 포스터 인식은 중간고사 뒤 착수합니다.
+
+### 3-7. 제품 문제와 범위 원칙 (2026-10-18)
+
+7주차 교수 피드백("기능이 계속 확장되어 KAIST 전체 정보 포털에 가까워짐 —
+문제 정의를 재점검")에 따라, 제품 범위와 기술 이식성을 구분합니다.
+
+- **현재 작업 가설:** 제품은 KAIST 구성원에게 유용한 위치 기반 서비스에 집중하고,
+  핵심 엔진은 다른 캠퍼스에도 이식 가능하게 설계·검증합니다. 범용화는 모든 대학용
+  포털을 만드는 목표가 아니라 기술적 이식성의 검증입니다.
+- **핵심 문제 후보:** 시간·장소 정보가 여러 채널에 흩어져 있어 구성원이 어디서
+  무엇이 열리는지, 또는 어디를 피해야 하는지 찾기 어렵습니다. 서비스는 그 정보를
+  한 지도에서 실제 행동으로 연결합니다.
+- **기능 게이트:** 새 기능이 "어디서, 언제, 무엇을 할지" 결정하는 데 직접 도움이
+  되는지 먼저 확인합니다. 그렇지 않으면 캠퍼스 전체 정보 포털로 범위가 확장되는지
+  검토하고, 사용자 문제와 운영 근거가 생기기 전엔 보류합니다.
+- 위치 중심 커뮤니티/포털 확장은 별도 방향 결정입니다. 제보 신뢰도·검수·지속 운영
+  책임까지 감당할 근거와 계획이 생긴 뒤 결정합니다.
+- 성공 기준은 기능 수가 아니라 장소 정보 정확도, 정보를 찾는 시간, 이동·참여
+  판단을 도왔는지로 둡니다. 측정 방법은 §4-2와 사용자 검증 계획에서 구체화합니다.
+
+이 방향은 현재의 작업 원칙이며, 제품 범위를 크게 넓히는 결정 전 사용자와 재확인합니다.
 
 ---
 
@@ -335,7 +356,9 @@ Workers 무료 티어(일 10만 요청) 안에서 여유 있게 처리됩니다.
 ### 4-2. 추출 정확도 측정 체계
 
 PRD의 정확도 목표(NFR-01~03)에는 데이터셋·채점 방식이 정의돼 있지 않고, 현재
-`tests/`의 44개는 회귀 검사지 정확도 측정이 아닙니다. 측정 가능한 지표로 만듭니다.
+`tests/`는 회귀 검사지 정확도 측정이 아닙니다. 현재 테스트 개수는 `pytest` 실행
+결과를 기준으로 하며 문서에 고정하지 않습니다. 정확도는 별도 평가 데이터셋으로
+측정합니다.
 
 - 실제 KAIST 공지 30~50건에 대해 **필드별 정답을 라벨링**한 골드 데이터셋 구성.
 - 필드별(건물코드/호실/날짜범위/시간/제목) **precision·recall·exact-match**를
@@ -712,11 +735,11 @@ Worker에 보고하고, 이메일이 있으면 Gmail SMTP(앱 비밀번호, `ing
 와 같은 계정 재사용 — OAuth 불필요)로 완료/실패 메일을 보냅니다.
 
 **GitHub Actions — 기존 `ingest.yml`에 스텝만 추가.** 별도 워크플로를
-새로 만들지 않고, 매시 도는 Dooray 수집 작업 뒤에
-`python -m scripts.process_submissions`를 이어 실행합니다 — 사용자가
-"검증이 반영 속도보다 중요하다"고 판단해서 Dooray와 같은 주기(최대 1시간
-지연)로 충분하다고 봄. 실패 시 Slack 알림도 기존 `if: failure()` 블록을
-그대로 공유합니다.
+새로 만들지 않고 Dooray 수집 작업 뒤에 `python -m scripts.process_submissions`를
+이어 실행합니다. 당시에는 매시 실행으로 최대 1시간 지연을 기대했지만, GitHub
+`schedule` 지연 이력과 Worker dispatch 병존 문제 때문에 지금은 이 처리시간을
+보장할 수 없습니다. 실행 주기 결정 후 문서와 트리거를 함께 갱신해야 합니다.
+실패 시 Slack 알림은 기존 `if: failure()` 블록을 공유합니다.
 
 **캘린더 연동 — 백엔드 작업 없음.** "구글 캘린더에 추가" 버튼은
 `https://calendar.google.com/calendar/render?action=TEMPLATE&...` 형태
@@ -735,39 +758,21 @@ URL만 있으면 되는 순수 프론트엔드 기능이라, `GET /markers`가 �
 
 | 파이프라인 | 자동화 상태 | 막힌 지점 |
 | --- | --- | --- |
-| ① 포털 — 알림사항/학사공지(`crawl_public_boards`) | 코드는 완성(로그인 불필요), **CI 미연결** — 아직 사람이 수동 실행 | 없음(바로 연결 가능) |
-| ① 포털 — 세미나/행사 캘린더(`crawl_portal_seminars`) | **완전 무인화 1주 실험 중**(2026-10-16, `KAIST_LOGIN_MODE=email_otp`) — 이메일 인증번호 자동 수신으로 승인 게이트 없이 매번 완전히 무인 실행. 기본값(폰 2단계 인증 수동 승인)으로 되돌리는 것도 한 줄 | 없음(실험 성공 시) |
-| ② Dooray(Gmail) | **완성, 매시 자동 운영 중**(GitHub Actions) | 수신 범위 한계(구조적), 과거 메일 백필만 수동 |
-| ③ 사용자 제보 | 백엔드 완성·자동 운영 중, **프론트 폼이 꺼져 있어 실제 유입 없음** | `VITE_ENABLE_INPUT=false`(프론트 세션 영역) |
+| ① 포털 — 알림사항/학사공지(`crawl_public_boards`) | 목표 설정: Worker가 매일 `ingest-portal-seminars.yml` dispatch | main 반영·배포 전; 현재 라이브엔 기존 중복 트리거 |
+| ① 포털 — 세미나/행사 캘린더(`crawl_portal_seminars`) | 이메일 OTP 무인화 1주 실험 중(2026-10-16 시작); 승인 job 비활성 | 시험 결과 확인 전; ID/PW를 GitHub Secret에 보관하는 보안 트레이드오프 |
+| ② Dooray(Gmail) | 목표 설정: Worker가 매시 `ingest.yml` dispatch, Actions `schedule` 제거 | main 반영·배포 전; 현재 라이브는 기존 09:00/21:00 KST Worker dispatch + Actions schedule |
+| ③ 사용자 제보 | 백엔드 처리 경로 완성; 프론트 폼은 `VITE_ENABLE_INPUT=false`라 실제 유입 없음 | 프론트 설정 확인/활성화 필요 |
 
 #### ① KAIST 포털
 
-**알림사항/학사공지 — 가장 쉬운데 아직 안 돼 있음.** `core.crawler.crawl_public_boards()`
-는 로그인이 전혀 필요 없는 공개 API라(`urllib.request` 직접 호출, Selenium도
-없음) Dooray·제보보다 기술적으로는 더 쉬운데도, `.github/workflows/ingest.yml`
-에 안 묶여 있어서 `python -m scripts.ingest_public_boards`를 여전히 사람이
-직접 돌리고 있다(README "실행 방법" 참고). 연결 자체는 ingest_dooray 스텝
-하나 추가하는 수준:
+**알림사항/학사공지 — 자동 수집 운영 중.** `core.crawler.crawl_public_boards()`
+는 로그인이 필요 없는 공개 API를 사용합니다. API의 `view_link`를 `source_url`로
+전달해 중복 식별을 보강하고, `ingest-portal-seminars.yml`의 `public-boards` job에
+연결했습니다(2026-10-02). 목표 설정은 Worker가 해당 workflow를 매일 10:00 KST에 dispatch하고, workflow
+자체 GitHub `schedule`은 제거해 Worker만 예약 실행 경로로 사용하는 것입니다.
+현재 변경은 배포 전이며, 실제 라이브에 적용됐다고 간주하지 않습니다.
 
-```yaml
-- name: 알림사항/학사공지 → D1
-  run: |
-    python -m scripts.ingest_public_boards
-    python -m scripts.push_to_d1
-```
-
-다만 스케줄 전에 짚을 것 하나 — `ingest_public_boards.py`가 `extract_events(text)`
-를 **`source_url` 없이** 호출하고 있어서, `save_event()`의 중복 방지가
-`(title, date_start)` 조합에만 의존한다(코드 확인함, 2026-10-01). Dooray/제보는
-각각 Message-ID·제출 토큰으로 더 단단하게 upsert 키를 잡는데 이쪽만 약함 —
-무인으로 매일/매시간 돌리기 전에 KAIST API 응답에 안정적인 게시글 ID가
-있는지 확인해서 `source_url`(또는 natural key)을 만들어 넣는 게 안전하다.
-지금처럼 사람이 가끔 돌릴 땐 제목이 거의 안 바뀌니 문제가 안 드러났을 뿐.
-**→ 해결(2026-10-02):** API 응답의 `view_link`(게시글 고유 URL)를 `source_url`로
-넘기도록 고치고, `ingest-portal-seminars.yml`에 승인 게이트 없는 `public-boards`
-잡으로 매일 12:07 KST 실행 추가.
-
-**세미나/행사 캘린더 — "승인 대기 분리"로 무인화함(2026-10-01).** 번호 매칭
+**기존 세미나 승인 방식(2026-10-01~10-15, 현재 비활성).** 번호 매칭
 2단계 인증 자체는 KAIST 쪽 보안 기능이라 없앨 수 없지만(PRD 제약사항), 막혀
 있던 건 "번호를 보려면 컴퓨터 앞에 있어야 한다"는 점이었다 — 인증은 폰 앱에서
 번호를 *선택*만 하면 되는 방식이라, 번호만 어디선가 보여주면 승인 자체는
@@ -798,14 +803,16 @@ GitHub Actions 이슈 승인 스텝에 `timeout-minutes: 60`을 둬서, 한 시�
 다시 시도한다 — 무기한 대기는 private 저장소의 월간 Actions 분(分) 할당량을
 그만큼 깎아먹어서(러너가 폴링하는 동안도 과금) 적당히 끊어둠.
 
-**실전 검증 완료(2026-10-01, `workflow_dispatch`로 2회 테스트).** 1차
+**당시 실전 검증(2026-10-01, `workflow_dispatch`로 2회 테스트).** 1차
 시도에서 버그 2건 발견 — ① `permissions: issues: write`만 줘서 `contents`
 기본값(read)이 빠져 `actions/checkout`이 "repository not found"로 실패,
 ② `timeout-minutes`를 `trstringer/manual-approval`의 `with:` 블록 안에
 넣어서 그 액션이 받는 입력이 아니라 조용히 무시되고 있었음(step-level
 키로 옮겨야 함). 둘 다 고친 뒤 2차 시도는 승인→로그인→크롤링→D1 업로드까지
 전 구간 성공 — 이번 주 캘린더 4건 찾아서 4건 전부 반영됨. 내일부터는 매일
-12:07 KST 정규 cron이 이 경로 그대로 돈다.
+12:07 KST 정규 cron이 이 경로 그대로 돌도록 구성했다. 이후 Worker cron이
+`workflow_dispatch`를 호출하도록 바뀌었으며, 현재는 아래 이메일 OTP 실험 경로를
+시험 중이다.
 
 **로그인 방식 변경 — ID/PW + 이메일 인증번호로 완전 무인화 실험(2026-10-16,
 사용자 지시, `Feedback/로그인 경로 수정용(임시).md`).** 위 "승인 대기 분리"
@@ -832,8 +839,11 @@ GitHub 이슈 승인 게이트(`wait-for-approval` job)는 지우지 않고 `if:
 
 #### ② Dooray(Gmail 경유)
 
-상세는 §4-9-1. 매시 GitHub Actions cron으로 수집→추출→D1까지 사람 개입
-없이 돈다. 남은 한계는 전부 구조적이고 이미 문서화됨 — 본인이 구독한
+상세는 §4-9-1. 목표 설정은 Worker cron이 매시 `ingest.yml`을 dispatch하고 해당
+workflow의 GitHub `schedule`을 비활성화하는 것입니다. 이 변경은 main 반영·배포
+전입니다. concurrency group으로 중복 실행을 막도록 구성했습니다. 실제 처리 시각은
+Worker dispatch 및 Actions runner 대기시간에 따라 달라질 수 있으므로, "최대 1시간"을
+엄격한 SLA로 보장하는 것은 아닙니다. 남은 한계는 본인이 구독한
 발송 리스트 5개로 수신 범위 고정(§4-9-1 "범위"), 정규식 실패 건은 Claude
 fallback(§4-3, 결제 대기) 전까지 수동 확인 필요. 과거 메일(포워딩 전 도착분)
 백필은 성격상 일회성 수작업이라 자동화 대상이 아님.
@@ -852,23 +862,21 @@ fallback(§4-3, 결제 대기) 전까지 수동 확인 필요. 과거 메일(포
 - **정규식 추출기의 구조적 한계** — 제목/날짜/시각/행정공지 오탐이 세 소스
   모두에서 재현됨(§4-9-1 "검증 결과", `docs/OPEN_ITEMS.md` §1). 근본 해결은
   Claude fallback(§4-3)뿐이고 결제 문제로 대기 중.
-- **실패 건을 사람이 다시 보는 절차 자체가 없음** — 세 소스 다 실패하면
-  텔레메트리 로그(`logs/pipeline.jsonl`)에 쌓이기만 하고 끝. 재처리 트리거나
-  주기적 리뷰 절차·대시보드가 없음 — 범위를 아직 안 정함.
-- **GitHub Actions `schedule:` 자체가 몇 시간씩 밀림(2026-10-07 확인)** —
-  정각을 피해도(`매시 17분`/`매일 12:07 KST`) 실제론 4~9시간 간격으로만
-  돈다. 비공개 저장소의 scheduled workflow가 낮은 우선순위로 지연되는
-  구조적 문제로 판단 — `docs/PROJECT_LOG.md` §20에 조사 과정·외부 크론
-  서비스 비교 기록. 해결은 아래 우선순위 1 참고.
+- **실패 건 수동 검토·재처리 절차는 아직 없음.** 현재 로컬 workflow 설정은 각
+  ingest run의 텔레메트리에서 원문/제목/자유 형식 오류 문자열을 제외한 집계를
+  artifact로 30일 보관하도록 합니다(`scripts.telemetry_summary`). main 반영 후
+  적용될 예정이며, 빈도/오류 여부를 보는 메타데이터이지 실패 원인 분석이나
+  재처리 큐는 아닙니다.
+- **GitHub Actions `schedule:` 지연(2026-10-07 확인)**은 Worker cron이 유일한
+  예약 트리거가 되도록 바꿔 우회했습니다. workflow의 `schedule`은 비활성이고,
+  `workflow_dispatch`만 Worker가 호출합니다.
 
 #### 자동화를 위해 필요한 작업 — 우선순위
 
-1. **[진행 중]** GitHub Actions `schedule:` 신뢰성 한계 — Cloudflare Worker의
-   기존 cron trigger(`deploy/worker`, 매일 03:00 KST 만료 마커 삭제용)에
-   트리거를 추가해 GitHub `workflow_dispatch` REST API를 호출하는 걸로
-   우회. 두 워크플로 다 이미 `workflow_dispatch: {}` 트리거가 있어서 YAML
-   변경 없이 외부(Worker)에서 호출만 하면 됨. 새 외부 서비스 계정 대신 이미
-   배포된 인프라 재사용. 구현은 `deploy/worker` 영역이라 백엔드 세션 담당.
+1. **[로컬 수정 완료, main 반영·배포 대기] Worker 단일 예약 경로.**
+   Dooray/제출 큐는 매시, 포털/공개 게시판은 매일 10:00 KST에 Worker가
+   dispatch하도록 설정했습니다. Actions `schedule` 제거와 concurrency group 추가를
+   실제 운영 상태로 만들려면 main 반영과 Worker 배포가 필요합니다.
 2. ~~`crawl_public_boards`를 ingest.yml에 연결~~ — **완료.** 별도 워크플로
    (`ingest-portal-seminars.yml`의 `public-boards` job, 로그인 불필요라
    승인 게이트 없이 독립 실행)로 연결됨, `view_link`를 `source_url`로 써서
@@ -881,7 +889,8 @@ fallback(§4-3, 결제 대기) 전까지 수동 확인 필요. 과거 메일(포
    신규, `workflow_dispatch` 2회 테스트로 버그 2건 잡고 승인→로그인→크롤링→D1
    업로드 전 구간 성공 확인(4/4건 반영).
 5. **[장기, 결제 대기]** Claude fallback 추출기(§4-3).
-6. **[범위 미정]** 실패 건 리뷰 절차/대시보드.
+6. **[미완료]** 메타데이터 요약 artifact를 바탕으로 실패 건의 정기 검토/
+   재처리 절차를 정합니다. 오류 원문 자동 보존은 하지 않습니다.
 7. **[열린 항목]** 저장소 Public 전환 — GitHub 환경 승인(필수 리뷰어)을
    네이티브로 쓰려면 필요. 교수/조교 공개 정책과 함께 검토, 지금은 보류.
 

@@ -1,24 +1,15 @@
 name: 포털 세미나 + 공개 게시판 ingest → D1
 
-# KAIST 포털 세미나/행사 캘린더는 SSO 2단계 인증(휴대폰 승인, 유효시간 3분)이
-# 있어서 완전 무인화가 안 됨(docs/IMPLEMENTATION.md §4-11). 대신:
-#   1) 이 워크플로가 매일 정오에 트리거되면 먼저 GitHub 이슈를 만들어 승인
-#      대기 — 이슈 할당 알림이 이메일/GitHub 모바일 앱으로 감(trstringer/manual-approval).
-#      승인에 시간 제한 없음(이 스텝의 timeout까지).
-#   2) 이슈에 "approve" 댓글을 달면 그제서야 Selenium이 로그인 버튼을 누른다 —
-#      이때부터 KAIST 자체 3분 타이머가 시작되므로, 승인 직후 핸드폰을 보고
-#      있을 거라고 가정 가능.
-#   3) 2단계 인증 번호는 Slack으로 전송됨(core.notify.notify_slack, SLACK_WEBHOOK_URL
-#      이 있으면). 핸드폰 인증 앱에서 그 번호를 선택해서 승인.
-#
-# GitHub 환경 보호 규칙(필수 리뷰어)이 더 깔끔하지만 비공개 저장소는 유료
-# 플랜(Team 이상)에서만 지원돼서(2026-10-01 확인, 422 응답) 이슈 기반으로 감 —
-# 저장소를 Public으로 돌리면 네이티브 환경 승인으로 바꿀 수 있음(미정, 검토 중).
+# 공개 게시판과 포털 세미나를 수집한다. 예약 실행은 Cloudflare Worker cron이
+# workflow_dispatch로 하루 한 번 호출한다. GitHub schedule은 중복 실행을 피하려고
+# 비활성화했다. 포털의 이메일 OTP 자동화는 2026-10-16부터 1주일 시험 중.
 
 on:
-  schedule:
-    - cron: "7 3 * * *" # 매일 12:07 KST(=UTC 03:07) — 정각은 실행 누락이 잦아서 피함(ingest.yml 참고)
   workflow_dispatch: {}
+
+concurrency:
+  group: ingest-portal
+  cancel-in-progress: false
 
 permissions:
   contents: read # actions/checkout에 필요 — issues: write만 주면 기본값이 빠져서 체크아웃이 "repository not found"로 실패함(2026-10-01, 첫 테스트에서 발견)
@@ -52,6 +43,17 @@ jobs:
           curl -sf -X POST -H 'Content-Type: application/json' \
             -d "{\"text\": \"Map-It 공개 게시판 ingest 실패 — ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\"}" \
             "$SLACK_WEBHOOK_URL"
+      - name: Generate redacted telemetry summary
+        if: always()
+        run: python -m scripts.telemetry_summary
+      - name: Retain metadata-only summary (30 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-boards-summary-${{ github.run_id }}
+          path: logs/pipeline-summary.json
+          retention-days: 30
+          if-no-files-found: error
 
   wait-for-approval:
     # 2026-10-17 — ingest의 needs: wait-for-approval만 빼고 이 job 자체를 안
@@ -113,13 +115,6 @@ jobs:
         run: |
           python -m scripts.ingest_seminars
           python -m scripts.push_to_d1
-      - name: 실패 시 포털 화면 캡처 업로드
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: portal-failure-${{ github.run_id }}
-          path: logs/portal_failure/
-          if-no-files-found: ignore
       - name: Slack 알림 (실패 시)
         if: failure()
         env:
@@ -128,3 +123,14 @@ jobs:
           curl -sf -X POST -H 'Content-Type: application/json' \
             -d "{\"text\": \"Map-It 포털 세미나 ingest 실패 — ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\"}" \
             "$SLACK_WEBHOOK_URL"
+      - name: Generate redacted telemetry summary
+        if: always()
+        run: python -m scripts.telemetry_summary
+      - name: Retain metadata-only summary (30 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-seminars-summary-${{ github.run_id }}
+          path: logs/pipeline-summary.json
+          retention-days: 30
+          if-no-files-found: error

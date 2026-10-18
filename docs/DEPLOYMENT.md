@@ -44,11 +44,17 @@ FastAPI 전체를 24시간 띄울 이유가 없다는 게 핵심 판단.
 | 관리(마커·제보·의견·설문·방문자·제출·특별기간 CRUD) | `GET/POST/DELETE /admin/...` | Bearer `INGEST_SECRET`(또는 기한부 임시 키, 아래 참고) |
 | 관리 웹 페이지 | `GET /admin` | 데이터 호출은 위 Bearer 엔드포인트로, 페이지 자체는 로그인 폼 셸만 |
 
-자동 실행(cron, `wrangler.jsonc` `triggers.crons`): 매일 03:00 KST에 유예
-기간 지난 만료 마커 + 오래된 제출 레코드 정리. 나머지 cron 3개는 비공개 저장소의
-GitHub Actions `schedule:`이 몇 시간씩 밀리는 문제를 피하려고 Worker가 대신
-GitHub `workflow_dispatch` REST API를 불러준다(09:00/21:00 KST→`ingest.yml`,
-10:00 KST→`ingest-portal-seminars.yml`, `PROJECT_LOG.md` §20~21).
+**목표 자동 실행 설정(2026-10-18, 아직 main 반영·배포 전):** Cloudflare Worker cron을
+단일 기준으로 사용합니다(`wrangler.jsonc` `triggers.crons`). 매일 03:00 KST에
+만료 마커와 오래된 제출 레코드를 정리하고, 매시 UTC에 `ingest.yml`(Dooray+제출 큐),
+매일 10:00 KST에 `ingest-portal-seminars.yml`(공개 게시판+포털)을
+`workflow_dispatch`합니다. 적용되면 GitHub Actions의 예약 `schedule`은 없습니다.
+
+**현재 라이브 상태:** 이 변경은 아직 로컬 작업 트리에만 있습니다. 배포 전 Worker는
+기존 09:00/21:00 KST `ingest.yml` dispatch를 유지하며, main의 Actions workflow
+schedule도 계속 실행됩니다. 설정이 main에 반영되고 Worker가 배포될 때까지 실제
+중복/실행 빈도는 변경되지 않습니다. workflow의 CI/30일 메타데이터 artifact도
+main 반영 후부터 동작합니다.
 
 **발표·시연용 기한부 임시 키.** 강의실 공용 컴퓨터처럼 영구 `INGEST_SECRET`을
 입력하기 꺼려지는 자리에서 쓴다. `TEMP_ADMIN_SECRET`·`TEMP_ADMIN_EXPIRES`(ISO
@@ -90,7 +96,7 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
 ## 4. 수집·배포 플로우
 
 ```text
-[로컬/GitHub Actions — automation worktree]
+[GitHub Actions runner — main]
   Dooray 메일(Gmail 라벨) ──┐
   사용자 제출 큐(D1 pending) ─┼─▶ core.extractor.extract_events() ─▶ 로컬 임시 DB
   (세미나 포털 — 2FA 수동)  ──┘                                        │
@@ -103,14 +109,18 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
               프론트 Worker(정적 자산) ──▶ 사용자
 ```
 
-- Dooray/제출 큐는 GitHub Actions가 매시간 무인으로 돌림(`.github/workflows/ingest.yml`).
+- Dooray/제출 큐는 Worker cron이 매시 `ingest.yml`을 dispatch해 처리합니다.
 - 공개 게시판(알림사항/학사공지)·포털 세미나 캘린더는 매일 정오 무렵
-  `.github/workflows/ingest-portal-seminars.yml`이 돌림. 공개 게시판은 완전
-  무인, 세미나 캘린더는 SSO 2FA 때문에 **GitHub 이슈 승인 게이트**를 거침 —
-  크론이 이슈를 만들어 대기하고, `approve` 댓글을 달면 로그인을 시작해서
-  Slack으로 온 2단계 인증 번호를 그 자리에서 입력하는 식(`docs/IMPLEMENTATION.md`
-  §4-11). 완전 무인은 아니지만 사람이 로컬에서 직접 스크립트를 돌릴 필요는
-  없어짐.
+  `.github/workflows/ingest-portal-seminars.yml`이 돌립니다. 공개 게시판은 완전
+  무인입니다. 포털 세미나는 2026-10-16부터 ID/PW + 이메일 OTP 자동 입력으로
+  1주일 무인화 실험 중이고, 기존 GitHub 이슈 승인 job은 비활성화돼 있습니다.
+  실험은 아직 안정성 평가 전이므로, 결과 확인 후 기본 경로를 결정해야 합니다.
+  실패 시 워크플로의 승인 job을 다시 연결할 수 있습니다. 로그인 방식의 보안
+  트레이드오프와 설정은 `docs/IMPLEMENTATION.md` §4-11 및
+  `docs/PROJECT_LOG.md`의 2026-10-16 항목을 참고하세요.
+
+목표 설정에서 `ingest.yml`에는 동시 실행 방지 concurrency group이 있습니다.
+예약 경로가 정리된 뒤에도 수동 dispatch가 겹치지 않도록 유지합니다.
 - 단발성 이벤트(캠퍼스 축제 등) 데이터는 크롤러를 안 타고 손 큐레이션
   스크립트로 D1에 직접 올리는 경우가 있음 — 패턴은
   `archive/events/push_kapo_venues.py` 참고(다음 이벤트 때 재사용 가능한

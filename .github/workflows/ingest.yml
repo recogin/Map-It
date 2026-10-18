@@ -1,6 +1,6 @@
 name: Dooray + 제출 큐 ingest → D1
 
-# 두 소스를 매시 폴링해서 추출·D1 push:
+# 두 소스를 매시 Worker cron dispatch로 폴링해 추출·D1 push:
 #   ① Dooray 메일전달 → Gmail(필터 라벨 mapit) — docs/IMPLEMENTATION.md §4-9-1
 #   ② 사용자 제출 큐(POST /submissions) — docs/IMPLEMENTATION.md §4-10
 # 로컬 markers.db는 실행마다 새로 만들어지는 임시 파일 — 상태는 Gmail 라벨
@@ -8,11 +8,11 @@ name: Dooray + 제출 큐 ingest → D1
 # 각자 갖고 있어서 러너 간에 markers.db를 유지할 필요가 없다.
 
 on:
-  schedule:
-    # 정각(:00)은 GitHub 전체 부하가 몰려 schedule 실행이 자주 누락됨 — 실제로
-    # 2026-09-30~10-01 "매시" cron이 4~7시간 간격으로만 돌았음. 정각을 피함.
-    - cron: "17 * * * *" # 매시 17분(UTC) — 1시간마다
   workflow_dispatch: {} # 수동 테스트 실행용
+
+concurrency:
+  group: ingest-dooray-submissions
+  cancel-in-progress: false
 
 jobs:
   ingest:
@@ -43,6 +43,17 @@ jobs:
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
           MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
         run: python -m scripts.process_submissions
+      - name: Generate redacted telemetry summary
+        if: always()
+        run: python -m scripts.telemetry_summary
+      - name: Retain metadata-only summary (30 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ingest-summary-${{ github.run_id }}
+          path: logs/pipeline-summary.json
+          retention-days: 30
+          if-no-files-found: error
       - name: Slack 알림 (실패 시)
         if: failure()
         env:

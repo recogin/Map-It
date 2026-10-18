@@ -119,13 +119,11 @@ async function purgeOldSubmissions(env) {
   return meta.changes || 0;
 }
 
-// GitHub Actions의 schedule: cron이 비공개 저장소에서 몇 시간씩 밀리는 문제(PROJECT_LOG.md
-// §20) 회피 — Worker cron이 대신 workflow_dispatch REST API를 호출한다. 두 워크플로 다
-// 이미 workflow_dispatch: {} 트리거가 있어서 YAML 수정 없이 호출만 하면 된다.
+// GitHub Actions schedule 지연을 피하고 단일 예약 경로를 유지하기 위해
+// Worker cron이 workflow_dispatch REST API를 호출한다.
 const GITHUB_DISPATCH_CRONS = {
-  "0 0 * * *": "ingest.yml", // 09:00 KST — Dooray + 제출 큐
-  "0 12 * * *": "ingest.yml", // 21:00 KST
-  "0 1 * * *": "ingest-portal-seminars.yml", // 10:00 KST — 포털 세미나(승인 게이트 거침)
+  "0 * * * *": "ingest.yml", // 매시 UTC — Dooray + 제출 큐
+  "0 1 * * *": "ingest-portal-seminars.yml", // 10:00 KST — 공개 게시판 + 포털 세미나
 };
 
 async function dispatchWorkflow(env, file) {
