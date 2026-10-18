@@ -8,7 +8,7 @@ import PageHeader from './PageHeader'
 import AgendaView from './AgendaView'
 import TabBar from './TabBar'
 import { LocationIcon, FeedbackIcon, AddIcon, RefreshIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon } from '../icons'
-import { isLiveNow, isEventEnded, isEventToday, formatPinTag } from '../eventFormat'
+import { isLiveNow, isEventEnded, isEventToday, formatPinTag, formatLocation, isZoneEvent } from '../eventFormat'
 import { useOutsideClick } from '../useOutsideClick'
 
 // "지금 진행 중"(LIVE) 재계산 주기 — 데이터가 분(HH:MM) 단위라 1분이면 충분하고,
@@ -81,6 +81,24 @@ function groupEventsByLocation(events) {
     groups.get(key).push(e)
   }
   return [...groups.values()]
+}
+
+// 구간형 행사(F18, 공사·통제) — 같은 zone_id의 줄들을 zone_order 순서로 모은다.
+// 점 하나짜리 구간(zone_order 매칭 오류 등)은 선을 그릴 수 없어 호출 쪽에서 거른다.
+function groupEventsByZone(events) {
+  const groups = new Map()
+  for (const e of events) {
+    if (!groups.has(e.zone_id)) groups.set(e.zone_id, [])
+    groups.get(e.zone_id).push(e)
+  }
+  return [...groups.values()].map((zone) => [...zone].sort((a, b) => (a.zone_order ?? 0) - (b.zone_order ?? 0)))
+}
+
+// 상세 시트 장소 줄 — "첫 점 → 끝 점"(F18 사용자 확정, 중간 점 수 상관없이 항상 둘만).
+function zoneLocationLabel(zone) {
+  const first = formatLocation(zone[0])
+  const last = formatLocation(zone[zone.length - 1])
+  return first === last ? first : `${first} → ${last}`
 }
 
 // "9/18–19" (같은 달) / "9/18–10/2"(다른 달) 식으로 짧게 — Event Date Chip용.
@@ -222,6 +240,69 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
   })
 }
 
+// 구간형 행사 첫 점 핀 — 물방울은 그대로, 가운데 흰 점 대신 "!"(Figma 359:576).
+function zonePinMarkup(fillVar) {
+  return (
+    `<svg class="map-pin-drop" viewBox="${PIN_VIEWBOX}" width="28" height="36" aria-hidden="true">` +
+    `<path d="${PIN_PATH}" fill="${fillVar}" stroke="var(--color-marker-active-ring)" stroke-width="2.5"/>` +
+    `<text class="map-pin-zone-mark" x="15.5" y="21" text-anchor="middle">!</text>` +
+    `</svg>`
+  )
+}
+
+// 구간형 행사(F18, 공사·통제) — zone_order 순서로 점을 이은 선 두 겹(흰 10px 아래,
+// 주황/회색 6px 위) + 첫 점 "!" 핀 + 끝 점 작은 원. 중간 점은 표시 없이 선의 꺾임만
+// 담당(spec: "중간 점은 표시 없음"). 끝났으면 선·핀 전부 회색(regular 핀과 같은 ended
+// 판정, 3일 그레이스는 /markers가 이미 걸러 보내므로 프론트는 신경 안 써도 됨).
+function renderZoneOverlays(map, kakao, zoneGroups, onZoneClick, now) {
+  const instances = []
+  zoneGroups.forEach((zone) => {
+    if (zone.length < 2) return
+    const first = zone[0]
+    const ended = isEventEnded(first, now)
+    const colorVar = ended ? 'var(--color-marker-ended)' : 'var(--color-zone)'
+    const path = zone.map((e) => new kakao.maps.LatLng(e.lat, e.lng))
+    const handleClick = () => onZoneClick(zone)
+
+    instances.push(new kakao.maps.Polyline({ map, path, strokeWeight: 10, strokeColor: '#ffffff', strokeOpacity: 1 }))
+    const line = new kakao.maps.Polyline({ map, path, strokeWeight: 6, strokeColor: colorVar, strokeOpacity: 1 })
+    kakao.maps.event.addListener(line, 'click', handleClick)
+    instances.push(line)
+
+    const startEl = document.createElement('div')
+    startEl.className = 'map-pin'
+    startEl.title = first.title
+    startEl.innerHTML = zonePinMarkup(colorVar)
+    startEl.addEventListener('click', handleClick)
+    instances.push(
+      new kakao.maps.CustomOverlay({
+        map,
+        position: path[0],
+        content: startEl,
+        xAnchor: 0.5,
+        yAnchor: 1,
+        zIndex: ended ? 4 : 5,
+        clickable: true,
+      }),
+    )
+
+    const endEl = document.createElement('div')
+    endEl.className = `map-pin-zone-end${ended ? ' map-pin-zone-end--ended' : ''}`
+    instances.push(
+      new kakao.maps.CustomOverlay({
+        map,
+        position: path[path.length - 1],
+        content: endEl,
+        xAnchor: 0.5,
+        yAnchor: 0.5,
+        zIndex: ended ? 4 : 5,
+        clickable: false,
+      }),
+    )
+  })
+  return instances
+}
+
 function createMeOverlay(kakao, map, position) {
   const el = document.createElement('div')
   el.className = 'map-pin-me'
@@ -316,6 +397,14 @@ function PinGuidePopup({ onClose }) {
           <span className="t-caption">가장 급한 행사 핀 + 남은 건수</span>
         </span>
       </div>
+      <div className="map-guide-popup-row">
+        <span className="map-guide-popup-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28">
+            <path d="M5 22L14 10L23 6" stroke="var(--color-zone)" strokeWidth="3" strokeLinecap="round" fill="none" />
+          </svg>
+        </span>
+        <span className="t-body-sm">공사·통제 구간 — 누르면 기간과 내용</span>
+      </div>
     </div>
   )
 }
@@ -324,6 +413,7 @@ export default function MapView({ onAddClick }) {
   const mapContainerRef = useRef(null)
   const mapObjRef = useRef(null)
   const markerInstancesRef = useRef([])
+  const zoneInstancesRef = useRef([]) // 구간형 행사(F18) 선+점 — Polyline/CustomOverlay 섞여 있음, 전부 setMap(null)로 지움
   const meOverlayRef = useRef(null)
   const toastTimerRef = useRef(null)
   const allEventsRef = useRef([]) // 마지막으로 받아온 전체 목록 — 필터 바뀔 때 재조회 없이 재사용
@@ -370,6 +460,14 @@ export default function MapView({ onAddClick }) {
   // 핀 안내 팝업(F7, "?" 버튼) — 처음에는 닫힘.
   const [guideOpen, setGuideOpen] = useState(false)
   const guideRef = useRef(null)
+
+  // 구간형 행사(F18) 선·첫 점 핀을 눌렀을 때 — 상세 시트엔 zone_order 1(첫 줄)
+  // 기준으로 보여주되, 장소만 "첫 점 → 끝 점"으로 바꿔 끼운다. group 길이가 1이면
+  // MarkerDetailSheet가 곧바로 SheetDetail을 띄우므로 겹침 목록 분기를 안 탄다.
+  function selectZone(zone) {
+    setGuideOpen(false)
+    setSelectedGroup([{ ...zone[0], location_raw: zoneLocationLabel(zone), building_name: null, room: null }])
+  }
 
   // 핀을 눌러 상세를 열 때는 안내 팝업을 닫는다(F7 닫힘 조건).
   function selectGroup(group) {
@@ -427,13 +525,24 @@ export default function MapView({ onAddClick }) {
   // 캐시된 events로 다시 그린다 — 네트워크 요청 없음.
   function renderPins(map, kakao, events) {
     markerInstancesRef.current.forEach((m) => m.setMap(null))
-    const groups = groupEventsByLocation(events)
-    markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, selectGroup, nowRef.current)
+    zoneInstancesRef.current.forEach((m) => m.setMap(null))
     const withCoords = events.filter((e) => e.lat != null && e.lng != null)
-    setMarkerCount(withCoords.length)
+    // 구간형 행사(F18)는 핀이 아니라 선으로 그리고, "여러 행사 핀"(F16) 묶음에도
+    // 안 들어간다 — 완전히 다른 렌더링 경로를 타서 자연히 섞이지 않는다.
+    const pointEvents = withCoords.filter((e) => !isZoneEvent(e))
+    const zoneGroups = groupEventsByZone(withCoords.filter(isZoneEvent))
+
+    const groups = groupEventsByLocation(pointEvents)
+    markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, selectGroup, nowRef.current)
+    zoneInstancesRef.current = renderZoneOverlays(map, kakao, zoneGroups, selectZone, nowRef.current)
+
+    setMarkerCount(pointEvents.length + zoneGroups.length)
     // "행사 N건 표시 중"의 N은 끝나지 않은 행사 수(F7) — 핀은 끝난 지 3일 이내까지
-    // 계속 보이지만 배지 숫자에는 안 넣는다.
-    setActiveMarkerCount(withCoords.filter((e) => !isEventEnded(e, nowRef.current)).length)
+    // 계속 보이지만 배지 숫자에는 안 넣는다. 구간은 점 수와 무관하게 하나로 센다
+    // (F18 spec: "건수 딱지에서도 구간은 하나로 셈") — 대표는 zone_order 1(첫 줄).
+    const activePoints = pointEvents.filter((e) => !isEventEnded(e, nowRef.current)).length
+    const activeZones = zoneGroups.filter((zone) => !isEventEnded(zone[0], nowRef.current)).length
+    setActiveMarkerCount(activePoints + activeZones)
   }
 
   // silent=true면 로딩/에러 UI 없이 조용히 재조회(제보 성공 후 핀 색 갱신용).
@@ -759,9 +868,10 @@ export default function MapView({ onAddClick }) {
             </div>
             <div className="agenda-panel-scroll">
               {/* 끝난 행사를 빼지 않고 그대로 넘긴다 — AgendaView가 직접 나눠서
-                  맨 아래 "지난 행사" 섹션으로 보여준다(F10, 2026-10-15). */}
+                  맨 아래 "지난 행사" 섹션으로 보여준다(F10, 2026-10-15). 구간형
+                  행사(F18)는 길 상황이라 일정에 안 넣는다. */}
               <AgendaView
-                events={allEvents}
+                events={allEvents.filter((e) => !isZoneEvent(e))}
                 now={now}
                 onSelect={handleAgendaSelect}
                 loading={!mapFailed && markersLoading}

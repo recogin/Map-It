@@ -22,6 +22,13 @@ export function formatLocation(event) {
   return parts.length > 0 ? parts.join(' · ') : event.location_raw
 }
 
+// 구간형 행사(F18, 공사·통제) — zone_id 있는 줄은 핀 대신 선으로 그린다. category
+// 값("공사/통제")은 백엔드 MARKER_CATEGORIES에 아직 없을 수도 있어 신호로 안 쓰고,
+// 항상 있는 zone_id만 본다(2026-10-18 B12 배포로 실데이터 생성 가능해짐).
+export function isZoneEvent(event) {
+  return event.zone_id != null
+}
+
 // Kakao Map 길찾기 웹 링크 스킴: /link/to/{이름},{위도},{경도}
 // (Kakao Maps SDK나 별도 인증 없이 그냥 새 탭으로 열면 됨)
 //

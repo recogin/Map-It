@@ -46,6 +46,7 @@
   --color-marker-ended: var(--gray-500);
   --color-marker-ended-text: var(--gray-600);
   --color-marker-cluster: var(--ink-900);
+  --color-zone: #e07b00; /* 구간형 행사(F18, 공사·통제) — Figma 359:576, 토큰 체계에 없는 값 */
 
   --color-status-warn-text: var(--amber-600);
   --color-status-warn-bg: var(--amber-100);

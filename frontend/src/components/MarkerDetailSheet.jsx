@@ -435,8 +435,11 @@ function SheetDetail({
   // "벌써 끝났어요"를 안 눌렀는데 시간만 지나 끝난 행사(endedCount=0)는 이 줄
   // 전체가 안 그려져서 "종료" 배지가 빠져 있었다 — 하단 "종료된 행사예요" 안내·
   // 제보 버튼 숨김은 별개 ended 변수를 써서 정상이었던 것과 안 맞음.
-  const badges = (live || ended || endedCount >= 1 || localEvent.location_changed) && (
+  const isZone = localEvent.category === '공사/통제'
+
+  const badges = (isZone || live || ended || endedCount >= 1 || localEvent.location_changed) && (
     <div className="detail-badges">
+      {isZone && <span className="badge badge--zone t-badge">공사/통제</span>}
       {live && <span className="badge badge--live t-badge">🔴 지금 진행 중</span>}
       {ended && <span className="badge badge--ended t-badge">종료</span>}
       {!ended && endedCount >= 1 && <span className="badge t-badge">⚠ 종료 제보 {endedCount}건</span>}
