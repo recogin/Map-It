@@ -18,10 +18,21 @@
          없으면 글꼴이 설치되지 않은 기기에서 기본 글꼴로 바뀌어 글자 폭·줄바꿈이 달라진다.
          dynamic-subset: 화면에 나온 글자가 들어 있는 조각만 내려받는다. 버전은 고정. -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <!-- 렌더링 차단 안 하게 비동기 로드(Lighthouse 성능 피드백, 2026-10-18) — media="print"로
+         받으면 렌더링을 안 막고, 로드되면 onload가 all로 바꿔 실제 적용. noscript는 JS 꺼진
+         환경 대비. -->
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+      />
+    </noscript>
     <!-- 검색 결과·링크 공유 미리보기(문구는 사용자 결정, 2026-10-02). 그림은 public/og.png
          (1200×630) — 주소는 절대 경로여야 해서 배포 주소가 바뀌면 og:url·og:image도 고칠 것. -->
     <title>Map-It · 공지를 지도로</title>

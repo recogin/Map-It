@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import './App.css'
 import MapView from './components/MapView'
-import InputScreen from './components/InputScreen'
+
+// 로컬 개발용(VITE_ENABLE_INPUT) 전용 화면 — 지연 로드해서 배포 메인 번들(ENABLE_INPUT=false)
+// 에 안 들어가게 한다. Lighthouse 성능 피드백(2026-10-18) "안 쓰는 JS 149KiB" 대응.
+const InputScreen = lazy(() => import('./components/InputScreen'))
 
 // 첫 화면은 S3(지도) — 프리페치된 마커가 이미 깔린 상태로 시작한다.
 // S1(입력)은 지도 위 "+ 공지 등록" 버튼으로 들어가는 보조 화면.
@@ -37,7 +40,9 @@ function App() {
         {screen === 'map' ? (
           <MapView key={mapKey} onAddClick={ENABLE_INPUT ? () => setScreen('input') : undefined} />
         ) : (
-          <InputScreen onBack={() => setScreen('map')} onAnalyzed={handleAnalyzed} />
+          <Suspense fallback={null}>
+            <InputScreen onBack={() => setScreen('map')} onAnalyzed={handleAnalyzed} />
+          </Suspense>
         )}
       </main>
     </div>

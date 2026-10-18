@@ -548,7 +548,10 @@
   border: 2px solid var(--color-marker-active);
   border-radius: var(--radius-pill);
   padding: 4px 9px;
-  color: var(--color-marker-active);
+  /* 글자는 테두리보다 한 단계 어둡게(--color-accent-pressed, green-700) — 흰 바탕 대비
+     4.5:1 미만이라는 Lighthouse 접근성 지적(2026-10-18) 반영. 테두리는 대비 기준 대상이
+     아니라서 그대로 둠. */
+  color: var(--color-accent-pressed);
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(18, 20, 23, 0.22);
 }
@@ -994,6 +997,11 @@
   display: block;
   width: 100%;
   background: var(--color-bg-sunken);
+  /* 로드 전(방향 모를 때) 기본값은 더 흔한 가로(장소 사진) 비율로 미리 자리를 잡아
+     레이아웃 밀림(CLS)을 줄인다(Lighthouse 피드백, 2026-10-18) — 서버가 원본 크기를
+     안 줘서 정확한 width/height 속성은 못 쓰고, 세로(포스터)로 밝혀지면 아래
+     --portrait 규칙이 덮어써서 그때 한 번 바뀐다. */
+  aspect-ratio: 350 / 188;
 }
 
 .sheet-photo--landscape {
