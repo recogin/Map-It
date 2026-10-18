@@ -37,8 +37,9 @@ KAIST 바깥 링크(교수 개인 페이지 등)를 붙여넣는 경우와, URL�
 
 ### 1-2. 엔티티 추출기 — `core/extractor.py` (스위치) + `extractor_regex.py`
 
-`extract_events(text, source_url=None) -> list[Event]` 하나의 계약. `EXTRACTOR_MODE`
-환경변수로 `regex`(현재) / `claude`(보류) 구현체를 고릅니다.
+`extract_events(text, source_url=None) -> list[Event]` 하나의 계약. 운영 추출은
+정규식입니다. Claude 구현 코드는 있지만 현재 기본 파이프라인에 연결해 사용하지
+않으며, 향후 실패 건 fallback도 아직 구현되지 않았습니다.
 
 정규식 추출기가 원문에서 뽑는 것:
 
@@ -87,8 +88,8 @@ centroid로 fallback. `geocode_source` 필드에 `osm_entrance` / `osm_centroid`
 - `get_active_markers()` — 만료 마커를 **SQL WHERE 절에서** 제외하고 반환.
   만료 기준: `date_end`(없으면 `date_start`) + `time_end`가 현재 시각을 지났는가.
   멀티데이는 기간 내내 활성, 당일 행사는 `time_end`까지 활성.
-- `core/db.py`는 `DATABASE_URL` 환경변수로 SQLite ↔ PostgreSQL 전환 가능하게
-  설계돼 있습니다 (§4-1에서 사용).
+- `core/db.py`는 `DATABASE_URL` 설정으로 SQLite 또는 PostgreSQL을 사용할 수
+  있지만, 운영 서비스는 Cloudflare D1이며 PostgreSQL로 전환하지 않았습니다.
 
 ### 1-6. 백엔드 API — `api/main.py` (FastAPI)
 
@@ -120,12 +121,12 @@ Kakao SDK는 `<script autoload=false>` + `kakao.maps.load()` 패턴으로 동적
 ```text
 core/
   crawler.py          공개 게시판 API + SSO 세미나 크롤러 + 단일 URL fetch
-  extractor.py        EXTRACTOR_MODE 스위치 (regex | claude)
+  extractor.py        정규식 추출기 진입점
   extractor_regex.py  정규식 기반 추출 (사용 중)
-  extractor_claude.py Claude 구조화 출력 추출 (연동됨, 비활성)
+  extractor_claude.py Claude 구조화 출력 추출 (구현 파일, 현재 운영 경로에서 미사용)
   regex_utils.py      날짜/시간/건물코드/호실/제목 정규식 헬퍼
   geocoder.py         building_code → GPS (출입구 우선, centroid fallback)
-  db.py               SQLAlchemy 모델 (DATABASE_URL로 SQLite/Postgres)
+  db.py               SQLAlchemy 모델 (로컬 SQLite; DATABASE_URL 지원)
   ttl_manager.py      save_event() upsert, get_active_markers() TTL 필터
   schema.py           Event / EventList — 전 단계 공통 계약
   telemetry.py        파이프라인 텔레메트리 — 공지 1건 처리마다 logs/pipeline.jsonl
@@ -157,12 +158,14 @@ docs/
 하도록 설계했습니다. 그래서 정규식 → Claude 전환이 백엔드 나머지에 영향을 주지
 않습니다.
 
-### 3-2. 정규식은 임시 구현, 인터페이스가 최종형
+### 3-2. 구조화 추출과 제목 보강은 별도 단계
 
-Anthropic API 키를 아직 쓸 수 없어(결제 문제, 곧 해결 예정) LLM 추출 대신 정규식
-추출기를 씁니다. `extractor_claude.py`를 동일 시그니처로 유지하므로 키가 생기면
-`.env` 한 줄로 전환됩니다. 정규식은 제목·행정 공지 판별 등에서 LLM보다 정확도가
-낮을 것으로 보고 있으며, 그래서 §4-2(측정)와 §4-3(전환)을 함께 진행합니다.
+날짜·시간·건물·호실은 `EXTRACTOR_MODE=regex` 정규식 추출기가 담당합니다.
+학과 LLM 작업은 추출기를 대체하지 않고 제목·종류·요약을 보강합니다(§4-13).
+정규식 실패 건만 Claude로 재시도하는 fallback은 비용을 실패 건수로 제한하기 위한
+향후 선택지일 뿐, 아직 구현되지 않았습니다. 따라서 `EXTRACTOR_MODE=claude`로
+전환하거나 `.env` 한 줄로 기능을 켤 수 있다고 가정하지 않습니다. 단계별 평가는
+§4-2와 `docs/EVALUATION.md`를 따릅니다.
 
 ### 3-3. 주력 입력은 "미리 깔아두기", URL 입력이 아님
 
@@ -171,11 +174,10 @@ Anthropic API 키를 아직 쓸 수 없어(결제 문제, 곧 해결 예정) LLM
 
 ### 3-4. `is_map_worthy()`의 약점 — 행정 공지 오탐
 
-현재 규칙은 "본문에 건물 코드가 있으면 무조건 지도에 올림"입니다. "복학 안내",
-"수강신청 관련 사항"처럼 온라인으로 처리하는 행정 공지도, 문의처 주소에 건물
-코드가 있으면(`정보전자공학동(E3)`) 마커가 생성됩니다. **정규식으로는 "진짜 행사
-장소 언급"과 "그냥 주소 언급"을 구분 못 합니다.** §4-3(Claude 전환) + §4-4(고정/변동
-분류)에서 함께 개선합니다.
+`is_map_worthy()`는 행사 신호와 건물/장소 신호를 함께 확인하고, 문의처·온라인
+행정 안내의 일부 패턴을 제외합니다. 다만 텍스트 규칙만으로 모든 행정 공지 오탐과
+모호한 장소를 막을 수는 없습니다. 골드셋으로 오탐·누락을 측정한 뒤 규칙을 보완하고,
+정규식 실패 fallback은 별도 과제로 검증합니다(§4-2, `docs/EVALUATION.md`).
 
 ### 3-5. TTL은 조회 시점 계산, 별도 만료 잡(job) 없음
 
@@ -188,16 +190,16 @@ Anthropic API 키를 아직 쓸 수 없어(결제 문제, 곧 해결 예정) LLM
 > 답하기 위한 초안입니다. 백엔드(파이프라인·인프라) 관점만 다룹니다 — 프론트
 > (백오피스 UX)·자동화(수집 소스 확장) 쪽 기여는 해당 작업자가 보강해야 합니다.
 
-**문제 설정 자체가 기여입니다.** "KAIST 행사 공지 앱"이 아니라 "구조화되지 않은
-한국어 텍스트 공지 → 지도 좌표"로의 변환 파이프라인입니다. KAIST는 이 파이프라인의
-첫 번째 실증 대상일 뿐이고, 스키마·추출기·지오코더·운영 레이어 어디에도
-"KAIST"라는 가정이 하드코딩되지 않도록 설계했습니다(§3-1 렌더링 엔진 역산 설계,
-§4-1a 백오피스/범용성 아키텍처).
+**현재 제품은 KAIST 구성원 문제에 집중합니다.** 핵심 질문은 흩어진 공지의 장소·
+시간 정보를 캠퍼스에서 행동하는 데 도움이 되게 하는가입니다. 추출·지도 엔진을
+다른 캠퍼스에서 재사용할 수 있다는 것은 아직 검증되지 않은 기술 가설이며,
+제품 범위를 자동으로 넓히는 근거가 아닙니다. 한밭대 데이터 이식성 실증 결과를
+보고 어디까지 일반화할지 결정합니다(§5, `docs/FIELD_SITES.md`).
 
 **구체적 기여 후보:**
 
-1. **추출기 교체 가능 설계** — 정규식 ↔ LLM을 동일 시그니처로 스왑합니다(§3-2).
-   캠퍼스·소스마다 비용·정확도 트레이드오프를 다르게 선택할 수 있는 구조입니다.
+1. **단계 분리** — 정규식 구조화 추출과 학과 LLM의 제목·종류·요약 보강을 분리해
+   평가합니다(§3-2, §4-13).
 2. **캠퍼스 독립 지오코딩** — `MAPIT_ENV`로 Building Dictionary·DB를 캠퍼스별로
    분리합니다(2026-10-11). 새 캠퍼스를 추가하는 일이 "코드 수정"이 아니라
    "데이터 추가"가 되도록 한 설계입니다.
@@ -370,20 +372,14 @@ PRD의 정확도 목표(NFR-01~03)에는 데이터셋·채점 방식이 정의�
   `logs/pipeline.jsonl`에 추출 결과·지오코딩 미스·실패를 남기므로, 실사용 중
   발생하는 실패 케이스가 골드셋 후보로 자동으로 모입니다.
 
-### 4-3. Claude 추출기 전환 (API 결제 해결 시)
+### 4-3. 추출 실패 fallback (보류)
 
-- `.env`의 `ANTHROPIC_API_KEY` 채우고 `EXTRACTOR_MODE=claude`로 전환.
-- §4-2 골드셋을 Claude 경로로 다시 돌려서 정규식 대비 개선폭을 수치로 산출.
-- 특히: (a) 제목 추출(정규식은 라벨/첫 줄 휴리스틱이라 구조적 한계), (b) §3-4의
-  "진짜 행사 장소 vs 문의처 주소" 판단.
+날짜·시간·건물·호실 구조화 추출은 정규식을 유지합니다. 비용을 제한하기 위해
+정규식 실패 건만 Claude로 재시도하는 방향을 검토 중이지만, fallback은 구현되지
+않았습니다. 학과 LLM은 별도 파이프라인에서 제목·종류·요약을 보강합니다.
 
-**방향 정정(2026-09-30):** 결제 문제가 아직 안 풀려서 여전히 미착수지만,
-해결되더라도 전부(`EXTRACTOR_MODE=claude`로 완전 전환)가 아니라 **정규식이
-실패한 메일만 Claude로 재시도하는 fallback 방식**으로 갈 계획 — 비용을 실패
-건수만큼만 쓰기 위함. 정규식 성공 건은 그대로 두고, 실패 건(현재 Gmail 라벨
-`mapit-failed`로 분리되고 있음, §4-9-1)만 Claude 경로로 넘기는 구조. 아직
-구현 전 — `extractor.py`의 모드 스위치를 "regex 우선, 실패 시 claude
-fallback"으로 확장하는 작업이 필요(현재는 regex/claude 둘 중 하나 고정).
+재개 전제: 결제/API 접근 가능 여부 확인, 실패 판정 기준 정의, 평가 골드셋으로
+정규식 기준선 측정. `EXTRACTOR_MODE=claude` 전체 전환은 계획이 아닙니다.
 
 ### 4-4. 고정 정보 vs 변동 정보 분류
 
@@ -479,15 +475,17 @@ fallback"으로 확장하는 작업이 필요(현재는 regex/claude 둘 중 하
 ```text
 Dooray 메일 ─(전체 자동 전달, 메일 인증)─▶ mapit 전용 Gmail ─(필터)─▶ 라벨 "mapit"
                                                                         │
-                      scripts/ingest_dooray.py (GitHub Actions, 매시 자동 실행)
+                      scripts/ingest_dooray.py (Worker cron → GitHub Actions dispatch)
                                                                         │
     IMAP 조회 → 본문 정리 → extract_events() → save_event() → markers.db(임시)
                                                                         │
                                         scripts/push_to_d1.py ─▶ Worker/D1 ─▶ 지도
 ```
 
-**단계 4 — 무인 자동화 (2026-09-30, `.github/workflows/ingest.yml`).** GitHub
-Actions cron(매시 17분 — 정각은 실행 누락이 잦아 피함)이 `ingest_dooray` → `push_to_d1`을 순서대로 실행합니다.
+**단계 4 — 무인 자동화 (2026-09-30 도입, 2026-10-18 예약 경로 갱신).**
+Cloudflare Worker cron이 `ingest.yml`을 `workflow_dispatch`로 매시 호출해
+`ingest_dooray` → `push_to_d1`을 순서대로 실행합니다. GitHub Actions 자체의
+예약 `schedule`은 중복을 피하기 위해 사용하지 않습니다.
 러너가 매 실행마다 새로 뜨는 일회용 환경이라 `markers.db`는 영속화하지 않고
 매번 새로 만듭니다 — 중복 처리 방지는 Gmail 라벨(`mapit-done`/`mapit-failed`)이,
 중복 마커 방지는 D1의 `natural_key` upsert가 이미 담당하고 있어서 로컬 DB
@@ -629,7 +627,7 @@ Dooray 웹메일에서 직접 "전달" 눌러 옮기는 방식으로 메꾸는 �
 Dooray 링크, 없으면 `Message-ID` 기반 값을 써서 upsert 키로 삼습니다.
 
 **단계 5 — 반영·테스트.** `push_to_d1`로 D1에 올립니다(`natural_key` upsert라
-중복 없음). 처음엔 수동 실행, 안정되면 작업 스케줄러로 자동화합니다. 실제 포워딩
+중복 없음). 워크플로는 수동 dispatch로도 검증할 수 있습니다. 실제 포워딩
 메일 2~3건을 마스킹해 `tests/fixtures/*.eml`로 두고 본문 정리와
 `ingest_mail_candidates()`를 pytest로 검증합니다.
 
@@ -675,26 +673,27 @@ Dooray 링크, 없으면 `Message-ID` 기반 값을 써서 upsert 키로 삼습�
   전달 조건에 포함해야 합니다. 담당자 확인 필요.
 - 메일은 인사말 위주라 정규식 제목·위치 추출이 깨지기 쉽습니다(Claude 전환 전 한계).
 
-### 4-10. 사용자 제출 큐 — `POST /analyze` 복구 (2026-09-30 착수)
+### 4-10. 사용자 제출 큐 (2026-09-30 제안, 이후 구현)
 
-**배경.** 5주차 교수 피드백에서 "Map-it의 본래 목적은 구조화되지 않은 텍스트
-정보를 입력받아 지도에 시각화하는 것"이라는 지적을 받았는데, 정작 라이브
-배포판에는 이 기능(로컬 FastAPI의 `POST /analyze`)이 없습니다 — 배포 당시
-Worker에 미구현 상태로 남겨두고 프론트 입력 화면도 숨겨뒀던 것(`VITE_ENABLE_INPUT=false`).
-최우선으로 복구합니다. 제품 관점 의사결정(제출 큐 방식 채택, SNS 로그인
-기각 이유)은 `Map-It_PRD.md` §4.2 참고 — 여기는 기술 구현만 다룹니다.
+**현재 상태.** 라이브 행사 제보 화면은 공지 원문을 Worker/D1 제출 큐에
+저장합니다. Worker cron이 시작하는 GitHub Actions 작업이 정규식으로 처리하고,
+성공한 마커를 D1에 반영합니다. 별도 운영자 승인 단계는 없습니다. 실패한 제보는
+실패 상태로 남으며, 이메일을 입력한 경우 결과 알림을 받습니다. 로컬 FastAPI의
+`POST /analyze`는 별개의 개발용 경로입니다. `VITE_ENABLE_INPUT=false`는 레거시
+`InputScreen.jsx` 전용이며 라이브 행사 제보 화면을 비활성화하지 않습니다.
+제품 결정의 배경은 `Map-It_PRD.md` §4.2를 참고합니다.
 
 ```text
 사용자(프론트 폼) ─(text/url/email)─▶ POST /submissions ─▶ D1 submissions(pending)
                                                                         │
-                      scripts/process_submissions.py (GitHub Actions, 매시, 기존 ingest.yml에 체이닝)
+                      scripts/process_submissions.py (Worker cron → GitHub Actions)
                                                                         │
     GET /admin/submissions/pending → extract_events() → markers.db(임시) → push_to_d1.py ─▶ D1 ─▶ 지도
                                                                         │
                           POST /admin/submissions/:id/result (done/failed) + 이메일(있으면) 발송
 ```
 
-**D1 스키마 — `submissions` 테이블(신규).**
+**D1 스키마 — `submissions` 테이블.**
 
 ```sql
 CREATE TABLE submissions (
@@ -711,7 +710,7 @@ CREATE TABLE submissions (
 );
 ```
 
-**Worker 엔드포인트(신규).**
+**Worker 엔드포인트.**
 
 - `POST /submissions` — 공개(인증 불필요). `{ text?, url?, email? }`,
   text/url 중 하나 필수. 랜덤 토큰 생성해 저장, `{ token }` 반환.
@@ -725,7 +724,7 @@ CREATE TABLE submissions (
 - `POST /admin/submissions/:id/result` — Bearer. `{ status, result }`로
   처리 결과 반영.
 
-**`scripts/process_submissions.py`(신규) — `ingest_dooray.py`와 같은
+**`scripts/process_submissions.py` — `ingest_dooray.py`와 같은
 패턴.** 대기 중인 제출을 가져와 `core.extractor.extract_events()`로
 처리(URL만 있으면 `core.crawler.fetch_notice_text()`로 먼저 본문 확보),
 성공하면 `core.ttl_manager.save_event()`로 로컬 임시 DB에 저장 후
@@ -734,17 +733,12 @@ CREATE TABLE submissions (
 Worker에 보고하고, 이메일이 있으면 Gmail SMTP(앱 비밀번호, `ingest_dooray.py`
 와 같은 계정 재사용 — OAuth 불필요)로 완료/실패 메일을 보냅니다.
 
-**GitHub Actions — 기존 `ingest.yml`에 스텝만 추가.** 별도 워크플로를
-새로 만들지 않고 Dooray 수집 작업 뒤에 `python -m scripts.process_submissions`를
-이어 실행합니다. 당시에는 매시 실행으로 최대 1시간 지연을 기대했지만, GitHub
-`schedule` 지연 이력과 Worker dispatch 병존 문제 때문에 지금은 이 처리시간을
-보장할 수 없습니다. 실행 주기 결정 후 문서와 트리거를 함께 갱신해야 합니다.
-실패 시 Slack 알림은 기존 `if: failure()` 블록을 공유합니다.
+**예약 실행.** Worker cron이 GitHub Actions의 `workflow_dispatch`를 호출합니다.
+저장소 workflow의 `schedule`만으로 실행하지 않습니다. 예약 목표와 라이브 Worker의
+실제 시간표가 다를 수 있으므로 배포 상태는 `docs/DEPLOYMENT.md`를 참고하세요.
 
-**캘린더 연동 — 백엔드 작업 없음.** "구글 캘린더에 추가" 버튼은
-`https://calendar.google.com/calendar/render?action=TEMPLATE&...` 형태
-URL만 있으면 되는 순수 프론트엔드 기능이라, `GET /markers`가 이미 내려주는
-날짜/시간 필드로 충분합니다 — 스키마 변경 불필요.
+**캘린더 연동은 미구현 제안.** "구글 캘린더에 추가"는 프론트엔드에서 구현할 수
+있지만 현재 기능으로 제공하지 않습니다.
 
 ---
 
@@ -761,7 +755,7 @@ URL만 있으면 되는 순수 프론트엔드 기능이라, `GET /markers`가 �
 | ① 포털 — 알림사항/학사공지(`crawl_public_boards`) | 목표 설정: Worker가 매일 `ingest-portal-seminars.yml` dispatch | main 반영·배포 전; 현재 라이브엔 기존 중복 트리거 |
 | ① 포털 — 세미나/행사 캘린더(`crawl_portal_seminars`) | 이메일 OTP 무인화 1주 실험 중(2026-10-16 시작); 승인 job 비활성 | 시험 결과 확인 전; ID/PW를 GitHub Secret에 보관하는 보안 트레이드오프 |
 | ② Dooray(Gmail) | 목표 설정: Worker가 매시 `ingest.yml` dispatch, Actions `schedule` 제거 | main 반영·배포 전; 현재 라이브는 기존 09:00/21:00 KST Worker dispatch + Actions schedule |
-| ③ 사용자 제보 | 백엔드 처리 경로 완성; 프론트 폼은 `VITE_ENABLE_INPUT=false`라 실제 유입 없음 | 프론트 설정 확인/활성화 필요 |
+| ③ 사용자 제보 | 라이브 제보 화면과 Worker/D1 제출 큐 운영 중 | 처리 실패·추출 품질 모니터링 필요 |
 
 #### ① KAIST 포털
 
@@ -815,7 +809,7 @@ GitHub Actions 이슈 승인 스텝에 `timeout-minutes: 60`을 둬서, 한 시�
 시험 중이다.
 
 **로그인 방식 변경 — ID/PW + 이메일 인증번호로 완전 무인화 실험(2026-10-16,
-사용자 지시, `Feedback/로그인 경로 수정용(임시).md`).** 위 "승인 대기 분리"
+사용자 지시, 세부 경과는 `docs/PROJECT_LOG.md`의 2026-10-16 항목).** 위 "승인 대기 분리"
 방식(여전히 폰으로 번호를 직접 선택해야 함)에서 한 단계 더 나가서, 사람
 개입 자체를 없애는 실험을 1주일 진행 중이다 — KAIST 포털의 "ID/PW 로그인"
 탭에서 2단계 인증 수단으로 "외부 메일"을 고르면, 등록된 이메일(이번 경우
@@ -850,18 +844,16 @@ fallback(§4-3, 결제 대기) 전까지 수동 확인 필요. 과거 메일(포
 
 #### ③ 사용자 제보
 
-상세는 §4-10. Worker API·D1 스키마·`process_submissions.py`·GitHub Actions
-체이닝·pytest(`tests/test_process_submissions.py`)까지 백엔드는 전부
-완성·자동 운영 중(코드 확인함). **유일한 블로커는 프론트** —
-`frontend/.env`의 `VITE_ENABLE_INPUT=false`라 입력 화면 자체가 숨겨져 있어서
-사용자가 제보를 낼 방법이 없다. 이 플래그만 켜지면(+ 확인) 파이프라인 전체가
-바로 가동된다. 프론트엔드 작업 세션 영역.
+라이브 행사 제보 화면과 Worker/D1 제출 큐가 운영 중입니다. 제보는
+`process_submissions.py`가 자동 처리하며, 성공 건은 별도 운영자 승인 없이
+지도에 반영됩니다. `VITE_ENABLE_INPUT`은 로컬 개발용 레거시 `POST /analyze`
+화면에만 적용됩니다.
 
 #### 세 파이프라인 공통으로 자동화를 저해하는 요인
 
-- **정규식 추출기의 구조적 한계** — 제목/날짜/시각/행정공지 오탐이 세 소스
-  모두에서 재현됨(§4-9-1 "검증 결과", `docs/OPEN_ITEMS.md` §1). 근본 해결은
-  Claude fallback(§4-3)뿐이고 결제 문제로 대기 중.
+- **정규식 추출의 한계** — 날짜·시간·장소 누락과 행정 공지 오탐은 계속 측정해야
+  합니다(§4-9-1 "검증 결과", `docs/OPEN_ITEMS.md` §1). 실패 건 fallback은 검토
+  중인 선택지일 뿐이며, 먼저 정확도 기준선과 실패 유형을 확인해야 합니다.
 - **실패 건 수동 검토·재처리 절차는 아직 없음.** 현재 로컬 workflow 설정은 각
   ingest run의 텔레메트리에서 원문/제목/자유 형식 오류 문자열을 제외한 집계를
   artifact로 30일 보관하도록 합니다(`scripts.telemetry_summary`). main 반영 후
@@ -881,17 +873,14 @@ fallback(§4-3, 결제 대기) 전까지 수동 확인 필요. 과거 메일(포
    (`ingest-portal-seminars.yml`의 `public-boards` job, 로그인 불필요라
    승인 게이트 없이 독립 실행)로 연결됨, `view_link`를 `source_url`로 써서
    natural key도 보강됨(`docs/PROJECT_LOG.md` §10).
-3. **[블로커 해제 대기]** 프론트 `VITE_ENABLE_INPUT=true` 전환 — 프론트
-   세션과 조율.
+3. **[운영 과제]** 실제 제출 실패와 오류 유형을 확인해 재처리 절차를 정합니다.
 4. ~~포털 세미나 캘린더 세션 쿠키 영속화~~ — **완료·실전 검증됨(2026-10-01),
    다른 방식으로.** 쿠키 영속화 대신 GitHub 이슈 승인 게이트 + Slack 인증번호
    중계로 무인화함(위 "세미나/행사 캘린더" 참고). `ingest-portal-seminars.yml`
    신규, `workflow_dispatch` 2회 테스트로 버그 2건 잡고 승인→로그인→크롤링→D1
    업로드 전 구간 성공 확인(4/4건 반영).
 5. **[장기, 결제 대기]** Claude fallback 추출기(§4-3).
-6. **[미완료]** 메타데이터 요약 artifact를 바탕으로 실패 건의 정기 검토/
-   재처리 절차를 정합니다. 오류 원문 자동 보존은 하지 않습니다.
-7. **[열린 항목]** 저장소 Public 전환 — GitHub 환경 승인(필수 리뷰어)을
+6. **[열린 항목]** 저장소 Public 전환 — GitHub 환경 승인(필수 리뷰어)을
    네이티브로 쓰려면 필요. 교수/조교 공개 정책과 함께 검토, 지금은 보류.
 
 ### 4-12. PWA 설치 가능 + "이번 주" 뷰 (2026-10-10 결정, 완료·배포)
@@ -1024,9 +1013,9 @@ GitHub Actions(클라우드 러너)에서 직접 호출이 안 됨을 직접 확
 | 시기 | 목표 |
 | --- | --- |
 | **9월** | 프로젝트 소개·문서 정리, 정성 설문 개발(✅), 배포 플랫폼 결정 + 실배포(✅ Cloudflare Workers+D1 — Postgres 전환은 D1 채택으로 불필요해짐), 1차 캠퍼스 이벤트 검증(카포전 9/18~19, ✅ 완료 — 응답 5건, SUS 82.0점) |
-| **10월** | Dooray→D1 수집 자동화 배포(GitHub Actions cron, 진행 중 — §4-9-1), 평가 하니스 구현 + 정규식 기준선 측정 + 목표치 확정, 핀 겹침 1단계. 검증 장소 재조사·재조정(✅ 2026-10-16, `docs/FIELD_SITES.md`). LLM 제목·종류·요약 연동 완료(§4-13), 포스터 이미지 공개 게시판 쪽 완료(§4-14), **구간형 행사 완료·배포**(§4-15, 2026-10-18 — 한밭대보다 먼저 앞당김) |
-| **11월** | **추출 일반화 검증: 한밭대**(§4-15 때문에 중간고사 전 착수분이 뒤로 밀림 — 중간고사 뒤 착수, 공개 공지 골드셋 + `maps/hanbat/` — FR-16/NFR-05 실질적 실증). **특수 기간 검증: STadium**(POSTECH, 11/14 토, 과기원 연합 행사, 손 큐레이션 — 구간형 행사가 공사·동선 표시에 쓰일 수 있음). **현장 사용성: 충남대**(행정실 협조 문의 중, 답에 따라 시기 결정). **포스터 이미지 인식(이미지에만 있는 일시·장소) 착수**(2026-10-16 결정, §4-14와는 별개 — OCR/LLM 이미지 입력). **지도 시작 화면 bbox를 사용자 현 위치 기준으로 잡기**(2026-10-15 추가, 프론트). (결제 해결 시) Claude 전환 + 개선폭 측정. 고정/변동 레이어 모델(FR-09, category 필드)은 중간고사 뒤 착수 |
-| **12월** | 한밭대·포스텍 실증 결과로 범용 엔진 문서화(FR-16/NFR-05), 개인화 착수, 문서 정리, 학기말 발표·제출 |
+| **10월** | 실배포 운영, 현장 피드백 반영, 구간형 공사·통제 표시, LLM 제목·종류·요약 보강. pytest CI와 민감 내용 없는 수집 집계 기반을 추가. Worker 단일 스케줄 설정은 저장소에 반영했으나 Worker 재배포 전이라 라이브 주기는 아직 기존 설정 |
+| **11월** | 중간고사 뒤 한밭대 공개 공지로 추출·건물 데이터 이식성 시험. STadium(POSTECH, 11/14) 단기 행사 운영. 충남대 현장 사용성 검증은 행정실 협조 여부에 따라 결정. 포스터 인식·고정/변동 레이어 등은 KAIST 핵심 사용자 문제에 필요한지 확인 후 우선순위 결정 |
+| **12월** | 실증 결과로 KAIST 제품 범위와 엔진 이식 가능성을 평가. 다른 캠퍼스 확장은 근거가 있을 때만 결정하고, 평가·운영 문서와 학기말 발표를 정리 |
 
 ---
 
@@ -1034,11 +1023,10 @@ GitHub Actions(클라우드 러너)에서 직접 호출이 안 됨을 직접 확
 
 | # | 질문 | 확인 방법 |
 | --- | --- | --- |
-| OQ-1 | 무료 티어 배포에서 세미나 프리페치를 어떤 주기로 사람이 돌릴 것인가 | 배포 후 운영하며 결정 |
-| OQ-2 | Claude API 호출 비용이 주간 공지 규모에서 얼마인가 | 결제 해결 후 실측 (§4-2 골드셋으로) |
+| OQ-1 | 이메일 OTP 포털 로그인 실험이 안정적이고 운영상 안전한가 | 1주 실험 결과와 실패 기록을 확인하고 승인 방식 복귀 여부 결정 |
+| OQ-2 | 정규식 실패 fallback에 외부 LLM을 쓰는 것이 정확도·비용 면에서 가치가 있는가 | 골드셋과 실패 빈도를 측정한 뒤 별도 결정 |
 | OQ-3 | 안전팀 출입문 데이터를 실제로 받을 수 있는가 | 담당자 문의 |
 | OQ-4 | 건물 코드가 없는 장소 표현("잔디밭", "오리연못 앞")을 어떻게 처리할 것인가 | 파싱 케이스 확장 + 수동 위치 폼 |
-| OQ-5 | 인스타그램 크롤링(FR-10)을 공식 API 없이 안정적으로 할 수 있는가 | 기술 실험 (11월 이후) |
 | OQ-6 | OSM entrance 데이터가 부실한 캠퍼스에서 "건물 입구 좌표로 길찾기" 목표를 유지할 수 있는가(2026-10-15) | 한밭대·STadium 실증 때 entrance 매칭률 실측 후 목표 문구 재검토. 예비 조사(2026-10-17): 카카오/네이버는 도로명주소가 캠퍼스 하나로 묶여 있어 건물 구분 자체가 안 됨, 카카오 POI 키워드 검색(건물명)은 7개 중 6개 매칭됐지만 OSM entrance보다 부정확(~50m vs ~10m) — 공급자 전환보다 OSM 직접 보정이 유력 |
 | OQ-7 | 일시·장소가 포스터 이미지에만 있는 공지를 어떻게 읽을 것인가(2026-10-16) | 학과 LLM 서버의 이미지 입력 지원 여부 확인, 아니면 OCR + 텍스트 파이프라인. 중간고사 뒤 착수 |
 | OQ-8 | 공공누리 4유형(변경 금지) 공지를 요약해 보여 줘도 되는가(2026-10-16) | 원문 링크 병기로 충분한지 검토, 필요하면 4유형은 링크만 표시 |

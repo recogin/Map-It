@@ -254,11 +254,8 @@ def login_and_get_driver(kaist_id: str):
     wait = WebDriverWait(driver, 20)
     approval_wait = WebDriverWait(driver, 190)  # KAIST 자체 제한 3분(180초) + 여유
 
-    # KAIST_LOGIN_MODE=email_otp — 2026-10-16 임시 실험(사용자 요청,
-    # Feedback/로그인 경로 수정용(임시).md). 간편 로그인(폰 승인)이 기본값이고,
-    # email_otp는 사람 개입 없이 돌려보려고 ID/PW + 메일 인증번호로 바꾼 경로.
-    # 일주일 정도 지켜보고 기본값으로 삼을지 결정 — 승인 게이트(GitHub 이슈)
-    # 자체는 그대로 두고 이 경로를 쓰는 워크플로에서만 빼기로 함.
+    # KAIST_LOGIN_MODE=email_otp — 2026-10-16부터 진행 중인 1주 무인화 실험.
+    # 기본값은 폰 승인 로그인이고, 실험 결과를 본 뒤 기본 경로를 결정한다.
     if os.getenv("KAIST_LOGIN_MODE") == "email_otp":
         _login_via_email_otp(driver, wait, kaist_id)
     else:
@@ -332,8 +329,8 @@ def _login_via_email_otp(driver, wait, kaist_id: str) -> None:
     print("✅ 로그인 성공!")
 
 
-# KAIST 본인인증 메일 제목(Feedback/로그인 경로 수정용(임시).md §4) — 에러
-# 메시지 표시용. 실제 검색어는 아래 _OTP_MAIL_SEARCH_TERM(ASCII만) 참고.
+# KAIST 본인인증 메일 제목 — 에러 메시지 표시용. 실제 검색어는 아래
+# _OTP_MAIL_SEARCH_TERM(ASCII만) 참고.
 _OTP_MAIL_SUBJECT = "KAIST 본인인증번호"
 
 # imaplib.uid()가 명령을 ASCII로만 인코딩해서, 검색어에 한글이 섞이면

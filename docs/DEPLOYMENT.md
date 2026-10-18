@@ -10,17 +10,18 @@
 
 ## 1. 왜 이 구성인가
 
-**크롤러는 SSO 2FA 때문에 서버에서 상시 실행할 수 없다.** 그래서 배포되는
-"런타임"이 실제로 필요한 건 작은 읽기 API + 소량의 쓰기(제보·설문·제출)뿐이고,
-크롤링·추출·지오코딩은 로컬/GitHub Actions에서 돌아가는 수집 도구로 남는다.
-FastAPI 전체를 24시간 띄울 이유가 없다는 게 핵심 판단.
+**FastAPI 크롤러를 상시 서버 프로세스로 운영하지 않는다.** 수집·추출·지오코딩은
+로컬 또는 GitHub Actions의 일회성 실행으로 처리합니다. 포털은 SSO/OTP 안정성
+제약이 있어 이메일 OTP 무인화 시험 중이며, 시험 결과가 지속 운영 가능성을
+입증한 것은 아닙니다. Cloudflare에는 작은 읽기 API와 제보·설문·제출 쓰기만
+상시 운영합니다.
 
 | 조각 | 배포 위치 | 비고 |
 | --- | --- | --- |
-| 프론트엔드 (React/Vite 정적 빌드) | **Cloudflare Worker — 정적 자산**(`frontend/`, `assets` 필드, 구 Pages) | 무료·항상 켜짐, 콜드스타트 0. SPA fallback 켜짐(`not_found_handling: single-page-application`) |
+| 프론트엔드 (React/Vite 정적 빌드) | **Cloudflare Worker — 정적 자산**(`frontend/`, `assets` 설정) | 무료·항상 켜짐, 콜드스타트 0. SPA fallback 켜짐(`not_found_handling: single-page-application`) |
 | 읽기 + 쓰기 API | **Cloudflare Worker**(`deploy/worker/`, JS) | D1에서 읽고, 제보·설문·제출을 D1에 쓴다. 정규식 추출기 불필요 — 순수 CRUD + 소량 로직 |
 | 데이터 | **Cloudflare D1** | SQLite 방언. 스키마는 `deploy/schema.sql`이 source of truth |
-| 수집·추출 파이프라인(FastAPI + `core/`) | **로컬 + GitHub Actions**(automation worktree) | 사람이 로컬에서 돌리거나(세미나 2FA 필요한 것), 크론이 무인으로 돌림(Dooray/제출 큐). 결과만 `POST /admin/ingest`로 D1에 올림 |
+| 수집·추출 파이프라인(FastAPI + `core/`) | **로컬 + GitHub Actions**(main repository) | 사람이 로컬에서 돌리거나(포털 인증 경로 확인/복구 시), Worker cron이 GitHub Actions를 호출해 무인 수집(Dooray/제출 큐·공개 게시판·포털 실험). 결과는 D1로 올림 |
 
 왜 Cloudflare인가: Render/Fly 등에 FastAPI를 통째로 올리는 대안 대비, 무료
 티어 콜드스타트가 없고(현장에서 폰으로 바로 열림), 읽기/쓰기 API 자체가
@@ -44,17 +45,18 @@ FastAPI 전체를 24시간 띄울 이유가 없다는 게 핵심 판단.
 | 관리(마커·제보·의견·설문·방문자·제출·특별기간 CRUD) | `GET/POST/DELETE /admin/...` | Bearer `INGEST_SECRET`(또는 기한부 임시 키, 아래 참고) |
 | 관리 웹 페이지 | `GET /admin` | 데이터 호출은 위 Bearer 엔드포인트로, 페이지 자체는 로그인 폼 셸만 |
 
-**목표 자동 실행 설정(2026-10-18, 아직 main 반영·배포 전):** Cloudflare Worker cron을
-단일 기준으로 사용합니다(`wrangler.jsonc` `triggers.crons`). 매일 03:00 KST에
-만료 마커와 오래된 제출 레코드를 정리하고, 매시 UTC에 `ingest.yml`(Dooray+제출 큐),
-매일 10:00 KST에 `ingest-portal-seminars.yml`(공개 게시판+포털)을
-`workflow_dispatch`합니다. 적용되면 GitHub Actions의 예약 `schedule`은 없습니다.
+**저장소 설정(2026-10-18):** GitHub Actions의 `ingest.yml`과
+`ingest-portal-seminars.yml`은 `workflow_dispatch` 전용이며 GitHub 예약
+`schedule`은 없습니다. Worker 설정(`deploy/worker/wrangler.jsonc`)이 예약
+실행의 기준입니다: 매일 03:00 KST 만료 데이터 정리, 매시 UTC
+Dooray/제출 큐 수집, 매일 10:00 KST 공개 게시판/포털 수집 dispatch. 요약
+artifact는 민감한 원문 없이 실행 메타데이터만 30일 보관합니다.
 
-**현재 라이브 상태:** 이 변경은 아직 로컬 작업 트리에만 있습니다. 배포 전 Worker는
-기존 09:00/21:00 KST `ingest.yml` dispatch를 유지하며, main의 Actions workflow
-schedule도 계속 실행됩니다. 설정이 main에 반영되고 Worker가 배포될 때까지 실제
-중복/실행 빈도는 변경되지 않습니다. workflow의 CI/30일 메타데이터 artifact도
-main 반영 후부터 동작합니다.
+**라이브 Worker는 아직 새 cron 설정으로 재배포되지 않았습니다.** 코드상 기존
+Worker는 `ingest.yml`을 09:00/21:00 KST에 dispatch하는 상태입니다. 따라서
+현재 라이브 예약 동작은 저장소 설정과 다를 수 있으며, 새 시간표와 포털 일일
+dispatch를 적용하려면 Worker 배포가 필요합니다. 이 문서/저장소 갱신만으로
+라이브 설정이 바뀌지는 않습니다.
 
 **발표·시연용 기한부 임시 키.** 강의실 공용 컴퓨터처럼 영구 `INGEST_SECRET`을
 입력하기 꺼려지는 자리에서 쓴다. `TEMP_ADMIN_SECRET`·`TEMP_ADMIN_EXPIRES`(ISO
@@ -99,7 +101,7 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
 [GitHub Actions runner — main]
   Dooray 메일(Gmail 라벨) ──┐
   사용자 제출 큐(D1 pending) ─┼─▶ core.extractor.extract_events() ─▶ 로컬 임시 DB
-  (세미나 포털 — 2FA 수동)  ──┘                                        │
+  (세미나 포털 — 이메일 OTP 실험) ─┘                                    │
                                                       scripts/push_to_d1.py
                                                                         │
                                                                         ▼
@@ -110,12 +112,12 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
 ```
 
 - Dooray/제출 큐는 Worker cron이 매시 `ingest.yml`을 dispatch해 처리합니다.
-- 공개 게시판(알림사항/학사공지)·포털 세미나 캘린더는 매일 정오 무렵
-  `.github/workflows/ingest-portal-seminars.yml`이 돌립니다. 공개 게시판은 완전
-  무인입니다. 포털 세미나는 2026-10-16부터 ID/PW + 이메일 OTP 자동 입력으로
-  1주일 무인화 실험 중이고, 기존 GitHub 이슈 승인 job은 비활성화돼 있습니다.
-  실험은 아직 안정성 평가 전이므로, 결과 확인 후 기본 경로를 결정해야 합니다.
-  실패 시 워크플로의 승인 job을 다시 연결할 수 있습니다. 로그인 방식의 보안
+- 적용 예정 시간표에서는 공개 게시판(알림사항/학사공지)·포털 세미나 캘린더를
+  Worker cron이 매일 10:00 KST에 dispatch합니다. 공개 게시판은 무인입니다.
+  포털 세미나는 2026-10-16부터 ID/PW + 이메일 OTP 자동 입력으로 1주일 무인화
+  실험 중이며, 기존 GitHub 이슈 승인 job은 비활성화돼 있습니다. 실험은 아직
+  안정성 평가 전이므로, 결과 확인 후 기본 경로를 결정해야 합니다. 실패 시
+  워크플로의 승인 job을 다시 연결할 수 있습니다. 로그인 방식의 보안
   트레이드오프와 설정은 `docs/IMPLEMENTATION.md` §4-11 및
   `docs/PROJECT_LOG.md`의 2026-10-16 항목을 참고하세요.
 
