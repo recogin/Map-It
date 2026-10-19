@@ -977,7 +977,7 @@ Windows 작업 스케줄러의 `MapIt-EnrichCategories`가 매시간 실행하�
 아닌 공지(§6 OQ-7)는 이 서버가 이미지 입력을 받는지 아직 확인 전이라
 범위 밖이다.
 
-### 4-14. 포스터 이미지 — `Event.image_url` (공개 게시판 완료, 메일 첨부 대기)
+### 4-14. 포스터 이미지 — `Event.image_url` (완료 — 공개 게시판·Dooray 메일 첨부 둘 다)
 
 `Event.image_url` 계약은 2026-10-02부터 있었지만 채우는 소스가 없어서
 조용히 버려지고 있었다(§3-2와 같은 "인터페이스 먼저" 설계). 2026-10-16
@@ -988,17 +988,16 @@ Windows 작업 스케줄러의 `MapIt-EnrichCategories`가 매시간 실행하�
   재호스팅이 필요 없다 — `core/crawler.py`의 `extract_poster_image_url()`
   이 공지 HTML에서 `<img>` src를 뽑아 절대 URL로 바꿔 줄 뿐이다. 실 데이터로
   200 OK 확인함.
-- **Dooray 메일 첨부(코드 완료, 자격증명 대기).** Gmail 첨부는 메일함
-  안에만 있는 비공개 파일이라 어딘가에 올려야 공개 URL이 생긴다 —
-  Cloudflare R2(S3 호환 API, 이미 Workers+D1로 같은 생태계)에 올리기로
-  결정했다. `scripts/ingest_dooray.py`가 메일 첨부 중 가장 큰 이미지를
-  포스터로 고르고(서명 로고 같은 작은 이미지가 같이 첨부되는 경우가
-  실제로 있어서 5KB 미만은 제외), `core/r2_upload.py`(boto3)가 R2에
-  올려 공개 URL을 반환한다. **막힘(2026-10-18 확인) — R2가 Cloudflare 계정에서
-  아직 활성화 안 됨**(`wrangler r2 bucket list` → "Please enable R2 through the
-  Cloudflare Dashboard", code 10042). wrangler CLI로는 못 풀고 Dashboard에서
-  사용자가 직접 켜야 함(R2 요금제 동의 등 계정 소유자 조작으로 보임) — 켜지면
-  버킷 생성·API 토큰 발급은 백엔드가 이어서 함.
+- **Dooray 메일 첨부(완료, 2026-10-20).** Gmail 첨부는 메일함 안에만 있는
+  비공개 파일이라 어딘가에 올려야 공개 URL이 생긴다 — Cloudflare R2(S3 호환
+  API, 이미 Workers+D1로 같은 생태계)에 올리기로 결정했다. `scripts/ingest_dooray.py`
+  가 메일 첨부 중 가장 큰 이미지를 포스터로 고르고(서명 로고 같은 작은 이미지가
+  같이 첨부되는 경우가 실제로 있어서 5KB 미만은 제외), `core/r2_upload.py`(boto3)가
+  R2에 올려 공개 URL을 반환한다. R2가 계정에서 비활성화돼 막혀 있었는데(2026-10-18
+  확인) 사용자가 Dashboard에서 활성화, 버킷(`mapit-posters`) 생성·공개 r2.dev
+  URL 활성화·API 토큰 발급(Object Read & Write, Dashboard 수동 조작 — wrangler·
+  API로는 토큰 발급 권한이 없음)까지 끝났다. GitHub Actions secrets 5개 등록,
+  `ingest.yml` Dooray 단계에 연결, 업로드→공개 URL 접근 로컬 end-to-end 검증 끝.
 
 백엔드 쪽(D1 `markers.image_url` 칼럼, `POST /admin/ingest` 저장,
 `GET /markers` 공개 응답 포함)은 완료·배포됨 — `raw_text`(관리자 전용)와
