@@ -22,9 +22,8 @@ export function formatLocation(event) {
   return parts.length > 0 ? parts.join(' · ') : event.location_raw
 }
 
-// 구간형 행사(F18, 공사·통제) — zone_id 있는 줄은 핀 대신 선으로 그린다. category
-// 값("공사/통제")은 백엔드 MARKER_CATEGORIES에 아직 없을 수도 있어 신호로 안 쓰고,
-// 항상 있는 zone_id만 본다(2026-10-18 B12 배포로 실데이터 생성 가능해짐).
+// 구간형 행사(F18, 공사·통제) — category는 유효한 분류지만 구간 식별은 zone_id로 한다.
+// zone_id 있는 줄은 핀 대신 선으로 그린다(2026-10-18 B12 배포로 실데이터 생성 가능해짐).
 export function isZoneEvent(event) {
   return event.zone_id != null
 }

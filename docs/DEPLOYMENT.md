@@ -45,18 +45,31 @@
 | 관리(마커·제보·의견·설문·방문자·제출·특별기간 CRUD) | `GET/POST/DELETE /admin/...` | Bearer `INGEST_SECRET`(또는 기한부 임시 키, 아래 참고) |
 | 관리 웹 페이지 | `GET /admin` | 데이터 호출은 위 Bearer 엔드포인트로, 페이지 자체는 로그인 폼 셸만 |
 
-**저장소 설정(2026-10-18):** GitHub Actions의 `ingest.yml`과
+**저장소 설정(2026-10-19 확인):** GitHub Actions의 `ingest.yml`과
 `ingest-portal-seminars.yml`은 `workflow_dispatch` 전용이며 GitHub 예약
 `schedule`은 없습니다. Worker 설정(`deploy/worker/wrangler.jsonc`)이 예약
-실행의 기준입니다: 매일 03:00 KST 만료 데이터 정리, 매시 UTC
-Dooray/제출 큐 수집, 매일 10:00 KST 공개 게시판/포털 수집 dispatch. 요약
-artifact는 민감한 원문 없이 실행 메타데이터만 30일 보관합니다.
+실행의 기준입니다. 저장소에 설정된 목표는 아래와 같습니다.
 
-**라이브 Worker는 아직 새 cron 설정으로 재배포되지 않았습니다.** 코드상 기존
-Worker는 `ingest.yml`을 09:00/21:00 KST에 dispatch하는 상태입니다. 따라서
-현재 라이브 예약 동작은 저장소 설정과 다를 수 있으며, 새 시간표와 포털 일일
-dispatch를 적용하려면 Worker 배포가 필요합니다. 이 문서/저장소 갱신만으로
-라이브 설정이 바뀌지는 않습니다.
+| 작업 | UTC cron | KST 시간 | 상태 |
+| --- | --- | --- | --- |
+| 만료 마커·오래된 제출 정리 | `0 18 * * *` | 매일 03:00 | 라이브 Worker의 기존 트리거 |
+| Dooray 수집 + 제출 큐 처리 | `0 * * * *` | 매시 정각 | 저장소 설정만 갱신됨; 라이브 반영 대기 |
+| 공개 게시판 + 포털 세미나 | `0 1 * * *` | 매일 10:00 | 10/19 실행 성공 |
+
+**라이브 Worker와 저장소 설정이 다릅니다.** 최신 Worker 배포는 2026-10-18
+06:22 UTC(15:22 KST)였고, 새 매시 cron 설정 커밋은 같은 날 08:14 UTC
+(17:14 KST)입니다. 따라서 라이브에는 기존 Dooray `0 0 * * *`,
+`0 12 * * *`(09:00/21:00 KST)가 남아 있고 매시 설정은 아직 적용되지
+않았습니다. 10/19 09:00 KST Dooray dispatch, 10:00 KST 포털 workflow 실행은
+성공했습니다. 새 시간표 적용에는 Worker 재배포가 필요하며, 저장소나 문서만
+갱신해도 라이브 설정은 바뀌지 않습니다.
+
+**로컬 카테고리 보강 작업.** KVPN 전용 융인 LLM은 GitHub Actions에서 호출할 수
+없어 Windows 작업 스케줄러의 `MapIt-EnrichCategories`가 별도로 매시간 실행합니다.
+PC 전원·네트워크·KVPN 연결에 의존하며, 결과 로그는 `logs/enrich_categories.log`에
+기록됩니다. 2026-10-19 수동 실행에서 네 건 분류·반영을 확인했습니다.
+GitHub Actions 수집 요약 artifact는 민감한 원문 없이 실행 메타데이터만 30일
+보관합니다.
 
 **발표·시연용 기한부 임시 키.** 강의실 공용 컴퓨터처럼 영구 `INGEST_SECRET`을
 입력하기 꺼려지는 자리에서 쓴다. `TEMP_ADMIN_SECRET`·`TEMP_ADMIN_EXPIRES`(ISO
@@ -111,9 +124,11 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
               프론트 Worker(정적 자산) ──▶ 사용자
 ```
 
-- Dooray/제출 큐는 Worker cron이 매시 `ingest.yml`을 dispatch해 처리합니다.
-- 적용 예정 시간표에서는 공개 게시판(알림사항/학사공지)·포털 세미나 캘린더를
-  Worker cron이 매일 10:00 KST에 dispatch합니다. 공개 게시판은 무인입니다.
+- 저장소의 목표 시간표에서는 Dooray/제출 큐를 Worker cron이 매시
+  `ingest.yml`로 dispatch합니다. 라이브 Worker는 재배포 전까지 기존 09:00/21:00
+  KST 시간표를 사용합니다.
+- 공개 게시판(알림사항/학사공지)·포털 세미나 캘린더는 Worker cron이 매일
+  10:00 KST에 dispatch합니다. 공개 게시판은 무인입니다.
   포털 세미나는 2026-10-16부터 ID/PW + 이메일 OTP 자동 입력으로 1주일 무인화
   실험 중이며, 기존 GitHub 이슈 승인 job은 비활성화돼 있습니다. 실험은 아직
   안정성 평가 전이므로, 결과 확인 후 기본 경로를 결정해야 합니다. 실패 시
