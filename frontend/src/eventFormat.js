@@ -53,6 +53,50 @@ export function kakaoDirectionsUrl(event) {
   return `https://map.kakao.com/link/to/${name},${event.lat},${event.lng}`
 }
 
+// 구글 캘린더 "추가" 링크(F20, 2026-10-24) — 백엔드 변경 없이 순수 프론트 기능
+// (docs/IMPLEMENTATION.md §4-10). action=TEMPLATE으로 열면 로그인한 계정의
+// 캘린더에 미리 채운 일정이 뜨고, 사용자가 직접 저장해야 등록됨(API 호출 없음).
+// daily_recurring(며칠간 매일 같은 시간대만, 2026-10-14 도입)은 반복 규칙(RRULE)
+// 없이 첫째 날 하루짜리 일정으로만 넣는다 — 간단한 쪽을 택함, 필요해지면
+// RRULE:FREQ=DAILY;UNTIL=... 추가하면 됨.
+function toCalendarDate(dateStr) {
+  return dateStr.replaceAll('-', '')
+}
+function toCalendarDateTime(dateStr, timeStr) {
+  return `${toCalendarDate(dateStr)}T${timeStr.replace(':', '')}00`
+}
+export function googleCalendarUrl(event) {
+  if (!event.date_start) return null
+  const endDate = event.is_multiday && event.date_end ? event.date_end : event.date_start
+
+  let dates
+  let ctz = ''
+  if (event.time_start && event.time_end) {
+    const start = toCalendarDateTime(event.date_start, event.time_start)
+    const end = toCalendarDateTime(endDate, event.time_end)
+    dates = `${start}/${end}`
+    ctz = '&ctz=Asia%2FSeoul'
+  } else {
+    // 종일 일정 — 구글 캘린더는 종료일을 "다음 날"로 받는다(배타적 끝).
+    const end = new Date(`${endDate}T00:00:00`)
+    end.setDate(end.getDate() + 1)
+    const pad = (n) => String(n).padStart(2, '0')
+    const endStr = `${end.getFullYear()}${pad(end.getMonth() + 1)}${pad(end.getDate())}`
+    dates = `${toCalendarDate(event.date_start)}/${endStr}`
+  }
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: event.title,
+    dates,
+  })
+  const location = formatLocation(event)
+  if (location) params.set('location', location)
+  if (event.summary) params.set('details', plainSummary(event.summary))
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}${ctz}`
+}
+
 // "지금 진행 중"(LIVE) 판정 — 클라이언트(KST) 시각 기준으로 date_start+time_start ~
 // time_end 사이인지 그냥 비교한다. 서버(Worker)에서 계산하면 UTC/KST 변환 버그
 // 위험이 또 생겨서(expires_at에서 이미 한 번 겪음) 클라이언트에서 계산하기로 확정

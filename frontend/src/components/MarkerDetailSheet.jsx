@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, sourceLinkLabel, isLiveNow, isEventEnded, splitInline, parseSummaryLine, plainSummary } from '../eventFormat'
+import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, googleCalendarUrl, sourceLinkLabel, isLiveNow, isEventEnded, splitInline, parseSummaryLine, plainSummary } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { CheckIcon } from '../icons'
@@ -368,6 +368,7 @@ function SheetDetail({
 
   const location = formatLocation(localEvent)
   const directionsUrl = kakaoDirectionsUrl(localEvent)
+  const calendarUrl = googleCalendarUrl(localEvent)
   const distanceLabel = formatDistance(distanceTo(me, localEvent))
 
   const endedCount = localEvent.ended_reports || 0
@@ -579,6 +580,12 @@ function SheetDetail({
               {reportedMoved ? '위치 제보 접수됨' : '위치가 바뀌었어요'}
             </button>
           </div>
+        )}
+
+        {calendarUrl && (
+          <a className="btn btn--subtle t-button detail-source" href={calendarUrl} target="_blank" rel="noreferrer">
+            📅&nbsp;&nbsp;구글 캘린더에 추가
+          </a>
         )}
 
         {localEvent.source_url && (
