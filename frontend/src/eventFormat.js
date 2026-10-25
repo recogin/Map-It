@@ -28,6 +28,37 @@ export function isZoneEvent(event) {
   return event.zone_id != null
 }
 
+// 분류 칩·필터(F21, 2026-10-25) — 짧은 이름(칩)·긴 이름(딱지·상세) 매핑. 공사/통제는
+// 행사가 아니라서 여기 없음(필터 창의 별도 스위치로 따로 다룸, zones 키).
+// "기타" 칩은 category가 null인(아직 분류 안 된) 행사를 묶는다.
+export const CATEGORY_CHIPS = [
+  { key: '세미나/강연', short: '세미나', long: '세미나·강연' },
+  { key: '행사/공연', short: '공연', long: '행사·공연' },
+  { key: '동아리 행사', short: '동아리', long: '동아리 행사' },
+  { key: null, short: '기타', long: '기타' },
+]
+
+export function categoryLongLabel(category) {
+  return CATEGORY_CHIPS.find((c) => c.key === category)?.long ?? null
+}
+
+// food 칸은 B13 배포 전엔 응답에 아예 없다 — zone_id와 같은 패턴으로 존재 여부만 본다.
+export function hasFood(event) {
+  return event.food === '식사' || event.food === '간식'
+}
+export function foodLabel(event) {
+  return event.food === '식사' ? '식사 제공' : event.food === '간식' ? '간식 제공' : null
+}
+
+// 내용 중 "[신청...](주소)" 모양 링크를 찾아 식사·간식 "제공" 줄 아래에 따로 보여준다
+// (F21 spec) — 내용 전체를 다시 파싱하지 않고 라벨에 "신청"이 들어간 링크만 뽑는다.
+const SIGNUP_LINK_RE = /\[([^[\]]*신청[^[\]]*)\]\((https?:\/\/[^\s)]+)\)/
+export function findSignupLink(summary) {
+  if (!summary) return null
+  const m = summary.match(SIGNUP_LINK_RE)
+  return m ? { label: m[1], url: m[2] } : null
+}
+
 // Kakao Map 길찾기 웹 링크 스킴: /link/to/{이름},{위도},{경도}
 // (Kakao Maps SDK나 별도 인증 없이 그냥 새 탭으로 열면 됨)
 //

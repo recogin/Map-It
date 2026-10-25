@@ -142,6 +142,175 @@
   gap: var(--spacing-sm);
 }
 
+/* F21(2026-10-25) — 분류 칩 줄 + 행사 수 배지를 한 덩어리로 묶어서 지도를 끄는 동안
+   같이 숨긴다(.map-filter-area--hidden, S7). 칩 줄이 이제 이 자리의 margin-top을
+   맡아서 안쪽 .map-status-badge는 0으로 내린다. */
+.map-filter-area {
+  margin-top: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  transition: opacity 0.15s ease-out;
+}
+
+.map-filter-area .map-status-badge {
+  margin-top: 0;
+}
+
+.map-filter-area--hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-filter-area {
+    transition: none;
+  }
+}
+
+/* 분류 칩 줄 — 필터 아이콘 칩·식사 아이콘 칩(글자 없음, 32px 원) + 칸막이 + 분류
+   칩(짧은 이름). 390px 한 줄에 다 들어가고, 더 좁으면 가로로 밀린다(Figma 375:1328). */
+.filter-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-chip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 2px 6px rgba(18, 20, 23, 0.18);
+  cursor: pointer;
+}
+
+.filter-chip--icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+}
+
+.filter-chip--cat {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* 켜짐 — F16 민트+초록 규칙 재사용. 일정 쪽은 기본 바탕이 회색 테두리라
+   구분되지만(.agenda-list 안에서는 흰 바탕이 어색해 보여 테두리만 다르게), 켜짐
+   모양은 지도·일정 공통. */
+.filter-chip--on {
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-accent);
+  background: var(--color-bg-mint);
+  color: var(--color-accent);
+}
+
+.filter-chip-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--color-border-default);
+}
+
+/* 일정 탭 칩 줄 — 흰 바탕 + 회색 테두리(지도는 그림자만, Figma S5 구분) */
+.agenda-list .filter-chip-row {
+  padding: 0 var(--spacing-2xl) var(--spacing-md);
+}
+
+.agenda-list .filter-chip:not(.filter-chip--on) {
+  box-shadow: none;
+  border: 1px solid var(--color-border-default);
+}
+
+/* "보고 싶은 행사" 필터 창(F21 S3) — 공용 .sheet 카드 모양 그대로 쓴다. */
+.filter-sheet-title {
+  margin-bottom: var(--spacing-md);
+}
+
+.filter-sheet-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.filter-sheet-cats .filter-chip--cat {
+  box-shadow: none;
+  border: 1px solid var(--color-border-default);
+}
+
+.filter-sheet-cats .filter-chip--on {
+  border: 1.5px solid var(--color-accent);
+}
+
+.filter-sheet-divider {
+  margin: var(--spacing-lg) 0;
+  border: none;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.filter-sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.filter-sheet-actions {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-xl);
+}
+
+.filter-sheet-actions .btn {
+  flex: 1;
+}
+
+/* 단순 켜고 끄기 스위치 — "공사·통제 구간 보기"(F21 전용, 코드베이스에 처음 등장). */
+.switch {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-sunken);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s ease-out;
+}
+
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  box-shadow: 0 1px 3px rgba(18, 20, 23, 0.25);
+  transition: transform 0.15s ease-out;
+}
+
+.switch:checked {
+  background: var(--color-accent);
+}
+
+.switch:checked::before {
+  transform: translateX(16px);
+}
+
 /* F16(2026-10-17) — 지도 위에 떠 있는 표시는 전부 흰 바탕, 진한 색은 핀에만.
    초록 점(앞)이 "열려 있는 행사"를 대신 말해 준다. */
 .map-status-pill {
@@ -165,6 +334,27 @@
 
 .map-status-dot--ended {
   background: var(--color-marker-ended);
+}
+
+/* 분류·식사·간식이 걸려 있으면 채운 점 대신 초록 테두리 빈 점(F21) — 무엇이
+   걸렸는지는 켜진 칩이 보여 준다. */
+.map-status-dot--filtered {
+  box-sizing: border-box;
+  background: none;
+  border: 1.5px solid var(--color-accent);
+}
+
+/* 화면엔 안 보이고 스크린 리더에만 읽히는 글(F21 상단 딱지 aria-label 대체). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* "?" 버튼 — 28px, 누르는 영역은 44px(.map-pin과 같은 패턴) */
@@ -245,6 +435,18 @@
 /* "같은 곳에 여러 행사" 안내줄의 대표 핀 + 딱지 미리보기(F16) */
 .map-guide-popup-icon--group {
   position: relative;
+}
+
+/* 식사·간식 안내줄(F21) — 핀 가운데에 흰 그릇을 겹쳐 그린다(실제 핀과 같은 자리) */
+.map-guide-popup-icon--food {
+  position: relative;
+}
+
+.map-guide-popup-icon--food svg:last-child {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -54%);
 }
 
 .map-guide-popup-text {
@@ -544,6 +746,9 @@
 }
 
 .map-pin-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   background: var(--color-marker-active-ring);
   border: 2px solid var(--color-marker-active);
   border-radius: var(--radius-pill);
@@ -559,6 +764,10 @@
 .map-pin-tag-tip {
   display: block;
   margin-top: -1px;
+}
+
+.map-pin-tag-food {
+  flex: none;
 }
 
 /* 여러 행사 — 대표 핀(위 물방울·꼬리표 규칙 그대로) + "남은 건수" 흰 딱지(F16,
@@ -1180,6 +1389,20 @@
   color: var(--color-zone);
 }
 
+/* 분류 딱지(F21, 2026-10-25) — 회색 바탕 + 본문색 굵게. 공사/통제만 위 badge--zone
+   그대로(주황) 쓰고 이쪽엔 안 옴. */
+.badge--category {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+/* 식사·간식 딱지(F21) — F16 민트+초록 규칙 재사용 */
+.badge--food {
+  background: var(--color-bg-mint);
+  color: var(--color-accent);
+}
+
 .detail-info {
   display: flex;
   flex-direction: column;
@@ -1202,6 +1425,32 @@
   min-width: 0;
   color: var(--color-text-body);
   word-break: break-word;
+}
+
+/* 일시 줄 — 글자 + 작은 "+ 캘린더" 링크를 한 줄에, 좁으면 아래로(F20/F21). */
+.detail-info-when {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+/* "+ 캘린더"처럼 글자 길이만큼만 차지하는 작은 칩 — 기존 .chip(2버튼 꽉 채움)과
+   달리 flex: none, 높이도 줄임. */
+.chip--mini {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  font: 700 var(--font-size-caption) / 1 var(--font-family-base);
+  text-decoration: none;
+}
+
+/* 식사·간식 "제공" 줄의 신청 링크 — 메모 아래 별도 줄 */
+.detail-signup-link {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-accent);
+  text-decoration: none;
 }
 
 /* 겹침 목록에서 상세로 들어왔을 때의 복귀 버튼 */
@@ -2167,6 +2416,17 @@
   line-height: 1.2;
 }
 
+/* 분류·식사·간식 딱지 줄(F21) — 제목과 부제 사이 */
+.agenda-row-badges {
+  display: flex;
+  gap: 6px;
+}
+
+.agenda-row-badges .badge {
+  padding: 1px 8px;
+  font-size: 10px;
+}
+
 /* 제목 아래 부제 한 줄(F9) — summary 첫 줄. 한 줄 말줄임, 자리는 Caption */
 .agenda-row-subtitle {
   display: block;
@@ -2200,6 +2460,24 @@
   font-weight: 700;
   line-height: 1.2;
   color: var(--color-text-muted);
+}
+
+/* "관심 분류만 보는 중" 안내(F21) — 목록 맨 아래, 필터가 걸려 있을 때만 */
+.agenda-filter-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg) var(--spacing-2xl);
+  color: var(--color-text-muted);
+}
+
+.agenda-filter-footer-reset {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-accent);
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* 하단 탭 내비게이션 — 모바일 전용(데스크톱은 아래 breakpoint에서 숨김).
@@ -2693,6 +2971,17 @@
   /* PC는 칩·검색 카드·배지가 각자 절대 위치 — 모바일용 묶음(.map-top)은 상자를 없앤다 */
   .map-top {
     display: contents;
+  }
+
+  /* F21은 390px 모바일 화면만 시안이 있다(10월 모바일 우선 방침) — PC에서는 분류 칩
+     줄을 숨기고, .map-filter-area도 .map-top처럼 상자를 없애서 안의 .map-status-badge가
+     이전과 똑같이 절대 위치로 빠지게 한다. */
+  .map-filter-area {
+    display: contents;
+  }
+
+  .filter-chip-row {
+    display: none;
   }
 
   .map-status-badge {

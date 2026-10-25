@@ -1,6 +1,17 @@
 import { useState } from 'react'
-import { formatLocation, isLiveNow, isEventThisWeek, isEventEnded, summarySubtitle } from '../eventFormat'
+import {
+  formatLocation,
+  isLiveNow,
+  isEventThisWeek,
+  isEventEnded,
+  summarySubtitle,
+  categoryLongLabel,
+  hasFood,
+  foodLabel,
+} from '../eventFormat'
+import { matchesFilter, isFilterActive } from '../filterState'
 import { CalendarDaysIcon, CircleAlertIcon, SpinnerArcIcon } from '../icons'
+import FilterChips from './FilterChips'
 
 // S? — "전체 일정 한눈에 보기" 아젠다/타임테이블 뷰. 지도 탭 옆에서 전체 마커를
 // 시간순으로 보여준다(2026-09-16, 백엔드 제안 기능). GET /markers가 이미
@@ -44,6 +55,9 @@ function AgendaRow({ event, now, onSelect, ended }) {
   // F9 — 제목 아래 부제 한 줄(summary 첫 줄, 표기 뺌). 세미나는 연사, 행사는 한 줄
   // 개요가 보여서 제목만으론 고르기 어려운 영어 세미나도 고를 수 있다.
   const subtitle = event.summary ? summarySubtitle(event.summary) : ''
+  // F21(2026-10-25) — 줄마다 분류 딱지 + 식사·간식 딱지(상세와 같은 배지 재사용).
+  const categoryLabel = categoryLongLabel(event.category)
+  const food = hasFood(event)
 
   return (
     <button
@@ -58,6 +72,12 @@ function AgendaRow({ event, now, onSelect, ended }) {
           {live && <span className="agenda-live-badge">LIVE</span>}
           {ended && <span className="badge badge--ended t-badge">종료</span>}
         </span>
+        {(categoryLabel || food) && (
+          <span className="agenda-row-badges">
+            {categoryLabel && <span className="badge badge--category t-badge">{categoryLabel}</span>}
+            {food && <span className="badge badge--food t-badge">{foodLabel(event)}</span>}
+          </span>
+        )}
         {subtitle && <span className="agenda-row-subtitle t-caption">{subtitle}</span>}
         {location && <span className="agenda-row-meta">{location}</span>}
       </span>
@@ -126,7 +146,21 @@ const SKELETON = [
 // 일정 로딩/없음/실패 상태 — 지도 핀과 같은 GET /markers 호출을 공유하므로
 // MapView의 markersLoading/실패 여부를 그대로 받는다. 화면은 Figma Screens
 // "04 일정 상태"(로딩 226:12762, 없음 226:12824, 실패 226:12857) 기준(2026-10-02).
-export default function AgendaView({ events, now, onSelect, loading, error, onRetry, onGoMap }) {
+export default function AgendaView({
+  events,
+  now,
+  onSelect,
+  loading,
+  error,
+  onRetry,
+  onGoMap,
+  filter,
+  onToggleCat,
+  onToggleFood,
+  onOpenFilterSheet,
+  onResetFilter,
+  showFood,
+}) {
   const [scope, setScope] = useState('week')
 
   if (loading) {
@@ -208,14 +242,24 @@ export default function AgendaView({ events, now, onSelect, loading, error, onRe
   // 토글과 무관하게 항상 보여준다.
   const upcoming = events.filter((e) => !isEventEnded(e, now))
   const past = events.filter((e) => isEventEnded(e, now))
-  const visibleUpcoming = scope === 'week' ? upcoming.filter((e) => isEventThisWeek(e, now)) : upcoming
+  const scopedUpcoming = scope === 'week' ? upcoming.filter((e) => isEventThisWeek(e, now)) : upcoming
+  // F21(2026-10-25) — 지도와 같은 필터를 적용. 숨긴 건수는 범위(이번 주/전체) 안에서만 센다.
+  const visibleUpcoming = scopedUpcoming.filter((e) => matchesFilter(e, filter))
+  const hiddenCount = scopedUpcoming.length - visibleUpcoming.length
   const groups = groupByDate(visibleUpcoming)
   // 최근에 끝난 것이 위로 오게 — groupByDate는 날짜 오름차순이라 뒤집는다.
-  const pastGroups = [...groupByDate(past)].reverse()
+  const pastGroups = [...groupByDate(past.filter((e) => matchesFilter(e, filter)))].reverse()
 
   return (
     <div className="agenda-list">
       <ScopeToggle scope={scope} onChange={setScope} />
+      <FilterChips
+        filter={filter}
+        onToggleCat={onToggleCat}
+        onToggleFood={onToggleFood}
+        onOpenSheet={onOpenFilterSheet}
+        showFood={showFood}
+      />
       {groups.length === 0 ? (
         <div className="agenda-week-empty">
           <div className="agenda-state-box">
@@ -242,6 +286,14 @@ export default function AgendaView({ events, now, onSelect, loading, error, onRe
         <div className="agenda-past-section">
           <div className="agenda-past-heading">지난 행사</div>
           <DateGroups groups={pastGroups} now={now} onSelect={onSelect} ended />
+        </div>
+      )}
+      {isFilterActive(filter) && (
+        <div className="agenda-filter-footer t-caption">
+          관심 분류만 보는 중 · 숨긴 행사 {hiddenCount}건
+          <button type="button" className="agenda-filter-footer-reset" onClick={onResetFilter}>
+            모두 보기
+          </button>
         </div>
       )}
     </div>

@@ -167,3 +167,49 @@ export function ChevronLeftIcon() {
     </svg>
   )
 }
+
+// F21(2026-10-25) 분류 칩 줄 — 필터 아이콘(Figma 376:1314). 원본은 fill="#121417"
+// 고정이라 currentColor로 바꿔서 칩이 켜졌을 때 초록으로 같이 바뀌게 했다.
+export function FilterIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <rect x="1" y="2.2" width="12" height="1.6" rx="0.8" fill="currentColor" />
+      <path
+        d="M9.3 3C9.3 3.71797 8.71797 4.3 8 4.3C7.28203 4.3 6.7 3.71797 6.7 3C6.7 2.28203 7.28203 1.7 8 1.7C8.71797 1.7 9.3 2.28203 9.3 3Z"
+        fill="white"
+        strokeWidth="1.4"
+        stroke="currentColor"
+      />
+      <rect x="1" y="6.2" width="12" height="1.6" rx="0.8" fill="currentColor" />
+      <path
+        d="M4.3 7C4.3 7.71797 3.71797 8.3 3 8.3C2.28203 8.3 1.7 7.71797 1.7 7C1.7 6.28203 2.28203 5.7 3 5.7C3.71797 5.7 4.3 6.28203 4.3 7Z"
+        fill="white"
+        strokeWidth="1.4"
+        stroke="currentColor"
+      />
+      <rect x="1" y="10.2" width="12" height="1.6" rx="0.8" fill="currentColor" />
+      <path
+        d="M10.3 11C10.3 11.718 9.71797 12.3 9 12.3C8.28203 12.3 7.7 11.718 7.7 11C7.7 10.282 8.28203 9.7 9 9.7C9.71797 9.7 10.3 10.282 10.3 11Z"
+        fill="white"
+        strokeWidth="1.4"
+        stroke="currentColor"
+      />
+    </svg>
+  )
+}
+
+// F21 식사·간식 그릇 아이콘(Figma 379:1381) — 칩·핀·딱지 전부 이 모양 재사용, fill만
+// 상황별로(흰 점 자리는 흰색, 날짜 꼬리표·딱지는 초록, 칩은 currentColor) 바꿔 쓴다.
+export function FoodIcon({ fill = 'currentColor' }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M1 7H13C13 10.3 10.3 13 7 13C3.7 13 1 10.3 1 7Z" fill={fill} stroke={fill} />
+      <path
+        d="M4.5 5C3.5 4 5.5 3 4.5 1.5M7.5 5C6.5 4 8.5 3 7.5 1.5M10.5 5C9.5 4 11.5 3 10.5 1.5"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        stroke={fill}
+      />
+    </svg>
+  )
+}

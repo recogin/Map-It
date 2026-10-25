@@ -1,5 +1,21 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { formatLocation, formatWhen, josa, kakaoDirectionsUrl, googleCalendarUrl, sourceLinkLabel, isLiveNow, isEventEnded, splitInline, parseSummaryLine, plainSummary } from '../eventFormat'
+import {
+  formatLocation,
+  formatWhen,
+  josa,
+  kakaoDirectionsUrl,
+  googleCalendarUrl,
+  sourceLinkLabel,
+  isLiveNow,
+  isEventEnded,
+  splitInline,
+  parseSummaryLine,
+  plainSummary,
+  categoryLongLabel,
+  hasFood,
+  foodLabel,
+  findSignupLink,
+} from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { reportMarker } from '../api'
 import { CheckIcon } from '../icons'
@@ -322,7 +338,9 @@ function SummaryRow({ summary }) {
 }
 
 // 장소·일시(·거리·내용) 정보 줄 — Figma info/row: 라벨 Caption 52px + 값 Body.
-function InfoRows({ event, location, distanceLabel, compact }) {
+function InfoRows({ event, location, distanceLabel, compact, calendarUrl }) {
+  const food = hasFood(event)
+  const signup = food ? findSignupLink(event.summary) : null
   return (
     <dl className="detail-info">
       {location && (
@@ -333,8 +351,29 @@ function InfoRows({ event, location, distanceLabel, compact }) {
       )}
       <div className="detail-info-row">
         <dt className="t-caption">일시</dt>
-        <dd className="t-body">{formatWhen(event)}</dd>
+        <dd className="t-body detail-info-when">
+          {formatWhen(event)}
+          {/* F20/F21(2026-10-25) — 전체 폭 버튼 대신 일시 줄 오른쪽 작은 링크로(Figma S4) */}
+          {calendarUrl && (
+            <a className="chip chip--mini" href={calendarUrl} target="_blank" rel="noreferrer">
+              + 캘린더
+            </a>
+          )}
+        </dd>
       </div>
+      {food && (
+        <div className="detail-info-row">
+          <dt className="t-caption">제공</dt>
+          <dd className="t-body">
+            {event.food_note || foodLabel(event)}
+            {signup && (
+              <a className="detail-signup-link t-body" href={signup.url} target="_blank" rel="noreferrer">
+                {signup.label} ↗
+              </a>
+            )}
+          </dd>
+        </div>
+      )}
       {!compact && distanceLabel && (
         <div className="detail-info-row">
           <dt className="t-caption">거리</dt>
@@ -437,10 +476,16 @@ function SheetDetail({
   // 전체가 안 그려져서 "종료" 배지가 빠져 있었다 — 하단 "종료된 행사예요" 안내·
   // 제보 버튼 숨김은 별개 ended 변수를 써서 정상이었던 것과 안 맞음.
   const isZone = localEvent.category === '공사/통제'
+  // F21(2026-10-25) — 분류 딱지(회색)·식사·간식 딱지(민트). 공사/통제는 이미 badge--zone으로
+  // 따로 있어서 겹치지 않게 뺀다.
+  const categoryLabel = !isZone ? categoryLongLabel(localEvent.category) : null
+  const food = hasFood(localEvent)
 
-  const badges = (isZone || live || ended || endedCount >= 1 || localEvent.location_changed) && (
+  const badges = (isZone || categoryLabel || food || live || ended || endedCount >= 1 || localEvent.location_changed) && (
     <div className="detail-badges">
       {isZone && <span className="badge badge--zone t-badge">공사/통제</span>}
+      {categoryLabel && <span className="badge badge--category t-badge">{categoryLabel}</span>}
+      {food && <span className="badge badge--food t-badge">{foodLabel(localEvent)}</span>}
       {live && <span className="badge badge--live t-badge">🔴 지금 진행 중</span>}
       {ended && <span className="badge badge--ended t-badge">종료</span>}
       {!ended && endedCount >= 1 && <span className="badge t-badge">⚠ 종료 제보 {endedCount}건</span>}
@@ -539,7 +584,7 @@ function SheetDetail({
         )}
         {badges}
         <h2 className="t-title detail-title">{localEvent.title}</h2>
-        <InfoRows event={localEvent} location={location} distanceLabel={distanceLabel} />
+        <InfoRows event={localEvent} location={location} distanceLabel={distanceLabel} calendarUrl={calendarUrl} />
       </div>
 
       <div className={`detail-actions${confirming ? ' detail-actions--confirm' : ''}`}>
@@ -580,12 +625,6 @@ function SheetDetail({
               {reportedMoved ? '위치 제보 접수됨' : '위치가 바뀌었어요'}
             </button>
           </div>
-        )}
-
-        {calendarUrl && (
-          <a className="btn btn--subtle t-button detail-source" href={calendarUrl} target="_blank" rel="noreferrer">
-            📅&nbsp;&nbsp;구글 캘린더에 추가
-          </a>
         )}
 
         {localEvent.source_url && (

@@ -7,8 +7,11 @@ import ReportView from './ReportView'
 import PageHeader from './PageHeader'
 import AgendaView from './AgendaView'
 import TabBar from './TabBar'
-import { LocationIcon, FeedbackIcon, AddIcon, RefreshIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon } from '../icons'
-import { isLiveNow, isEventEnded, isEventToday, formatPinTag, formatLocation, isZoneEvent } from '../eventFormat'
+import { LocationIcon, FeedbackIcon, AddIcon, RefreshIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon, FoodIcon } from '../icons'
+import { isLiveNow, isEventEnded, isEventToday, formatPinTag, formatLocation, isZoneEvent, hasFood } from '../eventFormat'
+import { readFilter, writeFilter, isFilterActive, matchesFilter } from '../filterState'
+import FilterChips from './FilterChips'
+import FilterSheet from './FilterSheet'
 import { useOutsideClick } from '../useOutsideClick'
 
 // "지금 진행 중"(LIVE) 재계산 주기 — 데이터가 분(HH:MM) 단위라 1분이면 충분하고,
@@ -121,24 +124,42 @@ const PIN_PATH =
   'M15.5 1.5C7.8 1.5 1.5 7.8 1.5 15.5C1.5 25.3 15.5 38 15.5 38C15.5 38 29.5 25.3 29.5 15.5C29.5 7.8 23.2 1.5 15.5 1.5Z'
 const PIN_VIEWBOX = '0 0 31 39.5'
 
+// F21(2026-10-25) 식사·간식 그릇 — 핀 가운데 흰 점/날짜 꼬리표 자리에 바꿔 끼우는
+// 원본 SVG 조각(Figma 379:1381, icons.jsx FoodIcon과 같은 경로). 칩·배지는 React
+// 컴포넌트(FoodIcon)를 쓰지만, 핀은 el.innerHTML 문자열 조립이라 따로 둔다.
+function foodGlyph(fill) {
+  return (
+    `<path d="M1 7H13C13 10.3 10.3 13 7 13C3.7 13 1 10.3 1 7Z" fill="${fill}" stroke="${fill}"/>` +
+    `<path d="M4.5 5C3.5 4 5.5 3 4.5 1.5M7.5 5C6.5 4 8.5 3 7.5 1.5M10.5 5C9.5 4 11.5 3 10.5 1.5" ` +
+    `stroke-width="1.2" stroke-linecap="round" stroke="${fill}"/>`
+  )
+}
+
 // kind: 'today' | 'live' | 'ended'. ended는 0.76배로 작게(F7 사용자 결정).
-function dropMarkup(kind, fillVar) {
+// food: 식사·간식 있는 행사면 가운데 점 대신 흰 그릇 아이콘(F21).
+function dropMarkup(kind, fillVar, food) {
   const scale = kind === 'ended' ? 0.76 : 1
   const w = (28 * scale).toFixed(1)
   const h = (36 * scale).toFixed(1)
+  const dot = food
+    ? `<svg x="10.5" y="10.5" width="10" height="10" viewBox="0 0 14 14">${foodGlyph('var(--color-marker-active-ring)')}</svg>`
+    : `<circle class="map-pin-drop-dot" cx="15.5" cy="15.5" r="4.2" fill="var(--color-marker-active-ring)"/>`
   return (
     `<svg class="map-pin-drop" viewBox="${PIN_VIEWBOX}" width="${w}" height="${h}" aria-hidden="true">` +
     `<path d="${PIN_PATH}" fill="${fillVar}" stroke="var(--color-marker-active-ring)" stroke-width="2.5"/>` +
-    `<circle class="map-pin-drop-dot" cx="15.5" cy="15.5" r="4.2" fill="var(--color-marker-active-ring)"/>` +
-    `</svg>`
+    `${dot}</svg>`
   )
 }
 
 // 내일 이후 — 흰 알약 + 날짜(M/D) + 아래 꼬리표 삼각형(Figma Later 315:60).
-function tagMarkup(event) {
+// food면 날짜 앞에 초록 그릇(F21).
+function tagMarkup(event, food) {
   const label = formatPinTag(event)
+  const foodPrefix = food
+    ? `<svg class="map-pin-tag-food" width="11" height="11" viewBox="0 0 14 14" aria-hidden="true">${foodGlyph('var(--color-marker-active)')}</svg>`
+    : ''
   return (
-    `<span class="map-pin-tag-pill t-badge">${label}</span>` +
+    `<span class="map-pin-tag-pill t-badge">${foodPrefix}${label}</span>` +
     '<svg class="map-pin-tag-tip" viewBox="0 0 12 7" width="12" height="7" aria-hidden="true">' +
     '<path d="M0 0H12L6 7L0 0Z" fill="var(--color-marker-active)"/></svg>'
   )
@@ -217,15 +238,16 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
     el.className = `map-pin map-pin--${kind}`
     el.title = event.title
 
+    const food = hasFood(event)
     if (kind === 'later') {
       // 알약(글자 폭에 따라 너비가 바뀜)과 꼬리표를 한 덩어리(.map-pin-tag)로 묶어
       // 가운데 정렬한다 — 따로 두면 꼬리표가 알약 왼쪽 끝에 붙어버린다(실사용 확인).
       el.classList.add('map-pin-tag')
-      el.innerHTML = tagMarkup(event)
+      el.innerHTML = tagMarkup(event, food)
     } else {
       const fillVar =
         kind === 'ended' ? 'var(--color-marker-ended)' : kind === 'live' ? 'var(--color-status-danger)' : 'var(--color-marker-active)'
-      el.innerHTML = dropMarkup(kind, fillVar)
+      el.innerHTML = dropMarkup(kind, fillVar, food)
     }
     // N=0이면(안 끝난 행사 1건 + 끝난 행사들만 더 있는 경우) 딱지 없이 대표 핀만 —
     // 끝난 행사는 이미 지도·일정 탭 다른 곳에서 덜 두드러지게 보여주고 있어서다.
@@ -416,6 +438,13 @@ function PinGuidePopup({ onClose }) {
         </span>
         <span className="t-body-sm">공사·통제 구간 — 누르면 기간과 내용</span>
       </div>
+      <div className="map-guide-popup-row">
+        <span className="map-guide-popup-icon map-guide-popup-icon--food" aria-hidden="true">
+          <GuideDrop fillVar="var(--color-marker-active)" width={28} height={36} />
+          <FoodIcon fill="var(--color-marker-active-ring)" />
+        </span>
+        <span className="t-body-sm">식사·간식을 주는 행사</span>
+      </div>
     </div>
   )
 }
@@ -437,6 +466,10 @@ export default function MapView({ onAddClick }) {
   // "행사 N건 표시 중" 배지용 — markerCount(좌표 있는 전체, 끝난 핀 포함)와 달리
   // 끝나지 않은 행사만 센다(F7).
   const [activeMarkerCount, setActiveMarkerCount] = useState(0)
+  // 필터 창 분류별 건수(F21) — { "세미나/강연": n, ..., null: n }, 항상 전체 기준.
+  const [categoryCounts, setCategoryCounts] = useState({})
+  // food 칸이 응답에 있는지(B13 배포 전엔 전부 undefined) — 있을 때만 식사·간식 칩·아이콘을 보여준다.
+  const [foodFieldExists, setFoodFieldExists] = useState(false)
   // 한 번에 하나의 위치를 연다. 그 위치에 행사가 1건이면 배열 길이 1, 겹쳐 있으면 N.
   const [selectedGroup, setSelectedGroup] = useState(null)
   const [markersLoading, setMarkersLoading] = useState(true)
@@ -471,6 +504,29 @@ export default function MapView({ onAddClick }) {
   // 핀 안내 팝업(F7, "?" 버튼) — 처음에는 닫힘.
   const [guideOpen, setGuideOpen] = useState(false)
   const guideRef = useRef(null)
+  // 분류 칩·내 관심 필터(F21, 2026-10-25) — 지도·일정이 같은 상태를 로컬에 저장해 쓴다.
+  const [filter, setFilter] = useState(readFilter)
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
+  // 지도를 끌거나 확대/축소하는 동안 칩 줄·상단 딱지·"?"를 숨긴다(F21 S7, drag-hide).
+  const [chipsHidden, setChipsHidden] = useState(false)
+  const chipsHideTimerRef = useRef(null)
+
+  function toggleCat(key) {
+    setFilter((f) => ({ ...f, cats: f.cats.includes(key) ? f.cats.filter((c) => c !== key) : [...f.cats, key] }))
+  }
+  function toggleFood() {
+    setFilter((f) => ({ ...f, food: !f.food }))
+  }
+  function toggleZones(zones) {
+    setFilter((f) => ({ ...f, zones }))
+  }
+  function resetFilter() {
+    setFilter({ cats: [], food: false, zones: true })
+  }
+
+  useEffect(() => {
+    writeFilter(filter)
+  }, [filter])
 
   // 구간형 행사(F18) 선·첫 점 핀을 눌렀을 때 — 상세 시트엔 zone_order 1(첫 줄)
   // 기준으로 보여주되, 장소만 "첫 점 → 끝 점"으로 바꿔 끼운다. group 길이가 1이면
@@ -540,20 +596,33 @@ export default function MapView({ onAddClick }) {
     const withCoords = events.filter((e) => e.lat != null && e.lng != null)
     // 구간형 행사(F18)는 핀이 아니라 선으로 그리고, "여러 행사 핀"(F16) 묶음에도
     // 안 들어간다 — 완전히 다른 렌더링 경로를 타서 자연히 섞이지 않는다.
-    const pointEvents = withCoords.filter((e) => !isZoneEvent(e))
-    const zoneGroups = groupEventsByZone(withCoords.filter(isZoneEvent))
+    const allPointEvents = withCoords.filter((e) => !isZoneEvent(e))
+    const allZoneGroups = groupEventsByZone(withCoords.filter(isZoneEvent))
+    // 분류 칩·내 관심 필터(F21) — 구간은 분류 필터를 안 타고 zones 스위치로만 켜고 끈다.
+    const pointEvents = allPointEvents.filter((e) => matchesFilter(e, filter))
+    const zoneGroups = filter.zones ? allZoneGroups : []
 
     const groups = groupEventsByLocation(pointEvents)
     markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, selectGroup, nowRef.current)
     zoneInstancesRef.current = renderZoneOverlays(map, kakao, zoneGroups, selectZone, nowRef.current)
 
     setMarkerCount(pointEvents.length + zoneGroups.length)
-    // "행사 N건 표시 중"의 N은 끝나지 않은 행사 수(F7) — 핀은 끝난 지 3일 이내까지
+    // "N건"의 N은 끝나지 않은 행사 수(F7) — 핀은 끝난 지 3일 이내까지
     // 계속 보이지만 배지 숫자에는 안 넣는다. 구간은 점 수와 무관하게 하나로 센다
     // (F18 spec: "건수 딱지에서도 구간은 하나로 셈") — 대표는 zone_order 1(첫 줄).
     const activePoints = pointEvents.filter((e) => !isEventEnded(e, nowRef.current)).length
     const activeZones = zoneGroups.filter((zone) => !isEventEnded(zone[0], nowRef.current)).length
     setActiveMarkerCount(activePoints + activeZones)
+
+    // 필터 창 분류 건수(F21) — 필터와 무관하게 항상 전체 기준(몇 건 "더" 있는지 보여줘야 함).
+    const counts = { null: 0 }
+    for (const e of allPointEvents) {
+      if (isEventEnded(e, nowRef.current)) continue
+      const key = e.category ?? 'null'
+      counts[key] = (counts[key] || 0) + 1
+    }
+    setCategoryCounts(counts)
+    setFoodFieldExists(allPointEvents.some((e) => e.food !== undefined))
   }
 
   // silent=true면 로딩/에러 UI 없이 조용히 재조회(제보 성공 후 핀 색 갱신용).
@@ -622,6 +691,22 @@ export default function MapView({ onAddClick }) {
             }
           }
         })
+
+        // 지도를 끌거나 확대/축소하는 동안 칩 줄·상단 딱지를 숨긴다(F21 S7) — dragstart·
+        // zoom_start는 사용자 조작에서만 뜨고 panTo 같은 코드 이동에서는 안 뜬다(Kakao
+        // Maps SDK 동작), 그래서 "핀 눌러 상세 열기"는 따로 안 막아도 된다. idle 뒤
+        // 0.4초 지나면 다시 보이되, 그 사이 또 움직이면 타이머를 취소한다(debounce).
+        const hideChips = () => {
+          clearTimeout(chipsHideTimerRef.current)
+          setChipsHidden(true)
+        }
+        const scheduleShowChips = () => {
+          clearTimeout(chipsHideTimerRef.current)
+          chipsHideTimerRef.current = setTimeout(() => setChipsHidden(false), 400)
+        }
+        kakao.maps.event.addListener(map, 'dragstart', hideChips)
+        kakao.maps.event.addListener(map, 'zoom_start', hideChips)
+        kakao.maps.event.addListener(map, 'idle', scheduleShowChips)
       })
       .catch((err) => {
         if (cancelled) return
@@ -632,6 +717,7 @@ export default function MapView({ onAddClick }) {
     return () => {
       cancelled = true
       resizeObserver?.disconnect()
+      clearTimeout(chipsHideTimerRef.current)
     }
   }, [])
 
@@ -642,6 +728,14 @@ export default function MapView({ onAddClick }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now])
+
+  // 분류 칩·필터가 바뀌면(F21) 재조회 없이 캐시된 목록으로 다시 그린다.
+  useEffect(() => {
+    if (mapObjRef.current && window.kakao) {
+      renderPins(mapObjRef.current, window.kakao, allEventsRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter])
 
   // "지금 진행 중"(LIVE) 갱신용 1분 시계. 탭이 안 보일 땐 굳이 돌릴 필요 없다(§2-4의
   // 45초 폴링과 같은 절약 이유).
@@ -832,31 +926,52 @@ export default function MapView({ onAddClick }) {
             <div className={`map-toolbar${specialPeriod?.active ? ' map-toolbar--with-chip' : ''}`}>
               <SearchPanel key={searchKey} onSelect={handleSearchSelect} me={me} onNoResults={setNoResultQuery} />
             </div>
-            {/* 행사 수 배지 + 핀 안내("?") — 한 줄. 배지가 없을 때도(행사 0건 등) 지도가
-                준비되면 버튼은 보인다(F7 끝난 기준). */}
-            <div className="map-status-badge" ref={guideRef}>
-              {noResultQuery ? (
-                <span className="map-status-pill t-badge">
-                  <span className="map-status-dot map-status-dot--ended" aria-hidden="true" />
-                  검색 결과 0건
-                </span>
-              ) : (
-                activeMarkerCount > 0 && (
+            {/* 분류 칩 줄 + 행사 수 배지 + 핀 안내("?") — 지도를 끌거나 확대/축소하는
+                동안은 전부 숨긴다(F21 S7). 검색창·오른쪽 아래 버튼들은 그대로 둔다. */}
+            <div className={`map-filter-area${chipsHidden ? ' map-filter-area--hidden' : ''}`}>
+              <FilterChips
+                filter={filter}
+                onToggleCat={toggleCat}
+                onToggleFood={toggleFood}
+                onOpenSheet={() => setFilterSheetOpen(true)}
+                showFood={foodFieldExists}
+              />
+              <div className="map-status-badge" ref={guideRef}>
+                {noResultQuery ? (
                   <span className="map-status-pill t-badge">
-                    <span className="map-status-dot" aria-hidden="true" />행사 {activeMarkerCount}건 표시 중
+                    <span className="map-status-dot map-status-dot--ended" aria-hidden="true" />
+                    <span aria-hidden="true">0건</span>
+                    <span className="sr-only">검색 결과 0건</span>
                   </span>
-                )
-              )}
-              <button
-                type="button"
-                className={`map-guide-btn${guideOpen ? ' map-guide-btn--open' : ''}`}
-                onClick={() => setGuideOpen((v) => !v)}
-                aria-label="핀 안내"
-                aria-expanded={guideOpen}
-              >
-                ?
-              </button>
-              {guideOpen && <PinGuidePopup onClose={() => setGuideOpen(false)} />}
+                ) : (
+                  activeMarkerCount > 0 && (
+                    <span className="map-status-pill t-badge">
+                      <span
+                        className={`map-status-dot${isFilterActive(filter) ? ' map-status-dot--filtered' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span aria-hidden="true">{activeMarkerCount}건</span>
+                      <span className="sr-only">
+                        {filter.cats.length > 0
+                          ? `관심 분류 ${activeMarkerCount}건 표시 중`
+                          : filter.food
+                            ? `식사·간식 있는 행사 ${activeMarkerCount}건 표시 중`
+                            : `행사 ${activeMarkerCount}건 표시 중`}
+                      </span>
+                    </span>
+                  )
+                )}
+                <button
+                  type="button"
+                  className={`map-guide-btn${guideOpen ? ' map-guide-btn--open' : ''}`}
+                  onClick={() => setGuideOpen((v) => !v)}
+                  aria-label="핀 안내"
+                  aria-expanded={guideOpen}
+                >
+                  ?
+                </button>
+                {guideOpen && <PinGuidePopup onClose={() => setGuideOpen(false)} />}
+              </div>
             </div>
           </div>
         )}
@@ -889,6 +1004,12 @@ export default function MapView({ onAddClick }) {
                 error={mapFailed || (!markersLoading && markersFetchFailed && allEvents.length === 0)}
                 onRetry={handleRetryMarkers}
                 onGoMap={() => setActiveView('map')}
+                filter={filter}
+                onToggleCat={toggleCat}
+                onToggleFood={toggleFood}
+                onOpenFilterSheet={() => setFilterSheetOpen(true)}
+                onResetFilter={resetFilter}
+                showFood={foodFieldExists}
               />
             </div>
           </div>
@@ -1083,6 +1204,17 @@ export default function MapView({ onAddClick }) {
           </section>
         )}
         </div>
+
+        {filterSheetOpen && (
+          <FilterSheet
+            filter={filter}
+            counts={categoryCounts}
+            onToggleCat={toggleCat}
+            onToggleZones={toggleZones}
+            onReset={resetFilter}
+            onDone={() => setFilterSheetOpen(false)}
+          />
+        )}
 
         <MarkerDetailSheet
           group={selectedGroup}
