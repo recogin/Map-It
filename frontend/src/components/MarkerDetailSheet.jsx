@@ -381,6 +381,18 @@ function InfoRows({ event, location, distanceLabel, compact, calendarUrl }) {
         </div>
       )}
       {!compact && event.summary && <SummaryRow summary={event.summary} />}
+      {/* F11(2026-10-25) — 버튼 줄에서 뺀 원문 링크를 정보 줄로(Figma 390:1567) — 하단이
+          진짜 한 줄이 되도록. */}
+      {!compact && event.source_url && (
+        <div className="detail-info-row">
+          <dt className="t-caption">원문</dt>
+          <dd className="t-body">
+            <a className="detail-source-link" href={event.source_url} target="_blank" rel="noreferrer">
+              {sourceLinkLabel(event)} ↗
+            </a>
+          </dd>
+        </div>
+      )}
     </dl>
   )
 }
@@ -398,12 +410,14 @@ function SheetDetail({
   // 제보 성공 시 배지·버튼 상태를 즉시 반영하기 위한 로컬 사본(낙관적 업데이트).
   // 서버 재조회 없이도 같은 시트를 계속 보고 있는 동안 상태가 맞게 보인다.
   const [localEvent, setLocalEvent] = useState(event)
-  const [reporting, setReporting] = useState(null) // 'ended' | 'moved' | null
+  const [reporting, setReporting] = useState(null) // 'ended' | 'moved' | 'wrong' | null
   // 화면 단계 — detail: 상세 / confirm-ended: 종료 제보 확인(오조작 방지, 2026-09-14) /
-  // moved-form: 위치 변경 입력 / moved-done: 위치 변경 접수 완료.
+  // moved-form: 위치 변경 입력 / moved-done: 위치 변경 접수 완료 / issue-pick: "문제 제보"
+  // 눌렀을 때 무엇인지 고르기 / issue-other: "다른 문제" 글 입력(F11, 2026-10-25).
   const [mode, setMode] = useState('detail')
   const [movedPlace, setMovedPlace] = useState('')
   const [movedNote, setMovedNote] = useState('')
+  const [issueNote, setIssueNote] = useState('')
 
   const location = formatLocation(localEvent)
   const directionsUrl = kakaoDirectionsUrl(localEvent)
@@ -425,6 +439,9 @@ function SheetDetail({
   // 충분 — 로컬스토리지로 따로 기억하면 admin이 해제해도 그 기기에서만 안 풀리는
   // 같은 버그가 재현된다.
   const reportedMoved = localEvent.location_changed
+  // "다른 문제"는 서버에 집계 필드가 없어서(종료·위치변경과 달리) 로컬 기억만으로
+  // "접수됨" 표시를 한다(F11, 2026-10-25).
+  const reportedWrong = reportedLocally(localEvent.id, 'wrong')
 
   // 서버가 0을 내려주면(제보가 없거나 admin이 정리함) 이 기기의 낡은 플래그도 지운다.
   useEffect(() => {
@@ -464,6 +481,24 @@ function SheetDetail({
       .then((res) => {
         applyReported('moved', res)
         setMode('moved-done')
+      })
+      .catch((err) => onReportError?.(err.message))
+      .finally(() => setReporting(null))
+  }
+
+  // "다른 문제" — 기존 POST /markers/:id/report { kind: "wrong", note } 그대로(백엔드
+  // 변경 없음, admin 현장 제보 카드에 "정보오류"로 이미 나옴). 핀 색·필터에 영향 없는
+  // 제보라 applyReported(건수 패치·재조회)는 안 씀 — 로컬 "접수됨" 표시만 남긴다.
+  function handleReportWrong() {
+    const note = issueNote.trim()
+    if (reporting || !note) return
+    setReporting('wrong')
+    reportMarker(localEvent.id, 'wrong', note)
+      .then(() => {
+        markReportedLocally(localEvent.id, 'wrong')
+        setIssueNote('')
+        onReportSuccess?.('제보를 보냈어요. 고마워요!')
+        setMode('issue-pick')
       })
       .catch((err) => onReportError?.(err.message))
       .finally(() => setReporting(null))
@@ -567,6 +602,134 @@ function SheetDetail({
     )
   }
 
+  // ---- "문제 제보" 고르기(F11, Figma 390:1582 R2) ----
+  if (mode === 'issue-pick') {
+    return (
+      <div className="detail-scroll">
+        {badges}
+        <h2 className="t-title detail-title">{localEvent.title}</h2>
+        <InfoRows event={localEvent} location={location} compact />
+
+        <div className="issue-pick">
+          <h3 className="t-title">어떤 문제인가요?</h3>
+          <p className="t-caption issue-pick-desc">보내 주신 내용은 관리자가 확인한 뒤 지도에 반영돼요.</p>
+
+          {/* 겹침 목록(.detail-list-item)과 같은 줄 모양 재사용 — 제목+부제+화살표,
+              문제 종류를 고르는 것도 "목록에서 하나 고르기"라는 점에서 같은 패턴. */}
+          <ul className="detail-list">
+            <li>
+              <button
+                type="button"
+                className="detail-list-item"
+                disabled={reportedEnded}
+                onClick={() => setMode('confirm-ended')}
+              >
+                <span className="detail-list-text">
+                  <span className="detail-list-name t-body">여기 벌써 끝났어요</span>
+                  <span className="detail-list-meta t-caption">
+                    {reportedEndedHere
+                      ? '종료 제보를 받았어요. 주최 측 확인 전까지는 예정된 행사 정보가 유지돼요.'
+                      : '현장에서 끝난 걸 확인했을 때'}
+                  </span>
+                </span>
+                {reportedEnded ? (
+                  <span className="t-caption detail-list-done">접수됨</span>
+                ) : (
+                  <span className="detail-list-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                )}
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="detail-list-item"
+                disabled={reportedMoved}
+                onClick={() => setMode('moved-form')}
+              >
+                <span className="detail-list-text">
+                  <span className="detail-list-name t-body">장소가 바뀌었어요</span>
+                  <span className="detail-list-meta t-caption">새 장소를 적어 주세요</span>
+                </span>
+                {reportedMoved ? (
+                  <span className="t-caption detail-list-done">접수됨</span>
+                ) : (
+                  <span className="detail-list-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                )}
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="detail-list-item"
+                disabled={reportedWrong}
+                onClick={() => setMode('issue-other')}
+              >
+                <span className="detail-list-text">
+                  <span className="detail-list-name t-body">다른 문제</span>
+                  <span className="detail-list-meta t-caption">시간·제목이 틀렸거나 그 밖의 문제</span>
+                </span>
+                {reportedWrong ? (
+                  <span className="t-caption detail-list-done">접수됨</span>
+                ) : (
+                  <span className="detail-list-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                )}
+              </button>
+            </li>
+          </ul>
+
+          <button type="button" className="btn btn--secondary t-button" onClick={() => setMode('detail')}>
+            취소
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // ---- "다른 문제" 글로 받기(F11, Figma 390:1674 R3) ----
+  if (mode === 'issue-other') {
+    return (
+      <div className="detail-scroll">
+        <button type="button" className="detail-back" onClick={() => setMode('issue-pick')}>
+          ← 다른 문제
+        </button>
+        <h2 className="t-title detail-title">무엇이 틀렸나요?</h2>
+        <p className="t-caption issue-other-context">
+          이 행사: {localEvent.title} · {formatWhen(localEvent)}
+        </p>
+        <textarea
+          className="t-body moved-input moved-input--note issue-other-input"
+          placeholder="예: 시작이 16시가 아니라 17시예요"
+          value={issueNote}
+          maxLength={500}
+          onChange={(e) => setIssueNote(e.target.value)}
+          disabled={reporting === 'wrong'}
+        />
+        <p className="t-caption detail-note">행사 정보와 함께 관리자에게 가요. 답이 필요하면 제보 탭에서 메일을 남겨 주세요.</p>
+        <div className="moved-actions">
+          <button type="button" className="btn btn--secondary t-button moved-cancel" onClick={() => setMode('issue-pick')}>
+            취소
+          </button>
+          <button
+            type="button"
+            className="btn btn--primary t-button"
+            onClick={handleReportWrong}
+            disabled={!issueNote.trim()}
+            aria-busy={reporting === 'wrong' || undefined}
+          >
+            {reporting === 'wrong' && <span className="btn-spinner" aria-hidden="true" />}
+            {reporting === 'wrong' ? '보내는 중…' : '보내기'}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   // ---- 상세(20:55) / 종료 제보 확인(229:4273) / 접수 후(229:4503) ----
   const confirming = mode === 'confirm-ended'
 
@@ -605,35 +768,17 @@ function SheetDetail({
               </button>
             </div>
           </div>
-        ) : (
-          <div className="detail-chips">
-            <button
-              type="button"
-              className="chip"
-              disabled={reportedEnded || reporting === 'ended'}
-              onClick={() => setMode('confirm-ended')}
-            >
-              <span className="chip-icon" aria-hidden="true">
-                ⏱
-              </span>
-              {reporting === 'ended' ? '제보 중…' : reportedEnded ? '종료 제보 접수됨' : '여기 벌써 끝났어요'}
-            </button>
-            <button type="button" className="chip" disabled={reportedMoved} onClick={() => setMode('moved-form')}>
-              <span className="chip-icon" aria-hidden="true">
-                📍
-              </span>
-              {reportedMoved ? '위치 제보 접수됨' : '위치가 바뀌었어요'}
-            </button>
-          </div>
-        )}
+        ) : null}
 
-        {localEvent.source_url && (
-          <a className="btn btn--subtle t-button detail-source" href={localEvent.source_url} target="_blank" rel="noreferrer">
-            {sourceLinkLabel(localEvent)} ↗
-          </a>
-        )}
-
+        {/* 하단 버튼 한 줄(F11, 2026-10-25, Figma 390:1570) — 칩 줄+원문 버튼+버튼 줄이던
+            2단 구성을 한 줄로. [문제 제보]·[길찾기]는 남은 폭을 반씩(flex: 1), [닫기]는
+            72px 고정 — 시트 바깥을 눌러도 닫히니 보조 버튼이라 작게 둠. */}
         <div className="detail-buttons">
+          {!ended && !confirming && (
+            <button type="button" className="btn btn--secondary t-button detail-issue-btn" onClick={() => setMode('issue-pick')}>
+              {reportedEnded && reportedMoved && reportedWrong ? '제보함 ✓' : '문제 제보'}
+            </button>
+          )}
           {directionsUrl && (
             <a className="btn btn--primary t-button" href={directionsUrl} target="_blank" rel="noreferrer">
               🧭&nbsp;&nbsp;길찾기
@@ -645,12 +790,6 @@ function SheetDetail({
             </button>
           )}
         </div>
-
-        {reportedEndedHere && !ended && !confirming && (
-          <p className="t-caption detail-note">
-            종료 제보를 받았어요. 주최 측 확인 전까지는 예정된 행사 정보가 유지돼요.
-          </p>
-        )}
       </div>
     </>
   )

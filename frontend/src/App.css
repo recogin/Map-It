@@ -1508,13 +1508,9 @@
   border-top: none;
 }
 
-/* 아래 .detail-buttons와 간격·폭을 맞춘다 — 칩 두 개가 줄을 반씩 채움 */
-.detail-chips {
-  display: flex;
-  gap: var(--spacing-md);
-}
-
-/* Action Chip(204:27) — mint 배경 + green 글자, 높이 36 */
+/* Action Chip(204:27) — mint 배경 + green 글자, 높이 36. F21의 .chip--mini(캘린더 링크)가
+   이 베이스를 그대로 가져다 씀. F11(2026-10-25) 전엔 .detail-chips(조기종료·위치변경
+   칩 줄)도 썼는데, 버튼 한 줄로 합쳐지면서 그 줄 자체가 없어졌다. */
 .chip {
   display: inline-flex;
   flex: 1 1 0;
@@ -1607,6 +1603,14 @@
   min-width: 0;
 }
 
+/* 닫기는 보조 버튼 — 시트 바깥을 눌러도 닫히니 72px 고정으로 작게, 나머지(문제
+   제보·길찾기)가 남은 폭을 반씩(F11, 2026-10-25 사용자 결정 — 1:1:1은 닫기까지
+   커져서 어색하다고 뺌). */
+.detail-buttons .detail-close {
+  flex: none;
+  width: 72px;
+}
+
 .detail-buttons:empty {
   display: none;
 }
@@ -1685,6 +1689,40 @@
 
 .detail-list-item--ended .detail-list-name {
   color: var(--color-text-muted);
+}
+
+.detail-list-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* "접수됨" — 이미 보낸 문제 종류의 화살표 자리(F11, 2026-10-25) */
+.detail-list-done {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* "문제 제보" 고르기 화면(F11) — 목록 + 취소 버튼 */
+.issue-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-lg);
+}
+
+.issue-pick-desc {
+  color: var(--color-text-muted);
+  margin-top: calc(-1 * var(--spacing-sm));
+}
+
+/* "다른 문제" 글 입력 화면(F11) */
+.issue-other-context {
+  color: var(--color-text-muted);
+  margin: var(--spacing-md) 0;
+}
+
+.issue-other-input {
+  min-height: 110px;
 }
 
 /* 위치 변경 제보 — 입력(229:4426) / 접수 완료(229:4668) */
@@ -2910,11 +2948,11 @@
 }
 
 /* 긴 제목이 들어가는 소개 링크 버튼은 말줄임 */
-.detail-source {
-  display: block;
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
+/* 원문 링크 — F11(2026-10-25)로 버튼 줄에서 정보 줄("원문" 행)로 옮김. 전체 폭
+   버튼이던 .detail-source는 이제 안 쓰임. */
+.detail-source-link {
+  color: var(--color-accent);
+  text-decoration: none;
 }
 
 /* 글자 길이만큼만 차지하는 버튼(일정 상태 화면의 가운데 버튼) */
