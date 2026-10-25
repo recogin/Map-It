@@ -12,6 +12,7 @@ from core.regex_utils import (
     extract_building_code,
     extract_event_dates,
     extract_event_time,
+    extract_food,
     extract_title,
     truncate_title,
 )
@@ -251,3 +252,38 @@ def test_dotted_date_without_year_allows_space_after_dot():
     버려졌었음. "11.3."처럼 공백 없는 표기(기존 동작)도 그대로 돼야 함."""
     assert extract_event_dates("참여일자 : 11. 3.(화) 오후 2시") == [date(THIS_YEAR, 11, 3)]
     assert extract_event_dates("11.3. 오후 2시") == [date(THIS_YEAR, 11, 3)]
+
+
+# ──────────────────────────────────────────────────────────────
+# 식사·간식 제공 (F21 자동화 몫, 2026-10-25)
+# ──────────────────────────────────────────────────────────────
+
+def test_extract_food_meal_keyword():
+    food, note = extract_food("도시락이 제공됩니다. 선착순 30명 사전 신청.")
+    assert food == "식사"
+    assert "선착순 30명 사전 신청" in note
+
+
+def test_extract_food_snack_keyword_without_note():
+    assert extract_food("간식(음료)이 준비되어 있습니다.") == ("간식", None)
+
+
+def test_extract_food_meal_takes_priority_over_snack():
+    assert extract_food("점심 제공되며 커피도 준비됩니다.")[0] == "식사"
+
+
+def test_extract_food_place_or_after_is_not_provision():
+    """'식사 장소'/'식사 후'처럼 제공이 아닌 말은 bare '식사'가 키워드에 없어서
+    걸리지 않아야 함."""
+    assert extract_food("식사 장소는 본관 식당입니다. 식사 후 세미나 시작.") == (None, None)
+
+
+def test_extract_food_note_stays_within_max_len():
+    """키워드 앞뒤 고정 폭만 떼어오므로 라벨이 줄바꿈 없이 쭉 이어진 공지에서도
+    80자를 넘지 않아야 함(2026-10-25, 백필 중 STAR-MOOC 공지로 발견한 문제의
+    회귀 방지 — 수정 전엔 다음 줄바꿈/마침표까지 통째로 잡혀 상관없는 라벨까지
+    같이 묶여 나왔음)."""
+    long_note = "사전 신청" + "가" * 100
+    food, note = extract_food(f"떡과 커피가 준비됩니다. {long_note}")
+    assert food == "간식"
+    assert len(note) <= 80

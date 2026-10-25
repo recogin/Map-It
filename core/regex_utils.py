@@ -721,6 +721,40 @@ def extract_title(text: str) -> str:
     return truncate_title(stripped_lines[0])
 
 
+# "식사"/"간식" 둘 다 제공을 뜻하는 동사·명사와 붙어야만 매치 — "식사 장소"/
+# "식사 후"처럼 제공이 아닌 말은 bare "식사"가 키워드 목록에 없어서 자동으로 빠짐
+# (F21 자동화 몫, docs/OPEN_ITEMS.md §3).
+_FOOD_MEAL_RE = re.compile(r"도시락|뷔페|피자|치킨|점심\s*제공|저녁\s*제공|식사\s*제공")
+_FOOD_SNACK_RE = re.compile(r"간식|다과|커피|음료|떡")
+_FOOD_NOTE_KEYWORD_RE = re.compile(r"신청|선착순")
+_FOOD_NOTE_MAX_LEN = 80
+# "신청"/"선착순" 앞뒤로 고정 폭만 떼어옴 — 공지 본문이 라벨들을 줄바꿈 없이
+# 쭉 이어 쓴 경우(실제 사례: "행사명 : ...일시 : ...신청 링크 : ...") 문장
+# 끝(마침표/줄바꿈)까지 긁으면 상관없는 앞부분 라벨까지 통째로 잡혀버림
+# (2026-10-25, 백필 중 #520 STAR-MOOC 공지로 발견).
+_FOOD_NOTE_BEFORE, _FOOD_NOTE_AFTER = 10, 40
+
+
+def extract_food(text: str) -> tuple[str | None, str | None]:
+    """공지 본문에서 식사·간식 제공 여부를 찾는다. 식사 키워드가 간식 키워드보다
+    우선(식사 제공 행사는 보통 간식도 포함하므로)."""
+    if _FOOD_MEAL_RE.search(text):
+        food = "식사"
+    elif _FOOD_SNACK_RE.search(text):
+        food = "간식"
+    else:
+        return None, None
+
+    note_match = _FOOD_NOTE_KEYWORD_RE.search(text)
+    food_note = None
+    if note_match:
+        start = max(0, note_match.start() - _FOOD_NOTE_BEFORE)
+        end = min(len(text), note_match.end() + _FOOD_NOTE_AFTER)
+        snippet = re.sub(r"\s+", " ", text[start:end]).strip()
+        food_note = snippet[:_FOOD_NOTE_MAX_LEN] or None
+    return food, food_note
+
+
 def strip_html(html: str) -> str:
     text = re.sub(r"<[^>]+>", " ", html or "")
     text = re.sub(r"&[a-zA-Z#0-9]+;", " ", text)
