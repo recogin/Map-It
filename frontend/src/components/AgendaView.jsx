@@ -75,7 +75,7 @@ function AgendaRow({ event, now, onSelect, ended }) {
         {(categoryLabel || food) && (
           <span className="agenda-row-badges">
             {categoryLabel && <span className="badge badge--category t-badge">{categoryLabel}</span>}
-            {food && <span className="badge badge--food t-badge">{foodLabel(event)}</span>}
+            {food && <span className="badge badge--food t-badge">🍽 {foodLabel(event)}</span>}
           </span>
         )}
         {subtitle && <span className="agenda-row-subtitle t-caption">{subtitle}</span>}

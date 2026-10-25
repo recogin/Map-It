@@ -485,7 +485,7 @@ function SheetDetail({
     <div className="detail-badges">
       {isZone && <span className="badge badge--zone t-badge">공사/통제</span>}
       {categoryLabel && <span className="badge badge--category t-badge">{categoryLabel}</span>}
-      {food && <span className="badge badge--food t-badge">{foodLabel(localEvent)}</span>}
+      {food && <span className="badge badge--food t-badge">🍽 {foodLabel(localEvent)}</span>}
       {live && <span className="badge badge--live t-badge">🔴 지금 진행 중</span>}
       {ended && <span className="badge badge--ended t-badge">종료</span>}
       {!ended && endedCount >= 1 && <span className="badge t-badge">⚠ 종료 제보 {endedCount}건</span>}

@@ -236,7 +236,12 @@
 
 /* "보고 싶은 행사" 필터 창(F21 S3) — 공용 .sheet 카드 모양 그대로 쓴다. */
 .filter-sheet-title {
-  margin-bottom: var(--spacing-md);
+  margin-bottom: var(--spacing-xs);
+}
+
+.filter-sheet-desc {
+  margin-bottom: var(--spacing-lg);
+  color: var(--color-text-muted);
 }
 
 .filter-sheet-cats {
@@ -263,7 +268,24 @@
 .filter-sheet-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--spacing-md);
+  cursor: pointer;
+}
+
+.filter-sheet-row-icon {
+  flex: none;
+  display: flex;
+}
+
+.filter-sheet-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.filter-sheet-row-text .t-caption {
+  color: var(--color-text-muted);
 }
 
 .filter-sheet-actions {

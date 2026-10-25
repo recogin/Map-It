@@ -7,7 +7,13 @@ export default function FilterSheet({ filter, counts, onToggleCat, onToggleZones
   return (
     <div className="sheet-backdrop" onClick={onDone}>
       <div className="sheet filter-sheet" role="dialog" aria-label="보고 싶은 행사" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grabber" aria-hidden="true">
+          <span />
+        </div>
         <h2 className="t-title filter-sheet-title">보고 싶은 행사</h2>
+        <p className="t-body-sm filter-sheet-desc">
+          고른 분류만 지도와 일정에 보여요. 이 기기에 저장돼 다음에 열어도 그대로예요. 아무것도 안 고르면 전부 보여요.
+        </p>
         <div className="filter-sheet-cats">
           {CATEGORY_CHIPS.map((c) => (
             <button
@@ -22,7 +28,15 @@ export default function FilterSheet({ filter, counts, onToggleCat, onToggleZones
         </div>
         <hr className="filter-sheet-divider" />
         <label className="filter-sheet-row">
-          <span className="t-body">공사·통제 구간 보기</span>
+          <span className="filter-sheet-row-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 28 28">
+              <path d="M5 22L14 10L23 6" stroke="var(--color-zone)" strokeWidth="3" strokeLinecap="round" fill="none" />
+            </svg>
+          </span>
+          <span className="filter-sheet-row-text">
+            <span className="t-body">공사·통제 구간 보기</span>
+            <span className="t-caption">길이 막힌 곳은 행사가 아니라서 분류와 따로 켜고 꺼요.</span>
+          </span>
           <input
             type="checkbox"
             className="switch"
