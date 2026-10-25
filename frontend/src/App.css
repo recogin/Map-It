@@ -1457,16 +1457,6 @@
   gap: var(--spacing-sm);
 }
 
-/* "+ 캘린더"처럼 글자 길이만큼만 차지하는 작은 칩 — 기존 .chip(2버튼 꽉 채움)과
-   달리 flex: none, 높이도 줄임. */
-.chip--mini {
-  flex: none;
-  height: 26px;
-  padding: 0 10px;
-  font: 700 var(--font-size-caption) / 1 var(--font-family-base);
-  text-decoration: none;
-}
-
 /* 식사·간식 "제공" 줄의 신청 링크 — 메모 아래 별도 줄 */
 .detail-signup-link {
   display: block;
@@ -1564,6 +1554,18 @@
   background: var(--color-bg-sunken);
   color: var(--color-text-muted);
   cursor: default;
+}
+
+/* "+ 캘린더"처럼 글자 길이만큼만 차지하는 작은 칩 — 기존 .chip(2버튼 꽉 채움, flex: 1 1 0)과
+   달리 flex: none, 높이도 줄임. .chip 블록 전체(위 미디어쿼리 포함)보다 뒤에 둬야
+   flex:none이 덮어씀 — 앞에 있으면 .chip의 flex:1 1 0이 이겨서 캘린더 칩이 늘어났다
+   줄었다 하는 버그가 났음(2026-10-25 사용자 제보로 발견). */
+.chip--mini {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  font: 700 var(--font-size-caption) / 1 var(--font-family-base);
+  text-decoration: none;
 }
 
 .detail-confirm {
