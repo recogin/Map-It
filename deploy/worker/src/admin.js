@@ -568,8 +568,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     return [["done", (m.food === "식사" ? "식사" : "간식"), m.food_note || ""]].concat(foodNeedsCheck(m) ? [["wait", "확인 필요", "자동으로 읽은 값 — 수정 창에서 맞는지 확인해 주세요"]] : []);
   }
   function catPickerHtml(cur, act) {
-    return '<div class="cr-cats" role="group" aria-label="분류">' + ["세미나/강연", "행사/공연", "동아리 행사", "공사/통제"].map(function (c) {
-      return '<button type="button" class="cat' + (c === "공사/통제" ? " cat--zone" : "") + '" data-act="' + act + '" data-v="' + esc(c) + '" aria-pressed="' + (cur === c) + '">' + esc(c) + "</button>";
+    return '<div class="cr-cats" role="group" aria-label="분류">' + CATEGORIES.map(function (c) {
+      return '<button type="button" class="cat' + (c === "공사/통제" ? " cat--zone" : "") + '" data-act="' + act + '" data-v="' + esc(c) + '" aria-pressed="' + (cur === c) + '" title="' + esc(CATEGORY_TIPS[c] || "") + '">' + esc(c) + "</button>";
     }).join("") + "</div>";
   }
   function foodPickerHtml(cur, note, act, noteId) {
@@ -1141,7 +1141,9 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var run = document.querySelector('input[name="edDaily"]:checked');
     if (run && !run.disabled && (run.value === "1") !== !!m.daily_recurring) body.daily_recurring = run.value === "1";
     var catBtn = document.querySelector('#edCat [aria-pressed="true"]'), cat = catBtn ? catBtn.dataset.v : null;
-    if (cat !== (m.category || null)) body.category = cat;
+    // 옛 분류(바뀌기 전 값)가 남아 있는 줄은 고르지 않았으면 건드리지 않는다 — null로 지워지지 않게.
+    var curCat = CATEGORIES.indexOf(m.category) >= 0 ? m.category : null;
+    if (cat !== curCat) body.category = cat;
     if (foodOn() && $("edFood")) {
       var fb = document.querySelector('#edFood [aria-pressed="true"]'), food = fb && fb.dataset.v ? fb.dataset.v : null;
       var note = food ? $("edFoodNote").value.trim() || null : null;
@@ -1325,7 +1327,10 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   var CAMPUS = { lat: 36.3721, lng: 127.3604 };
   var SNAP_M = 60;                    // 이 거리 안에 건물 좌표가 있으면 "건물에 맞추기"를 권한다
   var LABEL_M = 90;                   // 구간 점 이름을 가까운 건물로 붙이는 거리
-  var CATEGORIES = ["세미나/강연", "행사/공연", "동아리 행사", "공사/통제"];
+  // 분류 6종(2026-10-25 B14, Worker MARKER_CATEGORIES와 같게). 학술 vs 강연은 발표자가 아니라 내용 기준 —
+  // 연구 발표 = 학술, 교육·커리어·대담 = 강연. 동아리 행사는 "행사"로 흡수. 학과 설명회는 11월 전공 배정 시즌용.
+  var CATEGORIES = ["학술", "강연", "공연", "행사", "학과 설명회", "공사/통제"];
+  var CATEGORY_TIPS = { "학술": "연구 발표·학회·콜로키움", "강연": "교육·커리어·대담(발표자가 교수여도 연구가 아니면 강연)", "공연": "공연·음악회·상영", "행사": "축제·전시·동아리 행사 등", "학과 설명회": "전공 배정 시즌 학과 설명회", "공사/통제": "공사·길 통제 구간" };
   var ZONE_CAT = "공사/통제";
   var CR = null, crMap = null, crOverlays = [], kakaoReady = null;
 
@@ -1407,7 +1412,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       var rows = zoneGroups()[arg[0]];
       if (!rows) return null;
       var c = blankCreator("zone", "events"), f = rows[0];
-      c.editZone = arg[0]; c.title = f.title || ""; c.category = f.category || ZONE_CAT; c.ds = f.date_start || ""; c.de = f.date_end || "";
+      c.editZone = arg[0]; c.title = f.title || ""; c.category = CATEGORIES.indexOf(f.category) >= 0 ? f.category : ZONE_CAT; c.ds = f.date_start || ""; c.de = f.date_end || "";
       c.ts = f.time_start || ""; c.te = f.time_end || ""; c.summary = f.summary || ""; c.food = f.food || ""; c.foodNote = f.food_note || "";
       c.points = rows.map(function (m, i) { return { lat: m.lat, lng: m.lng, label: m.location_raw || pointLabel(m, i), code: m.building_code, name: m.building_name }; });
       c.drawing = false;
@@ -1572,7 +1577,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     }
     var joinLocked = zone && CR.zoneChoice === "join" && !editing;
     html += field("제목", inp("crTitle", CR.title, ' maxlength="' + TITLE_MAX + '"' + (joinLocked ? " disabled" : "")));
-    html += field("분류", '<div class="cr-cats">' + CATEGORIES.map(function (c) { return '<button type="button" class="cat' + (c === ZONE_CAT ? " cat--zone" : "") + '" data-act="cr-cat" data-v="' + esc(c) + '" aria-pressed="' + (CR.category === c) + '"' + (joinLocked ? " disabled" : "") + ">" + esc(c) + "</button>"; }).join("") + "</div>");
+    html += field("분류", '<div class="cr-cats">' + CATEGORIES.map(function (c) { return '<button type="button" class="cat' + (c === ZONE_CAT ? " cat--zone" : "") + '" data-act="cr-cat" data-v="' + esc(c) + '" aria-pressed="' + (CR.category === c) + '" title="' + esc(CATEGORY_TIPS[c] || "") + '"' + (joinLocked ? " disabled" : "") + ">" + esc(c) + "</button>"; }).join("") + "</div>");
     if (foodOn()) html += field("식사·간식 제공", '<div id="crFood">' + foodPickerHtml(CR.food, CR.foodNote, "cr-food", "crFoodNote").replace("<input ", "<input" + (joinLocked ? " disabled" : "") + " ") + "</div>");
     html += '<div class="two">' + field("시작 날짜", inp("crDs", CR.ds, ' type="date"' + (joinLocked ? " disabled" : ""))) + field(zone ? "끝 날짜" : "끝 날짜 (여러 날일 때)", inp("crDe", CR.de, ' type="date"' + (joinLocked ? " disabled" : ""))) + "</div>";
     html += '<div class="two">' + field("시작 시간", inp("crTs", CR.ts, ' type="time"' + (joinLocked ? " disabled" : ""))) + field("끝 시간", inp("crTe", CR.te, ' type="time"' + (joinLocked ? " disabled" : ""))) + "</div>";
@@ -1610,7 +1615,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var drawn = CR.points.filter(function (p) { return !p.fromZone; });
     if (!rows) { CR.points = drawn; return; }
     var f = rows[0];
-    CR.title = f.title || ""; CR.category = f.category || ZONE_CAT; CR.food = f.food || ""; CR.foodNote = f.food_note || ""; CR.ds = f.date_start || ""; CR.de = f.date_end || ""; CR.ts = f.time_start || ""; CR.te = f.time_end || ""; CR.summary = f.summary || "";
+    CR.title = f.title || ""; CR.category = CATEGORIES.indexOf(f.category) >= 0 ? f.category : ZONE_CAT; CR.food = f.food || ""; CR.foodNote = f.food_note || ""; CR.ds = f.date_start || ""; CR.de = f.date_end || ""; CR.ts = f.time_start || ""; CR.te = f.time_end || ""; CR.summary = f.summary || "";
     CR.points = rows.map(function (m, i) { return { lat: m.lat, lng: m.lng, label: m.location_raw || pointLabel(m, i), code: m.building_code, name: m.building_name, fromZone: true, autoLabel: false }; }).concat(drawn);
   }
   function crExpiresDate() { return CR.de || CR.ds; }
@@ -1625,7 +1630,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     return null;
   }
   function sharedBody() {
-    var b = { title: CR.title.trim(), category: CR.category || null, date_start: CR.ds, date_end: CR.de && CR.de !== CR.ds ? CR.de : null,
+    var b = { title: CR.title.trim(), category: CATEGORIES.indexOf(CR.category) >= 0 ? CR.category : null, date_start: CR.ds, date_end: CR.de && CR.de !== CR.ds ? CR.de : null,
       time_start: CR.ts || null, time_end: CR.te || null, summary: CR.summary.trim() || null };
     if (foodOn()) { b.food = CR.food || null; b.food_note = CR.food ? (CR.foodNote || "").trim() || null : null; }
     return b;
