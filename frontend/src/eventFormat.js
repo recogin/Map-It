@@ -87,9 +87,9 @@ export function kakaoDirectionsUrl(event) {
 // 구글 캘린더 "추가" 링크(F20, 2026-10-24) — 백엔드 변경 없이 순수 프론트 기능
 // (docs/IMPLEMENTATION.md §4-10). action=TEMPLATE으로 열면 로그인한 계정의
 // 캘린더에 미리 채운 일정이 뜨고, 사용자가 직접 저장해야 등록됨(API 호출 없음).
-// daily_recurring(며칠간 매일 같은 시간대만, 2026-10-14 도입)은 반복 규칙(RRULE)
-// 없이 첫째 날 하루짜리 일정으로만 넣는다 — 간단한 쪽을 택함, 필요해지면
-// RRULE:FREQ=DAILY;UNTIL=... 추가하면 됨.
+// daily_recurring(며칠간 매일 같은 시간대만, 2026-10-14 도입)은 첫날 시간대로
+// 일정을 넣고 recur=RRULE:FREQ=DAILY;UNTIL=<끝 날짜>로 매일 반복시킨다(F21,
+// 2026-10-25 Cowork 명세 — F20 때는 RRULE 없이 첫날 하루만 넣었었음).
 function toCalendarDate(dateStr) {
   return dateStr.replaceAll('-', '')
 }
@@ -99,12 +99,14 @@ function toCalendarDateTime(dateStr, timeStr) {
 export function googleCalendarUrl(event) {
   if (!event.date_start) return null
   const endDate = event.is_multiday && event.date_end ? event.date_end : event.date_start
+  // daily_recurring은 구글 캘린더 "일정 자체"는 첫날 하루만 — 나머지는 아래 recur가 맡는다.
+  const singleDayEnd = event.daily_recurring ? event.date_start : endDate
 
   let dates
   let ctz = ''
   if (event.time_start && event.time_end) {
     const start = toCalendarDateTime(event.date_start, event.time_start)
-    const end = toCalendarDateTime(endDate, event.time_end)
+    const end = toCalendarDateTime(singleDayEnd, event.time_end)
     dates = `${start}/${end}`
     ctz = '&ctz=Asia%2FSeoul'
   } else {
@@ -124,6 +126,7 @@ export function googleCalendarUrl(event) {
   const location = formatLocation(event)
   if (location) params.set('location', location)
   if (event.summary) params.set('details', plainSummary(event.summary))
+  if (event.daily_recurring) params.set('recur', `RRULE:FREQ=DAILY;UNTIL=${toCalendarDate(endDate)}T235959`)
 
   return `https://calendar.google.com/calendar/render?${params.toString()}${ctz}`
 }
