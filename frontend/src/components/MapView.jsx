@@ -466,7 +466,7 @@ export default function MapView({ onAddClick }) {
   // "행사 N건 표시 중" 배지용 — markerCount(좌표 있는 전체, 끝난 핀 포함)와 달리
   // 끝나지 않은 행사만 센다(F7).
   const [activeMarkerCount, setActiveMarkerCount] = useState(0)
-  // 필터 창 분류별 건수(F21) — { "세미나/강연": n, ..., null: n }, 항상 전체 기준.
+  // 필터 창 분류별 건수(F21) — { "학술": n, ..., null: n }, 항상 전체 기준.
   const [categoryCounts, setCategoryCounts] = useState({})
   // food 칸이 응답에 있는지(B13 배포 전엔 전부 undefined) — 있을 때만 식사·간식 칩·아이콘을 보여준다.
   const [foodFieldExists, setFoodFieldExists] = useState(false)
