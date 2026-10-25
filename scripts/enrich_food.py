@@ -17,6 +17,13 @@ LLM 호출 없이 core.regex_utils.extract_food()로 raw_text에서 바로 찾�
 
 실행 (레포 루트에서, venv 활성화 상태로):
   python -m scripts.enrich_food
+
+GitHub Actions에서 돌 때(2026-10-25, "오늘 식사·간식 태그 N건" Slack 알림용,
+docs/OPEN_ITEMS.md §3 F21 연장): GITHUB_OUTPUT 환경변수가 있으면
+`patched_count=N`을 거기 써서, 워크플로의 다음 스텝이 그 값으로 Slack 알림
+여부를 결정할 수 있게 한다(.github/workflows/ingest-portal-seminars.yml
+notify-food job). 매시 LLM 분류와 달리 이 스크립트는 KVPN 의존이 없어서
+Actions에서 바로 돌 수 있음.
 """
 
 import os
@@ -63,6 +70,7 @@ def main() -> None:
 
     if not targets:
         print("채울 마커가 없습니다(food 비어있고 raw_text 있는 것 기준).")
+        _write_github_output(0)
         return
 
     print(f"마커 {len(targets)}건을 검사합니다...")
@@ -100,6 +108,15 @@ def main() -> None:
             print(f"  #{marker_id} 건너뜀(네트워크 실패, 다음 실행에서 재시도): {e}")
 
     print(f"\n완료: {len(patched)}건 채움, {len(skipped)}건 건너뜀(언급 없음 포함).")
+    _write_github_output(len(patched))
+
+
+def _write_github_output(patched_count: int) -> None:
+    github_output = os.environ.get("GITHUB_OUTPUT")
+    if not github_output:
+        return
+    with open(github_output, "a", encoding="utf-8") as f:
+        f.write(f"patched_count={patched_count}\n")
 
 
 if __name__ == "__main__":
