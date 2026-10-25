@@ -1,0 +1,155 @@
+"""
+scripts/verify_event_datetime.py
+Map-It — 정규식이 뽑은 날짜/시간을 LLM으로 사후 검증 (2026-10-25, 사용자 제보 —
+"정규식 못 믿겠다")
+
+core/regex_utils.py의 날짜/시간 추출은 실데이터로 계속 깨지는 화이트리스트
+구조라(docs/OPEN_ITEMS.md §1) 전면 LLM 교체를 검토했지만, 날짜/시간은 지도
+렌더링에 필수인 필드라 KVPN 전용 로컬 LLM(core/llm_ts.py)이 돌 때까지
+기다려야 해서 "수집 즉시 지도에 뜸" 구조가 깨짐 — 그래서 정규식은 1차
+추출로 그대로 두고, 이 스크립트가 사후 검증만 한다. LLM이 틀렸다고 보면
+교정하지 않고 Slack으로 알림만 보낸다(사람이 admin에서 직접 확인).
+
+enrich_categories.py와 같은 이유로 KVPN 전용 TS 서버를 쓰기 때문에 CI가
+아니라 사용자 PC에서 Windows 작업 스케줄러로 돌려야 한다 — 아직 스케줄
+등록 전이면 enrich_categories.py와 같은 주기로 추가할 것.
+
+흐름:
+  1. GET /admin/markers — raw_text 있고, created_at이 최근(기본 48시간
+     이내)인 것만 대상(오래된 마커를 매번 다시 검증하면 느리고 중복
+     알림만 쌓임 — food/category처럼 "한 번 비었다가 채워지는" 필드가
+     아니라 날짜/시간은 항상 값이 있어서 "아직 안 본 것"을 구분할 다른
+     방법이 없어 시간 창으로 대신함).
+  2. hand_edited_fields에 date_start/date_end/time_start/time_end 중
+     하나라도 있으면 건너뜀(사람이 이미 손으로 확인·수정한 값).
+  3. 각각 verify_datetime()으로 판정 — ok:false면 알림 대상에 추가.
+  4. 하나라도 있으면 Slack으로 건수 + 마커별 사유 알림(0건이면 알림 없음).
+
+환경변수 (.env): MAPIT_WORKER_URL, MAPIT_INGEST_SECRET, TS_BASE_URL,
+TS_API_KEY, TS_MODEL, SLACK_WEBHOOK_URL(선택 — core.notify 참고)
+
+실행 (레포 루트에서, venv 활성화 상태로):
+  python -m scripts.verify_event_datetime
+  python -m scripts.verify_event_datetime --hours 72   # 검사 범위 넓히기
+"""
+
+import os
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+
+import requests
+from dotenv import load_dotenv
+
+from core.llm_ts import LlmTsError, verify_datetime
+from core.notify import notify_slack
+
+load_dotenv()
+
+REQUEST_INTERVAL_SEC = 2  # enrich_categories.py와 같은 이유(연속 호출 시 타임아웃 느낌)
+_DATETIME_FIELDS = ("date_start", "date_end", "time_start", "time_end")
+
+
+def _recent_cutoff(hours: int) -> datetime:
+    return datetime.now(timezone.utc) - timedelta(hours=hours)
+
+
+def _created_at(marker: dict) -> datetime | None:
+    raw = marker.get("created_at")
+    if not raw:
+        return None
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def decide_action(marker: dict, verify_fn=verify_datetime) -> dict:
+    """마커 1건을 검증한다(네트워크 Slack 알림은 아직 안 함 — enrich_categories.decide_action과 같은 패턴)."""
+    hand_edited = set(marker.get("hand_edited_fields") or [])
+    if hand_edited & set(_DATETIME_FIELDS):
+        return {"action": "skip", "reason": "손으로 고친 날짜/시간이 있어서 건너뜀"}
+
+    try:
+        result = verify_fn(
+            marker["raw_text"], marker.get("date_start"), marker.get("date_end"),
+            marker.get("time_start"), marker.get("time_end"),
+        )
+    except LlmTsError as e:
+        return {"action": "skip", "reason": f"LLM 호출 실패: {e}"}
+
+    if not isinstance(result, dict) or "ok" not in result:
+        return {"action": "skip", "reason": "LLM 응답이 올바른 JSON이 아님"}
+
+    if result["ok"]:
+        return {"action": "ok"}
+
+    reason = result.get("reason") or "사유 없음"
+    return {"action": "flag", "reason": reason}
+
+
+def _request_with_retry(method, url, retries: int = 3, **kwargs):
+    last_error: Exception | None = None
+    for attempt in range(retries):
+        try:
+            return method(url, **kwargs)
+        except requests.exceptions.RequestException as e:
+            last_error = e
+            print(f"[verify_event_datetime] {url} 요청 실패(시도 {attempt + 1}/{retries}): {e}")
+            if attempt < retries - 1:
+                time.sleep(5)
+    raise last_error
+
+
+def main() -> None:
+    hours = 48
+    if "--hours" in sys.argv:
+        hours = int(sys.argv[sys.argv.index("--hours") + 1])
+
+    worker_url = os.environ["MAPIT_WORKER_URL"].rstrip("/")
+    secret = os.environ["MAPIT_INGEST_SECRET"]
+    headers = {"Authorization": f"Bearer {secret}"}
+
+    markers = _request_with_retry(requests.get, f"{worker_url}/admin/markers", headers=headers, timeout=20).json()
+    cutoff = _recent_cutoff(hours)
+    targets = [
+        m for m in markers
+        if m.get("raw_text") and (created := _created_at(m)) and created >= cutoff
+    ]
+
+    if not targets:
+        print(f"검증할 마커가 없습니다(최근 {hours}시간 이내 생성 + raw_text 있는 것 기준).")
+        return
+
+    print(f"마커 {len(targets)}건을 검증합니다...")
+    flagged, skipped = [], []
+
+    for i, marker in enumerate(targets):
+        if i > 0:
+            time.sleep(REQUEST_INTERVAL_SEC)
+
+        decision = decide_action(marker)
+        marker_id = marker["id"]
+
+        if decision["action"] == "skip":
+            skipped.append((marker_id, decision["reason"]))
+        elif decision["action"] == "flag":
+            flagged.append((marker_id, marker["title"], decision["reason"]))
+            print(f"  #{marker_id} 확인 필요: {marker['title']} — {decision['reason']}")
+        else:
+            print(f"  #{marker_id} 정상: {marker['title']}")
+
+    print(f"\n완료: {len(flagged)}건 확인 필요, {len(skipped)}건 건너뜀.")
+
+    if flagged:
+        lines = [f"Map-It — 날짜/시간 확인 필요 {len(flagged)}건:"]
+        for marker_id, title, reason in flagged[:5]:
+            lines.append(f"· #{marker_id} {title} — {reason}")
+        if len(flagged) > 5:
+            lines.append(f"...외 {len(flagged) - 5}건")
+        lines.append(f"{worker_url}/admin")
+        notify_slack("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

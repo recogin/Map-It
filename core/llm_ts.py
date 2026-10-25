@@ -114,11 +114,10 @@ def _strip_code_fence(content: str) -> str:
     return content.strip()
 
 
-def classify_and_summarize(raw_text: str) -> dict:
-    """
-    공지 원문(raw_text)을 TS 서버에 보내서 {"title", "category", "summary",
-    "is_event"}를 받는다. 재시도 소진 후에도 실패하면 LlmTsError.
-    """
+def _chat(system_prompt: str, user_content: str) -> dict:
+    """TS 서버에 system/user 메시지 한 쌍을 보내고 JSON 응답을 돌려준다.
+    classify_and_summarize()·verify_datetime() 둘 다 쓰는 공용 호출부
+    (2026-10-25, 날짜/시간 사후 검증 추가하며 분리)."""
     base_url = os.environ["TS_BASE_URL"].rstrip("/")
     api_key = os.environ["TS_API_KEY"]
     model = os.environ["TS_MODEL"]
@@ -132,8 +131,8 @@ def classify_and_summarize(raw_text: str) -> dict:
                 json={
                     "model": model,
                     "messages": [
-                        {"role": "system", "content": SYSTEM_PROMPT},
-                        {"role": "user", "content": raw_text},
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_content},
                     ],
                     "temperature": 0,
                     "max_tokens": _MAX_TOKENS,
@@ -154,3 +153,54 @@ def classify_and_summarize(raw_text: str) -> dict:
             print(f"[llm_ts] 호출 실패(시도 {attempt + 1}/{_RETRIES}): {e}")
 
     raise LlmTsError(str(last_error))
+
+
+def classify_and_summarize(raw_text: str) -> dict:
+    """
+    공지 원문(raw_text)을 TS 서버에 보내서 {"title", "category", "summary",
+    "is_event"}를 받는다. 재시도 소진 후에도 실패하면 LlmTsError.
+    """
+    return _chat(SYSTEM_PROMPT, raw_text)
+
+
+# 날짜/시간 사후 검증(2026-10-25, 사용자 제보 — "정규식 못 믿겠다"). 정규식을
+# LLM으로 통째로 바꾸면 날짜/시간처럼 지도 렌더링에 필수인 필드가 KVPN 전용
+# 로컬 LLM이 돌 때까지 기다려야 해서(§ 모듈 docstring) "수집 즉시 지도에 뜸"
+# 구조가 깨짐 — 그래서 정규식은 1차 추출 그대로 두고, LLM은 "원문 기준으로
+# 이 값이 맞는지"만 사후 검증한다(교정은 안 함, 의심되면 사람이 admin에서
+# 확인). scripts/verify_event_datetime.py가 이 함수를 씀.
+VERIFY_DATETIME_SYSTEM_PROMPT = """당신은 KAIST 캠퍼스 공지 원문과, 정규식으로 이미 추출된 행사 날짜/시간이
+서로 맞는지 검증합니다. 추출값을 더 좋은 값으로 고치려 하지 말고, 원문 기준으로
+틀렸는지 판정만 하세요.
+
+특히 아래 패턴을 주의해서 보세요:
+- 신청/접수/등록 마감일이 행사 날짜로 잘못 들어간 경우(행사일이 더 늦은 날짜인데
+  마감일 때문에 범위가 넓어짐)
+- 한 공지에 서로 다른 여러 행사/세션이 있어서 범위가 실제보다 넓게 잡힌 경우
+- 시작 시각은 맞는데 종료 시각이 비어있거나 틀린 경우(원문에 종료 시각이 있는데 빠졌으면 틀림)
+- 원문에 날짜/시간이 전혀 없거나 애매해서 추출값이 맞는지 판단 불가능한 경우는
+  틀렸다고 하지 마세요(ok: true) — 검증 불가는 오류가 아닙니다.
+
+사용자 메시지는 "원문:"과 "추출값:" 두 블록으로 옵니다.
+
+JSON 한 줄로만 답하세요: {"ok": true} 또는 {"ok": false, "reason": "왜 틀렸다고 보는지, 원문 근거를 들어 한 문장"}"""
+
+
+def verify_datetime(
+    raw_text: str,
+    date_start: str,
+    date_end: str | None,
+    time_start: str | None,
+    time_end: str | None,
+) -> dict:
+    """
+    정규식이 뽑은 날짜/시간이 raw_text와 맞는지 TS 서버에 물어본다.
+    {"ok": True} 또는 {"ok": False, "reason": "..."}. 재시도 소진 후에도
+    실패하면 LlmTsError(호출부가 "검증 실패"로 건너뛰고 다음 실행에 재시도).
+    """
+    user_content = (
+        f"원문:\n{raw_text}\n\n"
+        f"추출값: date_start={date_start}, date_end={date_end}, "
+        f"time_start={time_start}, time_end={time_end}"
+    )
+    return _chat(VERIFY_DATETIME_SYSTEM_PROMPT, user_content)
