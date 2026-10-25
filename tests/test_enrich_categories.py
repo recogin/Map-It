@@ -23,43 +23,44 @@ def test_is_event_false_means_delete():
 def test_valid_seminar_result_becomes_patch():
     decision = decide_action(_marker(), classify_fn=lambda _: {
         "title": "AI 세미나",
-        "category": "세미나/강연",
+        "category": "학술",
         "summary": "주제 : AI\n연사 : 홍길동 (전산학부)",
         "is_event": True,
     })
     assert decision == {
         "action": "patch",
-        "body": {"title": "AI 세미나", "category": "세미나/강연", "summary": "주제 : AI\n연사 : 홍길동 (전산학부)"},
+        "body": {"title": "AI 세미나", "category": "학술", "summary": "주제 : AI\n연사 : 홍길동 (전산학부)"},
     }
 
 
 def test_club_event_allows_null_summary():
+    """동아리 행사는 2026-10-25 재설계로 "행사"에 흡수됨(별도 범주 없음)."""
     decision = decide_action(_marker(), classify_fn=lambda _: {
-        "title": "동아리 공연", "category": "동아리 행사", "summary": None, "is_event": True,
+        "title": "동아리 공연", "category": "행사", "summary": None, "is_event": True,
     })
     assert decision["action"] == "patch"
     assert decision["body"]["summary"] is None
 
 
 def test_unknown_category_is_skipped_not_sent_as_patch():
-    """백엔드 MARKER_CATEGORIES와 다른 값(모델이 지시를 무시한 경우)을 그대로
+    """백엔드 MARKER_CATEGORIES와 다른 값(모델이 옛 체계로 답하는 등)을 그대로
     PATCH하면 400으로 거부됨 — 보내기 전에 걸러낸다."""
     decision = decide_action(_marker(), classify_fn=lambda _: {
-        "title": "뭔가", "category": "공연", "summary": None, "is_event": True,
+        "title": "뭔가", "category": "세미나/강연", "summary": None, "is_event": True,
     })
     assert decision["action"] == "skip"
 
 
 def test_blank_title_is_skipped():
     decision = decide_action(_marker(), classify_fn=lambda _: {
-        "title": "   ", "category": "세미나/강연", "summary": None, "is_event": True,
+        "title": "   ", "category": "학술", "summary": None, "is_event": True,
     })
     assert decision["action"] == "skip"
 
 
 def test_non_string_summary_is_skipped():
     decision = decide_action(_marker(), classify_fn=lambda _: {
-        "title": "제목", "category": "세미나/강연", "summary": 123, "is_event": True,
+        "title": "제목", "category": "학술", "summary": 123, "is_event": True,
     })
     assert decision["action"] == "skip"
 
@@ -82,7 +83,7 @@ def test_summary_blank_lines_are_cleaned():
     """E3: 앞뒤 빈 줄 제거, 연속 빈 줄은 하나로. 표기는 그대로 둠."""
     decision = decide_action(_marker(), classify_fn=lambda _: {
         "title": "AI 세미나",
-        "category": "세미나/강연",
+        "category": "학술",
         "summary": "\n\n**홍길동** 교수\n주제\n\n\n\n==사전등록==\n\n",
         "is_event": True,
     })

@@ -873,10 +873,13 @@ async function adminResetField(request, env, cors, id) {
 }
 
 // 제목·내용만 고친다(4-2절). 고친 칸은 hand_edited_fields에 쌓여서 다음 수집이 덮어쓰지 않는다(B2).
-// LLM이 분류하는 종류(2026-10-12). "비행사"는 여기 안 넣음 — 그건 마커를
-// 남겨두는 값이 아니라 DELETE 대상이라, PATCH로 붙이면 안 됨(enrich 스크립트는
-// is_event:false면 DELETE 호출, true면 이 셋 중 하나로 PATCH).
-const MARKER_CATEGORIES = ["세미나/강연", "행사/공연", "동아리 행사", "공사/통제"];
+// LLM이 분류하는 종류 — 2026-10-25 6종으로 재설계(세미나/강연·행사/공연·동아리 행사 3종을
+// 학술/강연/행사로 다시 나눔, 동아리 행사는 행사로 흡수). 학술/강연은 발표자 신분이 아니라
+// 내용 기준(연구·학술 담론이면 학술, 교육·커리어·대담 등 비학술이면 강연). 학과 설명회는
+// 11월 전공 배정 시즌 대응 신설. "비행사"는 여기 안 넣음 — 그건 마커를 남겨두는 값이 아니라
+// DELETE 대상이라, PATCH로 붙이면 안 됨(enrich 스크립트는 is_event:false면 DELETE 호출,
+// true면 이 여섯 중 하나로 PATCH).
+const MARKER_CATEGORIES = ["학술", "강연", "공연", "행사", "학과 설명회", "공사/통제"];
 // 분류(category)와 별개인 "혜택" 플래그(2026-10-25) — null은 없음/미확인.
 const FOOD_VALUES = ["간식", "식사"];
 

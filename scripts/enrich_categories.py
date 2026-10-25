@@ -40,7 +40,10 @@ load_dotenv()
 
 # "비행사"는 일부러 안 넣음 — PATCH 대상이 아니라 DELETE 대상(Worker의
 # MARKER_CATEGORIES와 반드시 같은 값으로 맞출 것, deploy/worker/src/index.js).
-VALID_CATEGORIES = {"세미나/강연", "행사/공연", "동아리 행사"}
+# 6종 재설계(2026-10-25) — 세미나/강연·행사/공연·동아리 행사 3종을 학술/강연/행사로
+# 다시 나눔(동아리 행사는 행사로 흡수), 학과 설명회 신설. 공사/통제는 보통 관리자가
+# 직접 등록하지만, Dooray로 오는 진짜 공사 공지도 LLM이 분류할 수 있게 포함.
+VALID_CATEGORIES = {"학술", "강연", "공연", "행사", "학과 설명회", "공사/통제"}
 
 REQUEST_INTERVAL_SEC = 2
 
