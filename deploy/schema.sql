@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS markers (
   daily_recurring INTEGER NOT NULL DEFAULT 0, -- true면 date_start~date_end 매일 time_start~time_end만(연속 아님). 관리자 수동 지정, PATCH로만 채워짐(2026-10-14)
   zone_id         TEXT,                  -- 구간형 행사(공사·축제 구간 등)를 묶는 공유 키. NULL이면 평범한 점 마커(2026-10-17)
   zone_order      INTEGER,               -- 같은 zone_id 안에서 선으로 이을 순서. zone_id 없으면 의미 없음
+  food            TEXT,                  -- 간식 | 식사 | NULL(없음/미확인). 분류와 별개인 "혜택" 플래그, PATCH로만 채워짐(2026-10-25)
+  food_note       TEXT,                  -- food 보충 메모, 80자 이내
 
   result          TEXT,                  -- kaist | postech | NULL(미정) — 카포전 경기 결과, admin에서만 설정
 

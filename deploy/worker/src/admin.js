@@ -350,6 +350,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   .zone-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .zone-tag { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: #fff4e5; color: #b45309; font-size: 12px; font-weight: 700; vertical-align: 1px; }
   .zone-route { font-size: 13px; color: var(--text-body); }
+  .food-check { display: flex; align-items: center; gap: 8px; }
+  #edFood, #crFood { display: flex; flex-direction: column; gap: 8px; }
   @media (max-width: 900px) {
     .cr-top { flex-wrap: wrap; padding: 10px 16px; }
     .cr-body { flex-direction: column; overflow-y: auto; }
@@ -557,8 +559,27 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     return flags;
   }
   function needsFix(m) { return markerFlags(m).length > 0; }
+  // ----- 식사·간식 제공(B13) — 칸이 응답에 없으면(배포 전) 화면에서 전부 숨긴다 -----
+  var FOOD_VALUES = ["간식", "식사"];
+  function foodOn() { return S.markers.some(function (m) { return Object.prototype.hasOwnProperty.call(m, "food"); }); }
+  function foodNeedsCheck(m) { return !!m.food && handEdited(m).indexOf("food") < 0; } // 자동으로 채운 값을 사람이 아직 안 봄
+  function foodLabels(m) {
+    if (!foodOn() || !m.food) return [];
+    return [["done", (m.food === "식사" ? "식사" : "간식"), m.food_note || ""]].concat(foodNeedsCheck(m) ? [["wait", "확인 필요", "자동으로 읽은 값 — 수정 창에서 맞는지 확인해 주세요"]] : []);
+  }
+  function catPickerHtml(cur, act) {
+    return '<div class="cr-cats" role="group" aria-label="분류">' + ["세미나/강연", "행사/공연", "동아리 행사", "공사/통제"].map(function (c) {
+      return '<button type="button" class="cat' + (c === "공사/통제" ? " cat--zone" : "") + '" data-act="' + act + '" data-v="' + esc(c) + '" aria-pressed="' + (cur === c) + '">' + esc(c) + "</button>";
+    }).join("") + "</div>";
+  }
+  function foodPickerHtml(cur, note, act, noteId) {
+    return '<div class="cr-seg" role="radiogroup" aria-label="식사·간식 제공">' + [["", "없음"], ["간식", "간식"], ["식사", "식사"]].map(function (o) {
+      return '<button type="button" data-act="' + act + '" data-v="' + o[0] + '" aria-pressed="' + ((cur || "") === o[0]) + '">' + o[1] + "</button>";
+    }).join("") + "</div>" +
+      '<input id="' + noteId + '" class="input" maxlength="80" placeholder="메모 — 예: 도시락 · 선착순 50명, 사전 신청" value="' + esc(note || "") + '"' + (cur ? "" : " hidden") + " />";
+  }
   // 백엔드가 hand_edited_fields(손으로 고친 칸 이름 목록)를 내려 줄 때만 보인다.
-  var FIELD_NAMES = { title: "제목", summary: "내용", expires_at: "종료 시각", daily_recurring: "진행 방식", category: "분류" };
+  var FIELD_NAMES = { title: "제목", summary: "내용", expires_at: "종료 시각", daily_recurring: "진행 방식", category: "분류", food: "식사·간식 제공", food_note: "식사·간식 메모" };
   function fieldName(f) { return FIELD_NAMES[f] || f; }
   function handEdited(m) { return Array.isArray(m.hand_edited_fields) ? m.hand_edited_fields : []; }
   // 관리자가 종료 처리한 행사 — 종료 시각(expires_at)을 손으로 당겨 둔 끝난 행사.
@@ -734,6 +755,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       if (U.evPeriod === "upcoming" && isPast(m)) return false;
       if (U.evPeriod === "past" && !isPast(m)) return false;
       if (U.evFixOnly && !needsFix(m)) return false;
+      if (U.evFoodOnly && foodOn() && !m.food) return false;
       if (q && ((m.title || "") + " " + place(m)).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
@@ -755,10 +777,12 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     view.innerHTML = titleHtml("행사", "자동으로 올라온 행사를 한꺼번에 확인하고 정리해요", CAN.create ? '<a class="btn btn--primary" href="#/create">+ 직접 등록</a>' : "") +
       '<div class="toolbar"><input id="evSearch" class="input" type="search" placeholder="제목·장소 검색" aria-label="제목·장소 검색" value="' + esc(U.evSearch) + '" />' +
       '<div class="segment segment--sm">' + seg("upcoming", "다가오는 행사 " + up) + seg("past", "지난 행사 " + (S.markers.length - up)) + seg("all", "전체 " + S.markers.length) + "</div>" +
-      '<label class="toggle"><input id="evFixOnly" class="check" type="checkbox"' + (U.evFixOnly ? " checked" : "") + " />손볼 것만 <span id=\"evFixCount\"></span></label></div>" +
+      '<label class="toggle"><input id="evFixOnly" class="check" type="checkbox"' + (U.evFixOnly ? " checked" : "") + " />손볼 것만 <span id=\"evFixCount\"></span></label>" +
+      (foodOn() ? '<label class="toggle"><input id="evFoodOnly" class="check" type="checkbox"' + (U.evFoodOnly ? " checked" : "") + " />식사·간식만 <span id=\"evFoodCount\"></span></label>" : "") + "</div>" +
       '<div id="evBody"></div>';
     $("evSearch").addEventListener("input", function (e) { U.evSearch = e.target.value; U.evPage = 1; updateEvents(); });
     $("evFixOnly").addEventListener("change", function (e) { U.evFixOnly = e.target.checked; U.evPage = 1; updateEvents(); });
+    if ($("evFoodOnly")) $("evFoodOnly").addEventListener("change", function (e) { U.evFoodOnly = e.target.checked; U.evPage = 1; updateEvents(); });
     updateEvents();
   }
   // 검색창의 커서를 잃지 않도록 표 부분만 다시 그린다.
@@ -770,6 +794,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var selectedIds = Object.keys(U.evSelected);
     var periodList = S.markers.filter(function (m) { return U.evPeriod === "all" || (U.evPeriod === "past") === isPast(m); });
     $("evFixCount").textContent = periodList.filter(needsFix).length;
+    if ($("evFoodCount")) $("evFoodCount").textContent = periodList.filter(function (m) { return !!m.food; }).length;
 
     var html = "";
     if (selectedIds.length) {
@@ -787,7 +812,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
             "<td>" + titleCellHtml(m) + "</td>" +
             '<td class="nowrap">' + esc(fmtWhen(m)) + "</td>" +
             "<td>" + (place(m) ? esc(place(m)) : '<span class="muted">장소 없음</span>') + "</td>" +
-            "<td>" + labelsHtml(markerFlags(m).concat(endNote(m)).concat(editedNote(m))) + "</td>" +
+            "<td>" + labelsHtml(foodLabels(m).concat(markerFlags(m)).concat(endNote(m)).concat(editedNote(m))) + "</td>" +
             '<td class="nowrap">' + sourceCellHtml(m) + "</td>" +
             '<td><div class="cell-actions">' + (String(U.evEditing) === String(m.id)
               ? '<button class="link" data-act="ev-title-save">저장</button><button class="link muted" data-act="ev-title-cancel">취소</button>'
@@ -824,7 +849,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       '<span class="zone-route">' + esc(zoneRoute(rows)) + "</span></div></div></td>" +
       '<td class="nowrap">' + esc(fmtWhen(m)) + "</td>" +
       '<td><span class="muted">구간</span></td>' +
-      "<td>" + labelsHtml(markerFlags(m).concat(endNote(m))) + "</td>" +
+      "<td>" + labelsHtml(foodLabels(m).concat(markerFlags(m)).concat(endNote(m))) + "</td>" +
       '<td class="nowrap"><span class="muted">직접 등록</span></td>' +
       '<td><div class="cell-actions"><a class="link" href="#/zone/' + encodeURIComponent(m.zone_id) + '">수정</a>' +
       '<button class="link danger" data-act="zone-delete" data-v="' + esc(m.zone_id) + '">삭제</button></div></td></tr>';
@@ -875,6 +900,9 @@ export const ADMIN_HTML = String.raw`<!doctype html>
           '<button type="button" class="btn btn--small" data-act="ev-heading" title="이 줄을 작은 제목으로">제목</button>' : "") +
         '</div><p class="t-caption muted">' + (CAN.rich ? "굵게·초록·링크는 글자를 선택하고, 목록·제목은 그 줄에 커서를 두고 누르세요. 한 번 더 누르면 풀려요." : "굵게 할 글자를 선택하고 누르세요. 한 번 더 누르면 풀려요.") + "</p>" +
         '<div class="preview"><span class="t-caption muted">사용자 화면에 보이는 모습</span><div id="edPreview" class="preview-body">' + summaryPreviewHtml(m.summary || "") + "</div></div>" : "") + "</div>" +
+      '<div class="field">' + fieldHead(m, "category", "edCat") + '<div id="edCat">' + catPickerHtml(m.category || "", "ed-cat") + "</div></div>" +
+      (foodOn() ? '<div class="field">' + fieldHead(m, "food", "edFood") + (foodNeedsCheck(m) ? '<p class="food-check"><span class="label label--wait">확인 필요</span><span class="t-caption muted">자동으로 읽은 값이에요.</span><button type="button" class="link" data-act="ed-food-ok" data-id="' + m.id + '">맞아요</button></p>' : "") +
+        '<div id="edFood">' + foodPickerHtml(m.food, m.food_note, "ed-food", "edFoodNote") + "</div></div>" : "") +
       '<div class="drawer-info">' + endRowHtml(m) + '<div><span class="t-caption muted">일시</span><span>' + esc(fmtWhen(m)) + "</span></div>" + runModeHtml(m) +
       '<div><span class="t-caption muted">장소</span><span>' + (place(m) ? esc(place(m)) : "장소 없음") + "</span></div>" +
       (isWebLink(m.source_url) ? '<div><span class="t-caption muted">원문</span><a class="link" href="' + esc(m.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a></div>' : "") +
@@ -1037,7 +1065,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     }
     // 창은 그대로 두고(쓰던 글 유지) 그 칸의 이름 줄만 다시 그린다.
     var head = document.querySelector('[data-field-head="' + field + '"]'), now = markerById(id);
-    if (head && now && String(U.drawerId) === String(id)) head.outerHTML = fieldHead(now, field, field === "title" ? "edTitle" : "edSummary");
+    if (head && now && String(U.drawerId) === String(id)) head.outerHTML = fieldHead(now, field, ({ title: "edTitle", summary: "edSummary", category: "edCat", food: "edFood" })[field] || field);
     if (U.route === "events") updateEvents();
     toast("다음 자동 수집 때 자동 " + name + "으로 돌아와요.");
   }
@@ -1112,6 +1140,14 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     if (summary !== (m.summary || "")) body.summary = summary || null;
     var run = document.querySelector('input[name="edDaily"]:checked');
     if (run && !run.disabled && (run.value === "1") !== !!m.daily_recurring) body.daily_recurring = run.value === "1";
+    var catBtn = document.querySelector('#edCat [aria-pressed="true"]'), cat = catBtn ? catBtn.dataset.v : null;
+    if (cat !== (m.category || null)) body.category = cat;
+    if (foodOn() && $("edFood")) {
+      var fb = document.querySelector('#edFood [aria-pressed="true"]'), food = fb && fb.dataset.v ? fb.dataset.v : null;
+      var note = food ? $("edFoodNote").value.trim() || null : null;
+      if (food !== (m.food || null)) body.food = food;
+      if (note !== (m.food_note || null)) body.food_note = note;
+    }
     if (!Object.keys(body).length) { closeDrawer(); return; }
     if (await patchMarker(id, body, "행사를 고쳤어요.")) { closeDrawer(); if (U.route === "events") updateEvents(); else render(); }
   }
@@ -1362,7 +1398,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   function creatorKey() { return U.route + "/" + (U.crArg || []).join("/"); }
   function blankCreator(mode, from) {
     return { key: creatorKey(), mode: mode, from: from, subId: null, raw: "", editZone: null, zoneChoice: "new", joinZone: "",
-      title: "", category: mode === "zone" ? ZONE_CAT : "", ds: "", de: "", ts: "", te: "", room: "", summary: "",
+      title: "", category: mode === "zone" ? ZONE_CAT : "", food: "", foodNote: "", ds: "", de: "", ts: "", te: "", room: "", summary: "",
       click: null, snap: null, useSnap: true, points: [], drawing: true, moving: null, saving: false, dirty: false };
   }
   function initCreator() {
@@ -1372,7 +1408,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       if (!rows) return null;
       var c = blankCreator("zone", "events"), f = rows[0];
       c.editZone = arg[0]; c.title = f.title || ""; c.category = f.category || ZONE_CAT; c.ds = f.date_start || ""; c.de = f.date_end || "";
-      c.ts = f.time_start || ""; c.te = f.time_end || ""; c.summary = f.summary || "";
+      c.ts = f.time_start || ""; c.te = f.time_end || ""; c.summary = f.summary || ""; c.food = f.food || ""; c.foodNote = f.food_note || "";
       c.points = rows.map(function (m, i) { return { lat: m.lat, lng: m.lng, label: m.location_raw || pointLabel(m, i), code: m.building_code, name: m.building_name }; });
       c.drawing = false;
       return c;
@@ -1508,7 +1544,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   function syncCrForm() {
     if (!CR || !$("crForm")) return;
     var v = function (id) { var el = $(id); return el ? el.value : null; };
-    var pairs = [["crTitle", "title"], ["crDs", "ds"], ["crDe", "de"], ["crTs", "ts"], ["crTe", "te"], ["crRoom", "room"], ["crSummary", "summary"], ["crJoin", "joinZone"]];
+    var pairs = [["crTitle", "title"], ["crDs", "ds"], ["crDe", "de"], ["crTs", "ts"], ["crTe", "te"], ["crRoom", "room"], ["crSummary", "summary"], ["crJoin", "joinZone"], ["crFoodNote", "foodNote"]];
     pairs.forEach(function (p) { var x = v(p[0]); if (x != null) CR[p[1]] = x; });
     document.querySelectorAll("[data-pt-label]").forEach(function (el) { var p = CR.points[Number(el.dataset.ptLabel)]; if (p && p.label !== el.value) { p.label = el.value; p.autoLabel = false; } });
   }
@@ -1537,6 +1573,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var joinLocked = zone && CR.zoneChoice === "join" && !editing;
     html += field("제목", inp("crTitle", CR.title, ' maxlength="' + TITLE_MAX + '"' + (joinLocked ? " disabled" : "")));
     html += field("분류", '<div class="cr-cats">' + CATEGORIES.map(function (c) { return '<button type="button" class="cat' + (c === ZONE_CAT ? " cat--zone" : "") + '" data-act="cr-cat" data-v="' + esc(c) + '" aria-pressed="' + (CR.category === c) + '"' + (joinLocked ? " disabled" : "") + ">" + esc(c) + "</button>"; }).join("") + "</div>");
+    if (foodOn()) html += field("식사·간식 제공", '<div id="crFood">' + foodPickerHtml(CR.food, CR.foodNote, "cr-food", "crFoodNote").replace("<input ", "<input" + (joinLocked ? " disabled" : "") + " ") + "</div>");
     html += '<div class="two">' + field("시작 날짜", inp("crDs", CR.ds, ' type="date"' + (joinLocked ? " disabled" : ""))) + field(zone ? "끝 날짜" : "끝 날짜 (여러 날일 때)", inp("crDe", CR.de, ' type="date"' + (joinLocked ? " disabled" : ""))) + "</div>";
     html += '<div class="two">' + field("시작 시간", inp("crTs", CR.ts, ' type="time"' + (joinLocked ? " disabled" : ""))) + field("끝 시간", inp("crTe", CR.te, ' type="time"' + (joinLocked ? " disabled" : ""))) + "</div>";
     if (zone) html += '<p class="t-caption muted cr-hint">시간을 비우면 하루 종일로 봐요.</p>';
@@ -1573,7 +1610,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var drawn = CR.points.filter(function (p) { return !p.fromZone; });
     if (!rows) { CR.points = drawn; return; }
     var f = rows[0];
-    CR.title = f.title || ""; CR.category = f.category || ZONE_CAT; CR.ds = f.date_start || ""; CR.de = f.date_end || ""; CR.ts = f.time_start || ""; CR.te = f.time_end || ""; CR.summary = f.summary || "";
+    CR.title = f.title || ""; CR.category = f.category || ZONE_CAT; CR.food = f.food || ""; CR.foodNote = f.food_note || ""; CR.ds = f.date_start || ""; CR.de = f.date_end || ""; CR.ts = f.time_start || ""; CR.te = f.time_end || ""; CR.summary = f.summary || "";
     CR.points = rows.map(function (m, i) { return { lat: m.lat, lng: m.lng, label: m.location_raw || pointLabel(m, i), code: m.building_code, name: m.building_name, fromZone: true, autoLabel: false }; }).concat(drawn);
   }
   function crExpiresDate() { return CR.de || CR.ds; }
@@ -1588,8 +1625,10 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     return null;
   }
   function sharedBody() {
-    return { title: CR.title.trim(), category: CR.category || null, date_start: CR.ds, date_end: CR.de && CR.de !== CR.ds ? CR.de : null,
+    var b = { title: CR.title.trim(), category: CR.category || null, date_start: CR.ds, date_end: CR.de && CR.de !== CR.ds ? CR.de : null,
       time_start: CR.ts || null, time_end: CR.te || null, summary: CR.summary.trim() || null };
+    if (foodOn()) { b.food = CR.food || null; b.food_note = CR.food ? (CR.foodNote || "").trim() || null : null; }
+    return b;
   }
   async function submitCreator() {
     syncCrForm();
@@ -1648,6 +1687,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else if (a === "cr-submit") submitCreator();
     else if (a === "cr-zone-delete") deleteZone(CR.editZone, CR.title);
     else if (a === "cr-mode") { syncCrForm(); if (CR.mode !== el.dataset.v) { CR.mode = el.dataset.v; if (CR.mode === "zone" && !CR.category) CR.category = ZONE_CAT; if (CR.mode === "place" && CR.category === ZONE_CAT) CR.category = ""; CR.moving = null; } redraw(); fitCrMap(); }
+    else if (a === "cr-food") { syncCrForm(); CR.food = el.dataset.v; renderCrForm(); if (CR.food && $("crFoodNote")) $("crFoodNote").focus(); }
     else if (a === "cr-cat") { syncCrForm(); CR.category = CR.category === el.dataset.v ? "" : el.dataset.v; renderCrForm(); }
     else if (a === "cr-snap") { syncCrForm(); CR.useSnap = el.dataset.v === "1"; redraw(); }
     else if (a === "cr-clear-place") { syncCrForm(); CR.click = null; CR.snap = null; redraw(); }
@@ -1688,6 +1728,9 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     else if (a === "ev-title-save") saveTitle();
     else if (a === "ev-title-cancel") { U.evEditing = null; updateEvents(); }
     else if (a === "ev-edit") openDrawer(id);
+    else if (a === "ed-cat") { var on = el.getAttribute("aria-pressed") === "true"; document.querySelectorAll("#edCat .cat").forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); if (!on) el.setAttribute("aria-pressed", "true"); }
+    else if (a === "ed-food") { document.querySelectorAll("#edFood [data-act=ed-food]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === el)); }); $("edFoodNote").hidden = !v; if (v) $("edFoodNote").focus(); }
+    else if (a === "ed-food-ok") { var fm = markerById(id); if (fm && await patchMarker(id, { food: fm.food }, "식사·간식 값을 확인했어요.")) { var p = el.closest(".food-check"); if (p) p.remove(); if (U.route === "events") updateEvents(); } }
     else if (a === "drawer-close") closeDrawer();
     else if (a === "raw-show") setRawPane(true);
     else if (a === "raw-hide") setRawPane(false);

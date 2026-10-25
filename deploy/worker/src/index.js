@@ -18,7 +18,7 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
- *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order? } 수정(고친 칸은 hand_edited_fields로 보호)
+ *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order?, food?, food_note? } 수정(고친 칸은 hand_edited_fields로 보호)
  *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
  *   POST   /admin/markers/:id/end     Bearer — 조기 종료 처리(expires_at을 지금으로, hand_edited_fields로 보호, B8)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
@@ -447,6 +447,8 @@ function rowToEvent(r) {
     image_url: r.image_url || null, // 포스터 이미지 — 공개 게시판 URL 직접 또는 R2 업로드 결과, /admin/ingest가 채움
     zone_id: r.zone_id || null, // 구간형 행사(공사·축제 구간 등) 묶음 키 — 같으면 프론트가 선으로 이어 그림(2026-10-17)
     zone_order: r.zone_order ?? null, // zone_id 안에서 선을 이을 순서
+    food: r.food || null, // 간식 | 식사 | null(없음/미확인) — 분류와 별개인 "혜택" 플래그, PATCH 전용(2026-10-25)
+    food_note: r.food_note || null,
     ended_reports: r.ended_reports || 0,
     result: r.result || null, // kaist | postech | null — admin에서만 설정(§경기 결과)
     ended: new Date(r.expires_at).getTime() <= Date.now(), // 끝난 행사(3일 회색 핀, B8)
@@ -875,6 +877,8 @@ async function adminResetField(request, env, cors, id) {
 // 남겨두는 값이 아니라 DELETE 대상이라, PATCH로 붙이면 안 됨(enrich 스크립트는
 // is_event:false면 DELETE 호출, true면 이 셋 중 하나로 PATCH).
 const MARKER_CATEGORIES = ["세미나/강연", "행사/공연", "동아리 행사", "공사/통제"];
+// 분류(category)와 별개인 "혜택" 플래그(2026-10-25) — null은 없음/미확인.
+const FOOD_VALUES = ["간식", "식사"];
 
 async function adminPatchMarker(request, env, cors, id) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
@@ -915,9 +919,21 @@ async function adminPatchMarker(request, env, cors, id) {
     }
     changes.zone_order = body.zone_order;
   }
+  if (body.food !== undefined) {
+    if (body.food !== null && !FOOD_VALUES.includes(body.food)) {
+      return json({ detail: `food는 ${FOOD_VALUES.join(", ")} 중 하나이거나 null(없음)이어야 합니다.` }, 400, cors);
+    }
+    changes.food = body.food;
+  }
+  if (body.food_note !== undefined) {
+    if (body.food_note !== null && (typeof body.food_note !== "string" || body.food_note.length > 80)) {
+      return json({ detail: "food_note는 80자 이하 문자열이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.food_note = body.food_note === null ? null : body.food_note.trim() || null;
+  }
   const cols = Object.keys(changes);
   if (!cols.length) {
-    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order 중 하나 이상이 필요합니다." }, 400, cors);
+    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order·food·food_note 중 하나 이상이 필요합니다." }, 400, cors);
   }
 
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
@@ -1054,6 +1070,12 @@ async function adminCreateMarker(request, env, cors) {
   if (m.category !== undefined && m.category !== null && !MARKER_CATEGORIES.includes(m.category)) {
     return json({ detail: `category는 ${MARKER_CATEGORIES.join(", ")} 중 하나이거나 null이어야 합니다.` }, 400, cors);
   }
+  if (m.food !== undefined && m.food !== null && !FOOD_VALUES.includes(m.food)) {
+    return json({ detail: `food는 ${FOOD_VALUES.join(", ")} 중 하나이거나 null이어야 합니다.` }, 400, cors);
+  }
+  if (m.food_note !== undefined && m.food_note !== null && (typeof m.food_note !== "string" || m.food_note.length > 80)) {
+    return json({ detail: "food_note는 80자 이하 문자열이거나 null이어야 합니다." }, 400, cors);
+  }
 
   const dateEnd = m.date_end || null;
   const isMultiday = dateEnd && dateEnd !== m.date_start ? 1 : 0;
@@ -1066,12 +1088,13 @@ async function adminCreateMarker(request, env, cors) {
     `INSERT INTO markers (
        natural_key, environment, title, date_start, date_end, time_start, time_end, is_multiday,
        building_code, building_name, room, location_raw, location_changed, summary, category,
-       lat, lng, geocode_source, expires_at, created_at, updated_at
-     ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)`,
+       lat, lng, geocode_source, expires_at, created_at, updated_at, food, food_note
+     ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)`,
   ).bind(
     naturalKey, "kaist", title, m.date_start, dateEnd, m.time_start || null, m.time_end || null, isMultiday,
     m.building_code || null, m.building_name || null, m.room || null, locationRaw, 0, m.summary || null,
     m.category || null, m.lat, m.lng, m.geocode_source, expiresAt, now, now,
+    m.food || null, m.food_note || null,
   ).run();
 
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE natural_key = ?1`).bind(naturalKey).first();
@@ -1101,6 +1124,12 @@ async function adminPutZone(request, env, cors, zoneId) {
   if (body.category !== undefined && body.category !== null && !MARKER_CATEGORIES.includes(body.category)) {
     return json({ detail: `category는 ${MARKER_CATEGORIES.join(", ")} 중 하나이거나 null이어야 합니다.` }, 400, cors);
   }
+  if (body.food !== undefined && body.food !== null && !FOOD_VALUES.includes(body.food)) {
+    return json({ detail: `food는 ${FOOD_VALUES.join(", ")} 중 하나이거나 null이어야 합니다.` }, 400, cors);
+  }
+  if (body.food_note !== undefined && body.food_note !== null && (typeof body.food_note !== "string" || body.food_note.length > 80)) {
+    return json({ detail: "food_note는 80자 이하 문자열이거나 null이어야 합니다." }, 400, cors);
+  }
 
   const dateEnd = body.date_end || null;
   const isMultiday = dateEnd && dateEnd !== body.date_start ? 1 : 0;
@@ -1117,12 +1146,13 @@ async function adminPutZone(request, env, cors, zoneId) {
       `INSERT INTO markers (
          natural_key, environment, title, date_start, date_end, time_start, time_end, is_multiday,
          building_code, building_name, room, location_raw, location_changed, summary, category,
-         lat, lng, geocode_source, zone_id, zone_order, expires_at, created_at, updated_at
-       ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)`,
+         lat, lng, geocode_source, zone_id, zone_order, expires_at, created_at, updated_at, food, food_note
+       ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25)`,
     ).bind(
       `manual-${zoneId}-${i + 1}`, "kaist", title, body.date_start, dateEnd, body.time_start || null, body.time_end || null,
       isMultiday, p.building_code || null, p.building_name || null, null, p.label, 0, body.summary || null,
       body.category || null, p.lat, p.lng, "manual_click", zoneId, i + 1, expiresAt, now, now,
+      body.food || null, body.food_note || null,
     )),
   ]);
 
