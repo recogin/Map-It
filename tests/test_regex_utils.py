@@ -287,3 +287,96 @@ def test_extract_food_note_stays_within_max_len():
     food, note = extract_food(f"떡과 커피가 준비됩니다. {long_note}")
     assert food == "간식"
     assert len(note) <= 80
+
+
+# ──────────────────────────────────────────────────────────────
+# 날짜/시간 정확도 회귀 — 2026-10-25, 사용자 제보 "최근 정확도 떨어진다"
+# (KAIST Dooray 메일 10건 실사례로 재현, 9건 수정 — 나머지 1건은 한 메일에
+# 서로 다른 두 행사가 같이 있는 구조적 문제라 규칙만으로는 못 고침)
+# ──────────────────────────────────────────────────────────────
+
+def test_english_weekday_abbrev_in_range_paren_is_recognized():
+    """#377 KAIST 줄기세포연구센터 심포지엄 — "2026. 10. 29 (Thu) - 10. 30
+    (Fri)"처럼 요일이 한글이 아니라 영문 약어면 범위 패턴이 안 걸려서 뒤쪽
+    날짜(10/30)가 통째로 누락되던 문제."""
+    dates = extract_event_dates("Date: 2026. 10. 29 (Thu) - 10. 30 (Fri)")
+    assert dates == [date(2026, 10, 29), date(2026, 10, 30)]
+
+
+def test_english_numeric_deadline_is_stripped():
+    """#377 — "Registration deadline:  2026. 10. 25 (Sun)"처럼 Deadline 뒤
+    날짜가 영문 월 이름이 아니라 숫자(Y.M.D)면 기존 strip이 안 걸려서 진짜
+    행사일과 같이 섞여 가짜 범위가 되던 문제."""
+    text = (
+        "Date: 2026. 10. 29 (Thu) - 10. 30 (Fri)\n"
+        "Registration deadline:  2026. 10. 25 (Sun)\n"
+        "Abstract submission deadline:  2026. 10. 22 (Thu)"
+    )
+    assert extract_event_dates(text) == [date(2026, 10, 29), date(2026, 10, 30)]
+
+
+def test_dotted_day_before_weekday_paren_in_full_range():
+    """#505 메타버스대학원 윈터스쿨 — "2026. 11. 21.(토) ~ 11. 22.(일)"처럼
+    날짜 뒤에 마침표가 붙으면(격식체 관례) 범위 패턴이 안 걸려서 뒤쪽 날짜가
+    누락되던 문제."""
+    dates = extract_event_dates("일시: 2026. 11. 21.(토) ~ 11. 22.(일)")
+    assert dates == [date(2026, 11, 21), date(2026, 11, 22)]
+
+
+def test_upcoming_events_trailer_is_excluded_from_date_scan():
+    """#515 KAIST 공연관 리사이틀 — 공지 맨 아래 "Upcoming Events" 란에 적힌
+    전혀 다른 공연 두 건의 날짜가 이번 공연 날짜와 같이 섞여 가짜 범위가
+    되던 문제."""
+    text = (
+        "일시 (Date/Time) : 10월 29일 (Thu), 19:30\n"
+        "Upcoming Events\n"
+        "11/12 (Thu)\n발레 갈라\n11/17 (Tue)\n문지영 피아노 리사이틀"
+    )
+    assert extract_event_dates(text) == [date(THIS_YEAR, 10, 29)]
+
+
+def test_parenthetical_until_shorthand_is_stripped():
+    """#519 NAVER D2SF 선배 창업가 토크 — 같은 메일에 섞인 "다른 공모전"
+    소개 문단의 "(~11/8)"이 날짜로 주워져 진짜 행사일(11/2)과 가짜 범위가
+    되던 문제. "(~M/D)"는 거의 항상 마감 표시 관례."""
+    text = "일시: 11월 2일(월) 18:00 ~ 20:30\n기술창업 공모전 (~11/8)"
+    assert extract_event_dates(text) == [date(THIS_YEAR, 11, 2)]
+
+
+def test_english_registration_by_sentence_is_stripped():
+    """#405 KAIST 심포지엄 — "Deadline" 단어 없이 "complete their
+    registration by Friday, October 23, 2026"처럼 평서문에 녹아있는 마감일
+    표기도 있음. 앞의 Deadline 라벨 strip만으론 못 잡아서 진짜 행사일
+    (10/30)과 가짜 범위가 되던 문제."""
+    text = (
+        "Date: Friday, October 30, 2026\n"
+        "Lunch will be provided exclusively to participants who complete "
+        "their registration by Friday, October 23, 2026."
+    )
+    assert extract_event_dates(text) == [date(2026, 10, 30)]
+
+
+def test_bare_single_time_with_no_label_or_separator():
+    """#402 KAIST 포용성위원회 영화 상영 — "10월 28일 (수요일) 16:00장소:..."
+    처럼 라벨·범위·오전오후·AM/PM 전부 없는 단일 시각은 끝까지 못 찾고
+    버려지던 문제."""
+    assert extract_event_time("날짜: 10월 28일 (수요일) 16:00장소: 학술문화관") == ("16:00", None)
+
+
+def test_bare_korean_hour_range_without_ampm():
+    """#408 경영공학부 URP 설명회 — "16~18시"처럼 오전/오후 표시 없는 bare
+    "시" 범위는 못 찾던 문제. 끝쪽 "시"가 필수라 날짜 범위("11~13일")와
+    안 헷갈림."""
+    assert extract_event_time("일시 및 장소 : 11월 10일(화) 16~18시, 창의학습관 101호") == ("16:00", "18:00")
+
+
+def test_korean_time_range_with_buteo_kkaji_connector():
+    """#405 KAIST 심포지엄 — "오전 10시 30분부터 오후 2시 30분까지"처럼
+    "~"/"-" 없이 "부터"/"까지"로 잇는 범위는 종료 시각을 못 찾던 문제."""
+    assert extract_event_time("오전 10시 30분부터 오후 2시 30분까지 심포지엄을 개최합니다.") == ("10:30", "14:30")
+
+
+def test_en_dash_time_range_is_recognized():
+    """#512 KAIST 실패세미나 — "15:00–17:00"처럼 en-dash(–)로 이은 시간
+    범위는 날짜 쪽만 지원하고 시간 쪽엔 없어서 못 찾던 문제."""
+    assert extract_event_time("일시: 2026년 11월 6일(금) 15:00–17:00") == ("15:00", "17:00")

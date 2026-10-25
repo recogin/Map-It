@@ -85,6 +85,22 @@ def extract_event_dates(text: str) -> list[date]:
     this_year = date.today().year
     found: set[date] = set()
 
+    # ── 0단계-z: "Upcoming Events" 같은 "다음 행사 예고" 트레일러는 통째로
+    # 잘라낸다(2026-10-25, 사용자 제보 — KAIST 공연관 리사이틀 공지 #515로
+    # 재현. 본문 맨 아래 "Upcoming Events"란에 전혀 다른 공연 두 건의 날짜
+    # (11/12, 11/17)가 적혀 있는데, 이게 이번 공연의 날짜(10/29)와 같이
+    # 주워져서 10/29~11/17 가짜 범위가 됨). 날짜 추출에만 영향 — 장소/시간
+    # 추출은 별도 함수라 여기서 자른다고 해서 지장 없음.
+    text = re.split(r"\bUpcoming Events\b", text, maxsplit=1, flags=re.IGNORECASE)[0]
+
+    # ── 0단계-y: "(~11/8)"처럼 열린 괄호가 "~" 바로 앞에 붙은 표기는 거의 항상
+    # "그 날짜까지"라는 마감 표시 관례라서 지운다(2026-10-25, 사용자 제보 —
+    # NAVER D2SF 창업 토크 공지 #519로 재현. 진짜 행사는 "11월 2일" 하루인데,
+    # 같은 메일에 섞인 "다른 공모전" 소개 문단의 "(~11/8)"이 날짜로 주워져서
+    # 11/2~11/8 가짜 범위가 됨). 진짜 날짜 범위는 "11/2~11/8"처럼 여는 괄호가
+    # "~" 바로 앞에 안 붙으므로 이 패턴과 안 헷갈림.
+    text = re.sub(r"\(\s*~\s*\d{1,2}[./]\d{1,2}\s*\)", "", text)
+
     # ── 0단계: "작성일"/"등록일"/"게시일" 뒤에 붙은 날짜는 행사 날짜가 아니라
     # 게시글 메타데이터라서 먼저 지워서 아래 단계들이 못 줍게 한다. "기간:"
     # 라벨이 없는 텍스트(예: 게시판 원문을 그대로 붙여넣은 경우)는 전체 텍스트를
@@ -125,14 +141,53 @@ def extract_event_dates(text: str) -> list[date]:
         flags=re.IGNORECASE,
     )
 
+    # "Deadline"이라는 단어 자체가 없이 "complete their registration by Friday,
+    # October 23, 2026"처럼 평서문 속에 자연스럽게 녹아 있는 마감일 표기도
+    # 있다(2026-10-25, 사용자 제보 — KAIST 심포지엄 공지 #405로 재현. 위
+    # "Deadline" 라벨 strip 두 개를 다 통과하고도 이 문장만 유일하게 안 걸려서
+    # 10/23이 진짜 행사일(10/30)과 같이 날짜 후보로 섞여 10/23~10/30 가짜
+    # 범위가 됨). "register"류 단어 뒤 40자 이내에 "by <날짜>"가 오면 등록
+    # 마감 표기로 보고 지운다.
+    text = re.sub(
+        rf'\bregist(?:er|ered|ering|ration)\b[^.\n]{{0,40}}?\bby\s+'
+        rf'(?:[A-Za-z]+,?\s+)?({_EN_MONTH_ALTERNATION})\.?\s+\d{{1,2}}(?:,?\s*\d{{4}})?',
+        '',
+        text,
+        flags=re.IGNORECASE,
+    )
+
+    # 영문 공지에서 "Deadline" 뒤에 날짜가 월 이름이 아니라 "2026. 10. 25 (Sun)"처럼
+    # 숫자로 적히는 경우도 있다(2026-10-25, 사용자 제보 — KAIST 줄기세포연구센터
+    # 심포지엄 공지 #377로 재현. "Registration deadline: 2026. 10. 25 (Sun)"·
+    # "Abstract submission deadline: 2026. 10. 22 (Thu)" 둘 다 월 이름이 아니라
+    # 안 지워져서, 진짜 행사일(10/29~30)과 같이 날짜 후보로 섞여 10/22~10/29
+    # 가짜 범위가 됨 — 한글판 "등록 마감"/"초록 제출 마감"은 이미 위에서 지워짐,
+    # 영문판만 이 패턴이 필요).
+    text = re.sub(
+        r'\bDeadline\s*[:：]?\s*'
+        r'\d{4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}'
+        r'(?:\s*\([A-Za-z]{3,9}\.?\))?',
+        '',
+        text,
+        flags=re.IGNORECASE,
+    )
+
     # ── 1단계-a: 연도 포함 범위 — "2025.5.26(월)~5.27(화)" 처럼 뒤쪽 날짜에
     # 연도가 없으면 앞쪽 연도를 그대로 이어받는다.
+    # 요일 괄호는 한글("월화수목금토일")뿐 아니라 영문 요일 약어("Thu"/"Fri")도
+    # 허용(2026-10-25, 사용자 제보 — KAIST 줄기세포연구센터 심포지엄 공지 #377로
+    # 재현. "2026. 10. 29 (Thu) - 10. 30 (Fri)"가 영문 요일이라 이 패턴이 안
+    # 걸려서 범위 자체를 못 찾고 10/29만 단일 날짜로 잡힘 — 10/30이 아예
+    # 누락됨). 날짜 뒤 "일." 처럼 마침표가 붙는 격식 표기(한글 공문서 관례)도
+    # 허용 — #505 "2026. 11. 21.(토) ~ 11. 22.(일)"처럼 숫자 뒤 마침표 때문에
+    # 범위 패턴이 안 걸려서 뒤쪽 날짜(11/22)가 통째로 누락되던 문제.
+    _WEEKDAY_PAREN = r'(?:\s*\((?:[월화수목금토일]|(?i:Mon|Tue|Wed|Thu|Fri|Sat|Sun))\.?\))?'
     range_full_re = re.compile(
-        r'(\d{4})\s*[년.\-/]\s*(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?'
-        r'(?:\s*\([월화수목금토일]\))?'
-        r'\s*[~\-]\s*'
-        r'(?:(\d{4})\s*[년.\-/]\s*)?(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?'
-        r'(?:\s*\([월화수목금토일]\))?'
+        r'(\d{4})\s*[년.\-/]\s*(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?\.?'
+        + _WEEKDAY_PAREN +
+        r'\s*[~\-–]\s*'
+        r'(?:(\d{4})\s*[년.\-/]\s*)?(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?\.?'
+        + _WEEKDAY_PAREN
     )
 
     def _consume_range_full(m: re.Match) -> str:
@@ -191,7 +246,7 @@ def extract_event_dates(text: str) -> list[date]:
     # 구분자를 점/슬래시로만 한정해서 "2026-05-27"처럼 하이픈으로 연-월-일을
     # 쓰는 단일 날짜와 안 헷갈리게 함 — 그런 건 위 1단계에서 이미 처리됨)
     range_day_only_re = re.compile(
-        r'(?<!\d)(\d{1,2})\s*[./]\s*(\d{1,2})\s*[~\-]\s*(\d{1,2})(?!\s*[.:/\d])'
+        r'(?<!\d)(\d{1,2})\s*[./]\s*(\d{1,2})\s*[~\-–]\s*(\d{1,2})(?!\s*[.:/\d])'
     )
 
     def _consume_range_day_only(m: re.Match) -> str:
@@ -273,22 +328,38 @@ def extract_event_dates(text: str) -> list[date]:
 _TIME_RANGE_LABELED_RE = re.compile(
     r'[□\s]*기간\*{0,2}\s*[:：]\s*\d{4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}\s+'
     r'(\d{1,2}):(\d{2})(?::\d{2})?'
-    r'\s*[~\-]\s*'
+    r'\s*[~\-–]\s*'
     r'(?:\d{4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}\s+)?'
     r'(\d{1,2}):(\d{2})(?::\d{2})?'
 )
 
-# 라벨 없는 "16:00~18:00" / "16:00-18:00" 범위.
+# 라벨 없는 "16:00~18:00" / "16:00-18:00" / "15:00–17:00"(en-dash) 범위.
+# en-dash(–)는 날짜 쪽 영문 월 패턴엔 이미 있었는데 시간 쪽엔 없어서 "15:00–17:00"
+# 처럼 영문 공지에 흔한 en-dash 범위가 아예 안 걸리던 문제(2026-10-25, 사용자
+# 제보 — KAIST 실패세미나 공지 #512, G-CODEs Talks 공지 #521로 재현).
 _TIME_RANGE_BARE_RE = re.compile(
-    r'(\d{1,2}):(\d{2})(?::\d{2})?\s*[~\-]\s*(\d{1,2}):(\d{2})(?::\d{2})?'
+    r'(\d{1,2}):(\d{2})(?::\d{2})?\s*[~\-–]\s*(\d{1,2}):(\d{2})(?::\d{2})?'
 )
 
 # "오전 10시~12시" / "오후 2시~오후 4시" 같은 한글 시각 범위.
 # 날짜 범위와 마찬가지로 뒤쪽에 오전/오후가 생략되면 앞쪽 것을 이어받는다.
+# "~"/"-" 대신 "부터...까지"로 잇는 경우도 지원(2026-10-25, 사용자 제보 — KAIST
+# 심포지엄 공지 #405 "오전 10시 30분부터 오후 2시 30분까지"로 재현. 구분자가
+# 없어서 범위 패턴이 안 걸리고 단일 패턴이 앞쪽 시작 시각만 주워서 종료 시각이
+# 통째로 사라짐).
 _TIME_KOREAN_RANGE_RE = re.compile(
     r'(오전|오후)\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?'
-    r'\s*[~\-]\s*'
+    r'\s*(?:[~\-–]|부터)\s*'
     r'(?:(오전|오후)\s*)?(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?'
+    r'(?:\s*까지)?'
+)
+
+# "16~18시" / "16시~18시" 같은 오전/오후 표시 없는 bare 24시간제 "시" 범위.
+# 끝쪽은 "시"가 필수라서 "11~13일" 같은 날짜 범위와 안 헷갈림(2026-10-25,
+# 사용자 제보 — 경영공학부 URP 설명회 공지 #408 "16~18시"로 재현. 기존
+# _TIME_KOREAN_RANGE_RE는 오전/오후가 필수라 이 표기를 못 잡았음).
+_TIME_BARE_HOUR_RANGE_RE = re.compile(
+    r'(\d{1,2})\s*시?(?:\s*(\d{1,2})\s*분)?\s*[~\-–]\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?'
 )
 
 # "**시간**: 10:00" 같은 단일 라벨 (종료 시각 없음).
@@ -307,7 +378,7 @@ _TIME_KOREAN_SINGLE_RE = re.compile(
 # 라벨 없는 24시간제 범위(_TIME_RANGE_BARE_RE)로 잘못 매치돼 16~20시가
 # 4~8시로 저장되던 버그를 고치며 추가.
 _TIME_ENGLISH_RANGE_RE = re.compile(
-    r'(\d{1,2}):(\d{2})\s*(am|pm)?\s*[~\-]\s*(\d{1,2}):(\d{2})\s*(am|pm)?',
+    r'(\d{1,2}):(\d{2})\s*(am|pm)?\s*[~\-–]\s*(\d{1,2}):(\d{2})\s*(am|pm)?',
     re.IGNORECASE,
 )
 
@@ -316,6 +387,13 @@ _TIME_ENGLISH_RANGE_RE = re.compile(
 _TIME_ENGLISH_SINGLE_RE = re.compile(
     r'(\d{1,2}):(\d{2})\s*(am|pm)', re.IGNORECASE
 )
+
+# 라벨도 범위도 AM/PM도 없는 bare "16:00" 단일 시각 — 최후 수단이라 맨 끝
+# 우선순위로만 씀(2026-10-25, #402). \b 대신 숫자 전후 lookaround를 쓰는 이유:
+# Python re는 한글 음절도 \w로 취급해서 "16:00장소"처럼 공백 없이 한글이
+# 바로 붙으면 숫자-한글 사이에 \b가 안 생겨 "00\b" 매치가 실패함 — 직접
+# 확인해서 재현.
+_TIME_BARE_SINGLE_RE = re.compile(r'(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)')
 
 
 def _korean_to_24h(ampm: str, hour: int, minute: int) -> tuple[int, int]:
@@ -348,9 +426,14 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
       3) "4:00~8:00 PM" 같은 영문 AM/PM 시각 범위 (AM/PM이 한쪽에도 없으면 이 단계는
          건너뛰고 4번으로 — 순수 24시간제 표기와 구분하기 위함)
       4) 라벨 없는 "HH:MM~HH:MM" 범위 (24시간제로 간주)
-      5) "시간: HH:MM" 단일 라벨 (종료 시각 없음 → time_end는 None)
-      6) "오전 10시" 같은 단일 한글 시각 (종료 시각 없음)
-      7) "4:00 PM" 같은 단일 영문 AM/PM 시각 (종료 시각 없음)
+      5) "16~18시" 같은 오전/오후 없는 bare "시" 범위
+      6) "시간: HH:MM" 단일 라벨 (종료 시각 없음 → time_end는 None)
+      7) "오전 10시" 같은 단일 한글 시각 (종료 시각 없음)
+      8) "4:00 PM" 같은 단일 영문 AM/PM 시각 (종료 시각 없음)
+      9) 라벨 없는 bare "HH:MM" 단일 시각 (종료 시각 없음, 최후 수단 — 2026-10-25,
+         사용자 제보 — KAIST 포용성위원회 영화 상영 공지 #402 "16:00"으로 재현.
+         앞의 1~8단계 전부 라벨이나 범위/오전오후/AM·PM을 요구해서, "16:00"처럼
+         아무 표시 없이 날짜 뒤에 바로 붙는 단일 시각은 끝까지 못 찾고 버려졌음)
     아무것도 못 찾으면 (None, None).
     """
     m = _TIME_RANGE_LABELED_RE.search(text)
@@ -380,6 +463,12 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
     if m:
         return _hhmm(int(m.group(1)), int(m.group(2))), _hhmm(int(m.group(3)), int(m.group(4)))
 
+    m = _TIME_BARE_HOUR_RANGE_RE.search(text)
+    if m:
+        sh, sm = int(m.group(1)), int(m.group(2) or 0)
+        eh, em = int(m.group(3)), int(m.group(4) or 0)
+        return _hhmm(sh, sm), _hhmm(eh, em)
+
     m = _TIME_SINGLE_LABELED_RE.search(text)
     if m:
         return _hhmm(int(m.group(1)), int(m.group(2))), None
@@ -393,6 +482,10 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
     if m:
         h, mi = _english_to_24h(m.group(3), int(m.group(1)), int(m.group(2)))
         return _hhmm(h, mi), None
+
+    m = _TIME_BARE_SINGLE_RE.search(text)
+    if m:
+        return _hhmm(int(m.group(1)), int(m.group(2))), None
 
     return None, None
 
