@@ -8,7 +8,7 @@ import PageHeader from './PageHeader'
 import AgendaView from './AgendaView'
 import TabBar from './TabBar'
 import { LocationIcon, FeedbackIcon, AddIcon, RefreshIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon, FoodIcon } from '../icons'
-import { isLiveNow, isEventEnded, isEventToday, formatPinTag, formatLocation, isZoneEvent, hasFood } from '../eventFormat'
+import { isLiveNow, isEventEnded, isEventToday, formatPinTag, formatLocation, isZoneEvent, hasFood, eventGroupKey } from '../eventFormat'
 import { readFilter, writeFilter, isFilterActive, matchesFilter } from '../filterState'
 import FilterChips from './FilterChips'
 import FilterSheet from './FilterSheet'
@@ -103,6 +103,7 @@ function zoneLocationLabel(zone) {
   const last = formatLocation(zone[zone.length - 1])
   return first === last ? first : `${first} → ${last}`
 }
+
 
 // "9.18–19" (같은 달) / "9.18–10.2"(다른 달) 식으로 짧게 — Event Date Chip용.
 function formatChipRange(startStr, endStr) {
@@ -607,13 +608,17 @@ export default function MapView({ onAddClick }) {
     markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, selectGroup, nowRef.current)
     zoneInstancesRef.current = renderZoneOverlays(map, kakao, zoneGroups, selectZone, nowRef.current)
 
-    setMarkerCount(pointEvents.length + zoneGroups.length)
+    // 구간은 점 수와 무관하게 zone_id 하나당 하나로 세고(F18), 끊어진 구간끼리
+    // event_group_id를 공유하면 그마저 하나로 더 묶는다(F23).
+    const zoneEventCount = new Set(zoneGroups.map((zone) => eventGroupKey(zone[0]))).size
+    setMarkerCount(pointEvents.length + zoneEventCount)
     // "N건"의 N은 끝나지 않은 행사 수(F7) — 핀은 끝난 지 3일 이내까지
-    // 계속 보이지만 배지 숫자에는 안 넣는다. 구간은 점 수와 무관하게 하나로 센다
-    // (F18 spec: "건수 딱지에서도 구간은 하나로 셈") — 대표는 zone_order 1(첫 줄).
+    // 계속 보이지만 배지 숫자에는 안 넣는다. 대표는 zone_order 1(첫 줄).
     const activePoints = pointEvents.filter((e) => !isEventEnded(e, nowRef.current)).length
-    const activeZones = zoneGroups.filter((zone) => !isEventEnded(zone[0], nowRef.current)).length
-    setActiveMarkerCount(activePoints + activeZones)
+    const activeZoneCount = new Set(
+      zoneGroups.filter((zone) => !isEventEnded(zone[0], nowRef.current)).map((zone) => eventGroupKey(zone[0])),
+    ).size
+    setActiveMarkerCount(activePoints + activeZoneCount)
 
     // 필터 창 분류 건수(F21) — 필터와 무관하게 항상 전체 기준(몇 건 "더" 있는지 보여줘야 함).
     const counts = { null: 0 }

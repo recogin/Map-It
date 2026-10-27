@@ -28,6 +28,13 @@ export function isZoneEvent(event) {
   return event.zone_id != null
 }
 
+// 끊어진 구간도 하나의 행사로 묶어 세는 집계 키(F23, 2026-10-28) — 백엔드가 아직
+// event_group_id를 안 내려줘도(지금 전부 undefined) zone_id로 폴백돼서 지금
+// 동작과 같다. 백엔드가 필드를 채우면 코드 변경 없이 바로 하나로 셈.
+export function eventGroupKey(event) {
+  return event.event_group_id ?? event.zone_id
+}
+
 // 분류 칩·필터(F21, 2026-10-25) — 짧은 이름(칩)·긴 이름(딱지·상세) 매핑. 공사/통제는
 // 행사가 아니라서 여기 없음(필터 창의 별도 스위치로 따로 다룸, zones 키).
 // "기타" 칩은 category가 null인(아직 분류 안 된) 행사를 묶는다.
