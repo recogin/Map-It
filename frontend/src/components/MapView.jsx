@@ -104,16 +104,17 @@ function zoneLocationLabel(zone) {
   return first === last ? first : `${first} → ${last}`
 }
 
-// "9/18–19" (같은 달) / "9/18–10/2"(다른 달) 식으로 짧게 — Event Date Chip용.
+// "9.18–19" (같은 달) / "9.18–10.2"(다른 달) 식으로 짧게 — Event Date Chip용.
 function formatChipRange(startStr, endStr) {
   const start = new Date(`${startStr}T00:00:00`)
   if (Number.isNaN(start.getTime())) return ''
-  const startLabel = `${start.getMonth() + 1}/${start.getDate()}`
+  // "9/18"는 분수로 헷갈린다는 2026-10-18 동기 피드백(2026-10-27 반영) — 점으로.
+  const startLabel = `${start.getMonth() + 1}.${start.getDate()}`
   if (!endStr || endStr === startStr) return startLabel
   const end = new Date(`${endStr}T00:00:00`)
   if (Number.isNaN(end.getTime())) return startLabel
   const sameMonth = start.getMonth() === end.getMonth()
-  return `${startLabel}–${sameMonth ? end.getDate() : `${end.getMonth() + 1}/${end.getDate()}`}`
+  return `${startLabel}–${sameMonth ? end.getDate() : `${end.getMonth() + 1}.${end.getDate()}`}`
 }
 
 // 물방울 핀 모양 — Figma Marker Pin(12:14) 실제 경로("drop", 48×58.52 캔버스)를
@@ -401,7 +402,7 @@ function PinGuidePopup({ onClose }) {
       </div>
       <div className="map-guide-popup-row">
         <span className="map-guide-popup-icon map-pin-tag" aria-hidden="true">
-          <span className="map-pin-tag-pill t-badge">10/8</span>
+          <span className="map-pin-tag-pill t-badge">10.8</span>
           <svg className="map-pin-tag-tip" viewBox="0 0 12 7" width="12" height="7">
             <path d="M0 0H12L6 7L0 0Z" fill="var(--color-marker-active)" />
           </svg>

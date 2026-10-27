@@ -213,7 +213,8 @@ export function isEventThisWeek(event, now = new Date()) {
 export function formatPinTag(event) {
   const d = new Date(`${event.date_start}T00:00:00`)
   if (Number.isNaN(d.getTime())) return event.date_start
-  return `${d.getMonth() + 1}/${d.getDate()}`
+  // "10/23"는 분수로 헷갈린다는 2026-10-18 동기 피드백(2026-10-27 반영) — 점으로.
+  return `${d.getMonth() + 1}.${d.getDate()}`
 }
 
 // source_url 라벨 — 원문 URL을 그대로 노출하지 말고 "{제목} 소개 보기"로 표시해달라는
