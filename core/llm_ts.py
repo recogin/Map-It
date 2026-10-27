@@ -171,8 +171,9 @@ def classify_and_summarize(raw_text: str) -> dict:
 # 확인). scripts/verify_event_datetime.py가 이 함수를 씀.
 VERIFY_DATETIME_SYSTEM_PROMPT = """당신은 KAIST 캠퍼스 공지 원문과, 정규식으로 이미 추출된 행사 날짜/시간이
 서로 맞는지 검증합니다. 추출값을 더 좋은 값으로 고치려 하지 말고, 원문 기준으로
-틀렸는지 판정만 하세요.
+틀렸는지 판정만 하세요. 서로 다른 두 종류의 문제를 따로 판정합니다 — 섞지 마세요.
 
+[1. 날짜/시간 자체가 틀렸는지]
 특히 아래 패턴을 주의해서 보세요:
 - 신청/접수/등록 마감일이 행사 날짜로 잘못 들어간 경우(행사일이 더 늦은 날짜인데
   마감일 때문에 범위가 넓어짐)
@@ -181,9 +182,26 @@ VERIFY_DATETIME_SYSTEM_PROMPT = """당신은 KAIST 캠퍼스 공지 원문과, �
 - 원문에 날짜/시간이 전혀 없거나 애매해서 추출값이 맞는지 판단 불가능한 경우는
   틀렸다고 하지 마세요(ok: true) — 검증 불가는 오류가 아닙니다.
 
-사용자 메시지는 "원문:"과 "추출값:" 두 블록으로 옵니다.
+[2. "여러 날에 걸친 하나의 연속 행사" vs "매일 같은 시간에 반복하는 행사" 구분]
+is_multiday가 true인 행사는 두 종류가 있고, 반드시 구별해야 합니다:
+- 연속형: 컨퍼런스·학회처럼 날짜 1 오전부터 날짜 2 저녁까지 쭉 이어지는 하나의 행사.
+  이땐 daily_recurring이 false여야 맞습니다.
+- 매일반복형: "13:00~16:00 Daily", "매일 같은 시간", "10.26.-10.27. 13:00~16:00"처럼
+  여러 날에 걸쳐 똑같은 시간대가 매일 반복되는 행사(박람회, 전시, 부스 운영 등에 흔함).
+  이땐 daily_recurring이 true여야 맞고, false면 틀린 것입니다 — "하루 반나절 이어지는
+  단일 행사"처럼 잘못 보일 수 있어서 틀리면 반드시 알려야 합니다.
+is_multiday가 false면 daily_recurring 판정은 항상 ok(해당 없음 — 하루짜리 행사엔
+의미 없는 값).
 
-JSON 한 줄로만 답하세요: {"ok": true} 또는 {"ok": false, "reason": "왜 틀렸다고 보는지, 원문 근거를 들어 한 문장"}"""
+사용자 메시지는 "원문:", "추출값:"(date/time), "is_multiday:", "daily_recurring:"
+네 블록으로 옵니다.
+
+JSON 한 줄로만 답하세요, 두 판정 다 포함:
+{"ok": true, "daily_recurring_ok": true}
+또는 섞어서, 예:
+{"ok": false, "reason": "...", "daily_recurring_ok": false, "daily_recurring_reason": "..."}
+reason/daily_recurring_reason은 각각 ok/daily_recurring_ok가 false일 때만 채우고, 원문 근거를
+들어 한 문장으로."""
 
 
 def verify_datetime(
@@ -192,15 +210,21 @@ def verify_datetime(
     date_end: str | None,
     time_start: str | None,
     time_end: str | None,
+    is_multiday: bool = False,
+    daily_recurring: bool = False,
 ) -> dict:
     """
-    정규식이 뽑은 날짜/시간이 raw_text와 맞는지 TS 서버에 물어본다.
-    {"ok": True} 또는 {"ok": False, "reason": "..."}. 재시도 소진 후에도
-    실패하면 LlmTsError(호출부가 "검증 실패"로 건너뛰고 다음 실행에 재시도).
+    정규식이 뽑은 날짜/시간이 raw_text와 맞는지, 그리고 "연속 행사" vs "매일
+    반복 행사" 구분(daily_recurring)이 맞는지 TS 서버에 물어본다.
+    {"ok": bool, "reason"?: str, "daily_recurring_ok": bool, "daily_recurring_reason"?: str}.
+    재시도 소진 후에도 실패하면 LlmTsError(호출부가 "검증 실패"로 건너뛰고
+    다음 실행에 재시도).
     """
     user_content = (
         f"원문:\n{raw_text}\n\n"
         f"추출값: date_start={date_start}, date_end={date_end}, "
-        f"time_start={time_start}, time_end={time_end}"
+        f"time_start={time_start}, time_end={time_end}\n"
+        f"is_multiday: {is_multiday}\n"
+        f"daily_recurring: {daily_recurring}"
     )
     return _chat(VERIFY_DATETIME_SYSTEM_PROMPT, user_content)

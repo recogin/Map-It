@@ -1,7 +1,9 @@
 """
 tests/test_verify_event_datetime.py
 Map-It — scripts/verify_event_datetime.py의 판정 → 행동(flag/ok/스킵) 분기
-로직 테스트. TS 서버는 가짜로 바꿔서 네트워크 없이 검증한다.
+로직 테스트. TS 서버는 가짜로 바꿔서 네트워크 없이 검증한다. 날짜/시간
+자체 오류와 daily_recurring(연속 vs 매일반복) 오류는 서로 독립이라 각각
+따로 검증한다.
 """
 
 from datetime import datetime, timezone
@@ -9,40 +11,70 @@ from datetime import datetime, timezone
 from core.llm_ts import LlmTsError
 from scripts.verify_event_datetime import _created_at, decide_action
 
+_BOTH_OK = {"ok": True, "daily_recurring_ok": True}
+
 
 def _marker(raw_text="어떤 공지 본문", date_start="2026-11-13", date_end=None,
-            time_start=None, time_end=None, hand_edited_fields=None):
+            time_start=None, time_end=None, is_multiday=False, daily_recurring=False,
+            hand_edited_fields=None):
     marker = {
         "id": 1, "title": "원래 제목", "raw_text": raw_text,
         "date_start": date_start, "date_end": date_end,
         "time_start": time_start, "time_end": time_end,
+        "is_multiday": is_multiday, "daily_recurring": daily_recurring,
     }
     if hand_edited_fields is not None:
         marker["hand_edited_fields"] = hand_edited_fields
     return marker
 
 
-def test_ok_result_is_not_flagged():
-    decision = decide_action(_marker(), verify_fn=lambda *a: {"ok": True})
+def test_both_ok_is_not_flagged():
+    decision = decide_action(_marker(), verify_fn=lambda *a: _BOTH_OK)
     assert decision == {"action": "ok"}
 
 
-def test_not_ok_result_becomes_flag_with_reason():
+def test_datetime_not_ok_becomes_flag_with_reason_only_on_that_side():
     decision = decide_action(_marker(), verify_fn=lambda *a: {
-        "ok": False, "reason": "신청 마감일이 행사일로 잘못 들어감",
+        "ok": False, "reason": "신청 마감일이 행사일로 잘못 들어감", "daily_recurring_ok": True,
     })
-    assert decision == {"action": "flag", "reason": "신청 마감일이 행사일로 잘못 들어감"}
+    assert decision == {"action": "flag", "datetime_reason": "신청 마감일이 행사일로 잘못 들어감", "recurring_reason": None}
 
 
-def test_hand_edited_date_is_skipped_without_calling_llm():
-    """사람이 admin에서 이미 날짜를 고친 마커는 LLM 호출 자체를 안 해야 함."""
+def test_recurring_not_ok_becomes_flag_with_reason_only_on_that_side():
+    """'창업인 동반성장 Fair'처럼 매일 반복인데 daily_recurring=false인 경우."""
+    decision = decide_action(_marker(is_multiday=True), verify_fn=lambda *a: {
+        "ok": True, "daily_recurring_ok": False, "daily_recurring_reason": "매일 13:00~16:00 반복인데 연속 행사로 처리됨",
+    })
+    assert decision == {"action": "flag", "datetime_reason": None, "recurring_reason": "매일 13:00~16:00 반복인데 연속 행사로 처리됨"}
+
+
+def test_both_wrong_are_flagged_independently():
+    decision = decide_action(_marker(), verify_fn=lambda *a: {
+        "ok": False, "reason": "날짜 틀림", "daily_recurring_ok": False, "daily_recurring_reason": "반복 틀림",
+    })
+    assert decision == {"action": "flag", "datetime_reason": "날짜 틀림", "recurring_reason": "반복 틀림"}
+
+
+def test_hand_edited_date_skips_only_datetime_check_but_still_checks_recurring():
+    """날짜만 손으로 고쳤으면 LLM은 여전히 불러서 recurring은 검증해야 함
+    (날짜 오류와 매일반복 오류는 독립이라 한쪽 보호가 다른 쪽까지 가리면 안 됨)."""
+    decision = decide_action(
+        _marker(hand_edited_fields=["date_start"]),
+        verify_fn=lambda *a: {"ok": False, "reason": "무시돼야 함", "daily_recurring_ok": False, "daily_recurring_reason": "반복 틀림"},
+    )
+    assert decision == {"action": "flag", "datetime_reason": None, "recurring_reason": "반복 틀림"}
+
+
+def test_both_hand_edited_skips_without_calling_llm():
     called = []
 
     def spy(*args):
         called.append(args)
-        return {"ok": True}
+        return _BOTH_OK
 
-    decision = decide_action(_marker(hand_edited_fields=["date_start"]), verify_fn=spy)
+    decision = decide_action(
+        _marker(hand_edited_fields=["date_start", "daily_recurring"]), verify_fn=spy,
+    )
     assert decision["action"] == "skip"
     assert called == []
 
@@ -55,14 +87,14 @@ def test_llm_error_is_skipped_not_raised():
     assert decision["action"] == "skip"
 
 
-def test_missing_ok_key_is_skipped():
-    decision = decide_action(_marker(), verify_fn=lambda *a: {"something_else": True})
+def test_missing_daily_recurring_ok_key_is_skipped():
+    decision = decide_action(_marker(), verify_fn=lambda *a: {"ok": True})
     assert decision["action"] == "skip"
 
 
 def test_not_ok_without_reason_gets_default_text():
-    decision = decide_action(_marker(), verify_fn=lambda *a: {"ok": False})
-    assert decision == {"action": "flag", "reason": "사유 없음"}
+    decision = decide_action(_marker(), verify_fn=lambda *a: {"ok": False, "daily_recurring_ok": True})
+    assert decision == {"action": "flag", "datetime_reason": "사유 없음", "recurring_reason": None}
 
 
 def test_created_at_parses_z_suffix_iso():

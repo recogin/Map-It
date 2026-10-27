@@ -21,9 +21,16 @@ enrich_categories.py와 같은 이유로 KVPN 전용 TS 서버를 쓰기 때문�
      아니라 날짜/시간은 항상 값이 있어서 "아직 안 본 것"을 구분할 다른
      방법이 없어 시간 창으로 대신함).
   2. hand_edited_fields에 date_start/date_end/time_start/time_end 중
-     하나라도 있으면 건너뜀(사람이 이미 손으로 확인·수정한 값).
-  3. 각각 verify_datetime()으로 판정 — ok:false면 알림 대상에 추가.
-  4. 하나라도 있으면 Slack으로 건수 + 마커별 사유 알림(0건이면 알림 없음).
+     하나라도 있으면 날짜/시간 판정은 건너뜀, daily_recurring이 있으면
+     매일반복 판정은 건너뜀(둘 다 있으면 LLM 호출 자체를 안 함).
+  3. verify_datetime()으로 두 가지를 한 번에 판정 — ① 날짜/시간 자체가
+     틀렸는지, ② "여러 날 걸친 하나의 연속 행사"인데 daily_recurring=false인
+     게 맞는지, 아니면 실은 "매일 같은 시간 반복"이라 true여야 하는지
+     (2026-10-27, 사용자 제보 — "창업인 동반성장 Fair"처럼 이틀간 매일
+     13:00~16:00인 행사가 연속 행사로 보일 수 있는 문제. 두 문제는 원인과
+     조치가 완전히 다르므로 Slack 알림에서도 섞지 않고 구분함).
+  4. 둘 중 하나라도 있으면 Slack으로 종류별 건수 + 마커별 사유 알림
+     (0건이면 알림 없음).
 
 환경변수 (.env): MAPIT_WORKER_URL, MAPIT_INGEST_SECRET, TS_BASE_URL,
 TS_API_KEY, TS_MODEL, SLACK_WEBHOOK_URL(선택 — core.notify 참고)
@@ -65,27 +72,39 @@ def _created_at(marker: dict) -> datetime | None:
 
 
 def decide_action(marker: dict, verify_fn=verify_datetime) -> dict:
-    """마커 1건을 검증한다(네트워크 Slack 알림은 아직 안 함 — enrich_categories.decide_action과 같은 패턴)."""
+    """마커 1건을 검증한다(네트워크 Slack 알림은 아직 안 함 — enrich_categories.decide_action과 같은 패턴).
+    날짜/시간 문제와 daily_recurring 문제는 서로 독립이라 각각 손으로 고친
+    쪽만 따로 건너뜀 — 둘 다 손으로 고쳐졌을 때만 LLM 호출 자체를 생략."""
     hand_edited = set(marker.get("hand_edited_fields") or [])
-    if hand_edited & set(_DATETIME_FIELDS):
-        return {"action": "skip", "reason": "손으로 고친 날짜/시간이 있어서 건너뜀"}
+    skip_datetime = bool(hand_edited & set(_DATETIME_FIELDS))
+    skip_recurring = "daily_recurring" in hand_edited
+
+    if skip_datetime and skip_recurring:
+        return {"action": "skip", "reason": "손으로 고친 날짜/시간/매일반복이 있어서 건너뜀"}
 
     try:
         result = verify_fn(
             marker["raw_text"], marker.get("date_start"), marker.get("date_end"),
             marker.get("time_start"), marker.get("time_end"),
+            marker.get("is_multiday", False), marker.get("daily_recurring", False),
         )
     except LlmTsError as e:
         return {"action": "skip", "reason": f"LLM 호출 실패: {e}"}
 
-    if not isinstance(result, dict) or "ok" not in result:
+    if not isinstance(result, dict) or "ok" not in result or "daily_recurring_ok" not in result:
         return {"action": "skip", "reason": "LLM 응답이 올바른 JSON이 아님"}
 
-    if result["ok"]:
-        return {"action": "ok"}
+    datetime_reason = None
+    if not skip_datetime and not result["ok"]:
+        datetime_reason = result.get("reason") or "사유 없음"
 
-    reason = result.get("reason") or "사유 없음"
-    return {"action": "flag", "reason": reason}
+    recurring_reason = None
+    if not skip_recurring and not result["daily_recurring_ok"]:
+        recurring_reason = result.get("daily_recurring_reason") or "사유 없음"
+
+    if datetime_reason is None and recurring_reason is None:
+        return {"action": "ok"}
+    return {"action": "flag", "datetime_reason": datetime_reason, "recurring_reason": recurring_reason}
 
 
 def _request_with_retry(method, url, retries: int = 3, **kwargs):
@@ -122,7 +141,7 @@ def main() -> None:
         return
 
     print(f"마커 {len(targets)}건을 검증합니다...")
-    flagged, skipped = [], []
+    datetime_flagged, recurring_flagged, skipped = [], [], []
 
     for i, marker in enumerate(targets):
         if i > 0:
@@ -133,21 +152,38 @@ def main() -> None:
 
         if decision["action"] == "skip":
             skipped.append((marker_id, decision["reason"]))
-        elif decision["action"] == "flag":
-            flagged.append((marker_id, marker["title"], decision["reason"]))
-            print(f"  #{marker_id} 확인 필요: {marker['title']} — {decision['reason']}")
-        else:
+            continue
+        if decision["action"] == "ok":
             print(f"  #{marker_id} 정상: {marker['title']}")
+            continue
 
-    print(f"\n완료: {len(flagged)}건 확인 필요, {len(skipped)}건 건너뜀.")
+        if decision["datetime_reason"]:
+            datetime_flagged.append((marker_id, marker["title"], decision["datetime_reason"]))
+            print(f"  #{marker_id} 날짜/시간 확인 필요: {marker['title']} — {decision['datetime_reason']}")
+        if decision["recurring_reason"]:
+            recurring_flagged.append((marker_id, marker["title"], decision["recurring_reason"]))
+            print(f"  #{marker_id} 매일반복 확인 필요: {marker['title']} — {decision['recurring_reason']}")
 
-    if flagged:
-        lines = [f"Map-It — 날짜/시간 확인 필요 {len(flagged)}건:"]
-        for marker_id, title, reason in flagged[:5]:
-            lines.append(f"· #{marker_id} {title} — {reason}")
-        if len(flagged) > 5:
-            lines.append(f"...외 {len(flagged) - 5}건")
-        lines.append(f"{worker_url}/admin")
+    print(
+        f"\n완료: 날짜/시간 {len(datetime_flagged)}건, 매일반복 {len(recurring_flagged)}건 "
+        f"확인 필요, {len(skipped)}건 건너뜀."
+    )
+
+    if datetime_flagged or recurring_flagged:
+        lines = ["Map-It — 날짜/시간 자동 검증 결과:"]
+        if datetime_flagged:
+            lines.append(f"\n날짜/시간 자체가 틀린 것 같은 행사 {len(datetime_flagged)}건:")
+            for marker_id, title, reason in datetime_flagged[:5]:
+                lines.append(f"· #{marker_id} {title} — {reason}")
+            if len(datetime_flagged) > 5:
+                lines.append(f"...외 {len(datetime_flagged) - 5}건")
+        if recurring_flagged:
+            lines.append(f"\n연속/매일반복 구분이 틀린 것 같은 행사 {len(recurring_flagged)}건:")
+            for marker_id, title, reason in recurring_flagged[:5]:
+                lines.append(f"· #{marker_id} {title} — {reason}")
+            if len(recurring_flagged) > 5:
+                lines.append(f"...외 {len(recurring_flagged) - 5}건")
+        lines.append(f"\n{worker_url}/admin")
         notify_slack("\n".join(lines))
 
 
