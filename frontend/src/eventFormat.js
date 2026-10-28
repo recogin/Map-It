@@ -56,6 +56,44 @@ export function categoryLongLabel(category) {
   return CATEGORY_CHIPS.find((c) => c.key === category)?.long ?? null
 }
 
+// 분류별 핀 아이콘(F22, 2026-10-28, Figma 408:1526 확정) — 14×14 기준 경로. fill 배열은
+// 면(<path fill>), stroke 배열은 선(1.2 두께, 끝·꺾임 둥글게)으로 따로 그린다. 공사/통제·
+// null(기타)은 여기 없음 — 기본 흰 점 그대로(핀)거나 "!"(구간)로 별도 처리.
+// icons.jsx의 CategoryIcon(React)과 MapView.jsx의 categoryGlyph(SVG 문자열 조립) 둘 다
+// 이 데이터 하나를 같이 쓴다.
+export const CATEGORY_PATHS = {
+  학술: {
+    fill: [
+      'M1 3.2C3 2.6 5.2 2.8 6.6 4V12.2C5.2 11 3 10.8 1 11.4Z',
+      'M13 3.2C11 2.6 8.8 2.8 7.4 4V12.2C8.8 11 11 10.8 13 11.4Z',
+    ],
+    stroke: [],
+  },
+  강연: {
+    fill: ['M5 3C5 1.9 5.9 1 7 1C8.1 1 9 1.9 9 3V6.5C9 7.6 8.1 8.5 7 8.5C5.9 8.5 5 7.6 5 6.5Z'],
+    stroke: ['M3 6.5C3 8.7 4.8 10.5 7 10.5C9.2 10.5 11 8.7 11 6.5', 'M7 10.5V13', 'M4.8 13H9.2'],
+  },
+  공연: {
+    fill: [
+      'M5.8 3.2L12.2 1.6V3.6L5.8 5.2Z',
+      'M2.2 11.2C2.2 10.2 3.2 9.4 4.2 9.4C5.1 9.4 5.8 10 5.8 10.8C5.8 11.8 4.8 12.6 3.8 12.6C2.9 12.6 2.2 12 2.2 11.2Z',
+      'M8.6 9.8C8.6 8.8 9.6 8 10.6 8C11.5 8 12.2 8.6 12.2 9.4C12.2 10.4 11.2 11.2 10.2 11.2C9.3 11.2 8.6 10.6 8.6 9.8Z',
+    ],
+    stroke: ['M5.8 11V3.4', 'M12.2 9.6V1.8'],
+  },
+  행사: {
+    fill: ['M3.6 1.8H11.8L9.8 4.7L11.8 7.6H3.6Z'],
+    stroke: ['M3 1.4V13'],
+  },
+  '학과 설명회': {
+    fill: [
+      'M7 1.8L13.5 4.9L7 8L0.5 4.9Z',
+      'M3.4 6.7L7 8.4L10.6 6.7V9.6C10.6 10.6 9 11.5 7 11.5C5 11.5 3.4 10.6 3.4 9.6Z',
+    ],
+    stroke: ['M12.1 5.6V9.6'],
+  },
+}
+
 // food 칸은 B13 배포 전엔 응답에 아예 없다 — zone_id와 같은 패턴으로 존재 여부만 본다.
 export function hasFood(event) {
   return event.food === '식사' || event.food === '간식'
@@ -216,7 +254,7 @@ export function isEventThisWeek(event, now = new Date()) {
   return event.date_start <= weekEnd && end >= today
 }
 
-// 핀 꼬리표 날짜("10/8") — date_start의 월/일, 앞자리 0 없음.
+// 핀 꼬리표 날짜("10.8") — date_start의 월/일, 앞자리 0 없음.
 export function formatPinTag(event) {
   const d = new Date(`${event.date_start}T00:00:00`)
   if (Number.isNaN(d.getTime())) return event.date_start

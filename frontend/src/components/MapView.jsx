@@ -7,8 +7,28 @@ import ReportView from './ReportView'
 import PageHeader from './PageHeader'
 import AgendaView from './AgendaView'
 import TabBar from './TabBar'
-import { LocationIcon, FeedbackIcon, AddIcon, RefreshIcon, SpinnerArcIcon, CircleAlertIcon, SearchXIcon, FoodIcon } from '../icons'
-import { isLiveNow, isEventEnded, isEventToday, formatPinTag, formatLocation, isZoneEvent, hasFood, eventGroupKey } from '../eventFormat'
+import {
+  LocationIcon,
+  FeedbackIcon,
+  AddIcon,
+  RefreshIcon,
+  SpinnerArcIcon,
+  CircleAlertIcon,
+  SearchXIcon,
+  FoodIcon,
+  CategoryIcon,
+} from '../icons'
+import {
+  isLiveNow,
+  isEventEnded,
+  isEventToday,
+  formatPinTag,
+  formatLocation,
+  isZoneEvent,
+  hasFood,
+  eventGroupKey,
+  CATEGORY_PATHS,
+} from '../eventFormat'
 import { readFilter, writeFilter, isFilterActive, matchesFilter } from '../filterState'
 import FilterChips from './FilterChips'
 import FilterSheet from './FilterSheet'
@@ -137,31 +157,57 @@ function foodGlyph(fill) {
   )
 }
 
+// 분류별 핀 아이콘(F22, 2026-10-28, Figma 408:1526) — foodGlyph와 같은 경로.
+// CATEGORY_PATHS에 없으면(공사/통제·null) null 반환, 호출하는 쪽에서 흰 점으로 대체.
+function categoryGlyph(category, fill) {
+  const paths = CATEGORY_PATHS[category]
+  if (!paths) return null
+  return (
+    paths.fill.map((d) => `<path d="${d}" fill="${fill}"/>`).join('') +
+    paths.stroke
+      .map((d) => `<path d="${d}" fill="none" stroke="${fill}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>`)
+      .join('')
+  )
+}
+
 // kind: 'today' | 'live' | 'ended'. ended는 0.76배로 작게(F7 사용자 결정).
-// food: 식사·간식 있는 행사면 가운데 점 대신 흰 그릇 아이콘(F21).
-function dropMarkup(kind, fillVar, food) {
+// 가운데는 분류 아이콘(F22, 없으면 흰 점). food 배지는 끝난 핀 빼고 왼쪽 위
+// 흰 배지로 따로 붙는다(사용자 확정 2026-10-28) — viewBox 밖으로 나가서
+// overflow="visible" 필요.
+function dropMarkup(kind, fillVar, category, food) {
   const scale = kind === 'ended' ? 0.76 : 1
   const w = (28 * scale).toFixed(1)
   const h = (36 * scale).toFixed(1)
-  const dot = food
-    ? `<svg x="10.5" y="10.5" width="10" height="10" viewBox="0 0 14 14">${foodGlyph('var(--color-marker-active-ring)')}</svg>`
+  const catGlyph = categoryGlyph(category, 'var(--color-marker-active-ring)')
+  const center = catGlyph
+    ? `<svg x="8.5" y="8.5" width="14" height="14" viewBox="0 0 14 14">${catGlyph}</svg>`
     : `<circle class="map-pin-drop-dot" cx="15.5" cy="15.5" r="4.2" fill="var(--color-marker-active-ring)"/>`
+  const foodBadge =
+    food && kind !== 'ended'
+      ? `<circle cx="4" cy="3" r="6.5" fill="#fff" stroke="var(--color-marker-active)" stroke-width="1.5"/>` +
+        `<svg x="-0.5" y="-1.5" width="9" height="9" viewBox="0 0 14 14">${foodGlyph('var(--color-marker-active)')}</svg>`
+      : ''
   return (
-    `<svg class="map-pin-drop" viewBox="${PIN_VIEWBOX}" width="${w}" height="${h}" aria-hidden="true">` +
+    `<svg class="map-pin-drop" viewBox="${PIN_VIEWBOX}" width="${w}" height="${h}" overflow="visible" aria-hidden="true">` +
     `<path d="${PIN_PATH}" fill="${fillVar}" stroke="var(--color-marker-active-ring)" stroke-width="2.5"/>` +
-    `${dot}</svg>`
+    `${center}${foodBadge}</svg>`
   )
 }
 
 // 내일 이후 — 흰 알약 + 날짜(M/D) + 아래 꼬리표 삼각형(Figma Later 315:60).
-// food면 날짜 앞에 초록 그릇(F21).
-function tagMarkup(event, food) {
+// 날짜 앞엔 분류 아이콘(F22, 초록), food는 알약 왼쪽 위에 걸치는 별도 배지.
+function tagMarkup(event, category, food) {
   const label = formatPinTag(event)
-  const foodPrefix = food
-    ? `<svg class="map-pin-tag-food" width="11" height="11" viewBox="0 0 14 14" aria-hidden="true">${foodGlyph('var(--color-marker-active)')}</svg>`
+  const catGlyph = categoryGlyph(category, 'var(--color-marker-active)')
+  const catPrefix = catGlyph
+    ? `<svg class="map-pin-tag-cat" width="11" height="11" viewBox="0 0 14 14" aria-hidden="true">${catGlyph}</svg>`
+    : ''
+  const foodBadge = food
+    ? `<span class="map-pin-tag-food-badge" aria-hidden="true">` +
+      `<svg width="9" height="9" viewBox="0 0 14 14">${foodGlyph('var(--color-marker-active)')}</svg></span>`
     : ''
   return (
-    `<span class="map-pin-tag-pill t-badge">${foodPrefix}${label}</span>` +
+    `<span class="map-pin-tag-pill t-badge">${catPrefix}${label}${foodBadge}</span>` +
     '<svg class="map-pin-tag-tip" viewBox="0 0 12 7" width="12" height="7" aria-hidden="true">' +
     '<path d="M0 0H12L6 7L0 0Z" fill="var(--color-marker-active)"/></svg>'
   )
@@ -240,16 +286,18 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
     el.className = `map-pin map-pin--${kind}`
     el.title = event.title
 
-    const food = hasFood(event)
+    // food 배지는 대표 행사 혼자가 아니라 묶음 안 안 끝난 행사 중 하나라도
+    // food면 뜬다(F22 사용자 확정) — 가운데 분류 아이콘은 대표 행사 기준 그대로.
+    const food = group.some((e) => !isEventEnded(e, now) && hasFood(e))
     if (kind === 'later') {
       // 알약(글자 폭에 따라 너비가 바뀜)과 꼬리표를 한 덩어리(.map-pin-tag)로 묶어
       // 가운데 정렬한다 — 따로 두면 꼬리표가 알약 왼쪽 끝에 붙어버린다(실사용 확인).
       el.classList.add('map-pin-tag')
-      el.innerHTML = tagMarkup(event, food)
+      el.innerHTML = tagMarkup(event, event.category, food)
     } else {
       const fillVar =
         kind === 'ended' ? 'var(--color-marker-ended)' : kind === 'live' ? 'var(--color-status-danger)' : 'var(--color-marker-active)'
-      el.innerHTML = dropMarkup(kind, fillVar, food)
+      el.innerHTML = dropMarkup(kind, fillVar, event.category, food)
     }
     // N=0이면(안 끝난 행사 1건 + 끝난 행사들만 더 있는 경우) 딱지 없이 대표 핀만 —
     // 끝난 행사는 이미 지도·일정 탭 다른 곳에서 덜 두드러지게 보여주고 있어서다.
@@ -440,12 +488,33 @@ function PinGuidePopup({ onClose }) {
         </span>
         <span className="t-body-sm">공사·통제 구간 — 누르면 기간과 내용</span>
       </div>
-      <div className="map-guide-popup-row">
-        <span className="map-guide-popup-icon map-guide-popup-icon--food" aria-hidden="true">
-          <GuideDrop fillVar="var(--color-marker-active)" width={28} height={36} />
-          <FoodIcon fill="var(--color-marker-active-ring)" />
+      <div className="map-guide-popup-row map-guide-legend-head">
+        <span className="t-body-sm">가운데 그림</span>
+      </div>
+      <div className="map-guide-legend-grid">
+        {Object.keys(CATEGORY_PATHS).map((cat) => (
+          <span key={cat} className="map-guide-legend-item">
+            <span className="map-guide-legend-icon">
+              <CategoryIcon category={cat} fill="var(--color-marker-active-ring)" />
+            </span>
+            <span className="t-caption">{cat}</span>
+          </span>
+        ))}
+        <span className="map-guide-legend-item">
+          <span className="map-guide-legend-icon map-guide-legend-icon--food">
+            <FoodIcon fill="var(--color-marker-active)" />
+          </span>
+          <span className="t-caption">식사·간식</span>
         </span>
-        <span className="t-body-sm">식사·간식을 주는 행사</span>
+        <span className="map-guide-legend-item">
+          <span className="map-guide-legend-icon">
+            <span className="map-guide-legend-dot" />
+          </span>
+          <span className="t-caption">분류 없음</span>
+        </span>
+      </div>
+      <div className="map-guide-popup-row">
+        <span className="t-caption">식사·간식은 핀 왼쪽 위 흰 배지</span>
       </div>
     </div>
   )

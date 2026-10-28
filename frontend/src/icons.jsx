@@ -2,6 +2,8 @@
 // 지도 컨트롤 버튼용 인라인 SVG 아이콘. Figma Map Control Button 컴포넌트와 동일한 형태
 // (크로스헤어 / 말풍선) — 새 파일 추가 없이 버튼 색(currentColor)을 그대로 물려받는다.
 
+import { CATEGORY_PATHS } from './eventFormat'
+
 export function LocationIcon() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -210,6 +212,25 @@ export function FoodIcon({ fill = 'currentColor' }) {
         strokeLinecap="round"
         stroke={fill}
       />
+    </svg>
+  )
+}
+
+// 분류별 아이콘(F22, 2026-10-28, Figma 408:1526) — 상세 시트 분류 딱지·핀 안내 팝업에서
+// 씀(지도 핀 자체는 el.innerHTML 문자열 조립 경로라 MapView.jsx categoryGlyph가 따로 맡음,
+// FoodIcon과 같은 이유). category가 CATEGORY_PATHS에 없으면(공사/통제·null) 아무것도
+// 안 그린다 — 호출하는 쪽에서 있는지 먼저 확인할 것.
+export function CategoryIcon({ category, fill = 'currentColor' }) {
+  const paths = CATEGORY_PATHS[category]
+  if (!paths) return null
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      {paths.fill.map((d, i) => (
+        <path key={`f${i}`} d={d} fill={fill} />
+      ))}
+      {paths.stroke.map((d, i) => (
+        <path key={`s${i}`} d={d} fill="none" stroke={fill} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+      ))}
     </svg>
   )
 }
