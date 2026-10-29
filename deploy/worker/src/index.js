@@ -18,7 +18,7 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
- *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order?, food?, food_note? } 수정(고친 칸은 hand_edited_fields로 보호)
+ *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order?, food?, food_note?, room?, location_raw? } 수정(고친 칸은 hand_edited_fields로 보호)
  *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
  *   POST   /admin/markers/:id/end     Bearer — 조기 종료 처리(expires_at을 지금으로, hand_edited_fields로 보호, B8)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
@@ -934,9 +934,20 @@ async function adminPatchMarker(request, env, cors, id) {
     }
     changes.food_note = body.food_note === null ? null : body.food_note.trim() || null;
   }
+  if (body.room !== undefined) {
+    const room = typeof body.room === "string" ? body.room.trim() : "";
+    if (!room || room.length > 120) return json({ detail: "room은 앞뒤 공백을 뺀 1~120자여야 합니다." }, 400, cors);
+    changes.room = room;
+  }
+  if (body.location_raw !== undefined) {
+    if (body.location_raw !== null && (typeof body.location_raw !== "string" || body.location_raw.length > 80)) {
+      return json({ detail: "location_raw는 80자 이하 문자열이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.location_raw = body.location_raw === null ? null : body.location_raw.trim() || null;
+  }
   const cols = Object.keys(changes);
   if (!cols.length) {
-    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order·food·food_note 중 하나 이상이 필요합니다." }, 400, cors);
+    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order·food·food_note·room·location_raw 중 하나 이상이 필요합니다." }, 400, cors);
   }
 
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
