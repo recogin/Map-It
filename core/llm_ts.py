@@ -228,3 +228,45 @@ def verify_datetime(
         f"daily_recurring: {daily_recurring}"
     )
     return _chat(VERIFY_DATETIME_SYSTEM_PROMPT, user_content)
+
+
+# 장소 상세정보 사후 검증(2026-10-29, 사용자 제보 — "건물 이름만 있고 세부
+# 장소가 없는 행사들"). 날짜/시간 사후 검증과 같은 이유로 별도 LLM 호출로
+# 뗌 — 한 번에 여러 판정을 욱여넣으면 "low" reasoning_effort에서 판단 품질이
+# 떨어질 위험(모듈 docstring 참고)이 있고, 장소는 날짜/시간과 무관한 별개
+# 판단이라 프롬프트를 깔끔하게 유지하는 쪽을 택함. scripts/verify_event_datetime.py가
+# verify_datetime()과 같이 호출한다.
+VERIFY_LOCATION_SYSTEM_PROMPT = """당신은 KAIST 캠퍼스 공지 원문과, 정규식으로 이미 추출된 행사 장소 정보가
+충분히 구체적인지 검증합니다. 더 좋은 값으로 고치려 하지 말고, 판정만 하세요.
+
+원문에 건물 이름보다 더 구체적인 장소 정보(호실·층·강의실/세미나실/오디토리움/홀
+같은 공간 이름, 또는 "1층 로비"처럼 위치 설명)가 있는데 추출값(room, location_raw)이
+건물 이름뿐이거나 비어있으면 틀린 것입니다(ok: false). 아래는 틀렸다고 보지 마세요
+(ok: true):
+- 원문에 건물 이름 외의 장소 정보가 원래 없는 경우(온라인 행사, 외부 링크로만
+  접수받는 행사, 캠퍼스 전역 행사 등) — 없는 정보를 지어내라는 뜻이 아닙니다.
+- 추출값이 원문의 세부 장소 정보를 이미 담고 있는 경우(표현이 원문과 똑같지
+  않아도 괜찮습니다).
+
+사용자 메시지는 "원문:"과 "추출값:"(building_name/room/location_raw) 두 블록으로 옵니다.
+
+JSON 한 줄로만 답하세요: {"ok": true} 또는 {"ok": false, "reason": "원문에 있는
+어떤 세부 장소 정보가 빠졌는지 한 문장"}"""
+
+
+def verify_location(
+    raw_text: str,
+    building_name: str | None,
+    room: str | None,
+    location_raw: str | None,
+) -> dict:
+    """
+    정규식이 뽑은 장소 정보(room/location_raw)가 raw_text에 있는 세부 장소를
+    충분히 담고 있는지 TS 서버에 물어본다. {"ok": bool, "reason"?: str}.
+    재시도 소진 후에도 실패하면 LlmTsError.
+    """
+    user_content = (
+        f"원문:\n{raw_text}\n\n"
+        f"추출값: building_name={building_name}, room={room}, location_raw={location_raw}"
+    )
+    return _chat(VERIFY_LOCATION_SYSTEM_PROMPT, user_content)
