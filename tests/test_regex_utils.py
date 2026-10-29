@@ -13,6 +13,8 @@ from core.regex_utils import (
     extract_event_dates,
     extract_event_time,
     extract_food,
+    extract_location_raw,
+    extract_room,
     extract_title,
     truncate_title,
 )
@@ -380,3 +382,50 @@ def test_en_dash_time_range_is_recognized():
     """#512 KAIST 실패세미나 — "15:00–17:00"처럼 en-dash(–)로 이은 시간
     범위는 날짜 쪽만 지원하고 시간 쪽엔 없어서 못 찾던 문제."""
     assert extract_event_time("일시: 2026년 11월 6일(금) 15:00–17:00") == ("15:00", "17:00")
+
+
+# ──────────────────────────────────────────────────────────────
+# 장소 — 세부 장소(room) 누락 회귀 (2026-10-29, 사용자 제보 "건물만 있고
+# 세부 장소가 없는 행사들")
+# ──────────────────────────────────────────────────────────────
+
+def test_location_raw_survives_run_on_label_with_next_label_cutoff():
+    """#402 KAIST 포용성위원회 — "장소: 학술문화관(E9) 2층 양승택
+    오디토리움영화 제목: 딸에 대하여..."처럼 라벨이 줄바꿈 없이 바로
+    이어지면 "다음 라벨까지 통째로" 잡혀 80자 제한에 걸려 location_raw
+    전체가 None으로 버려지던 문제. 다음 라벨("제목:") 앞까지만 잘라야 함."""
+    text = (
+        "장소: 학술문화관(E9) 2층 양승택 오디토리움영화 제목: 딸에 대하여 "
+        "(Concerning My Daughter) (2024년, 105분) 영화 상영 후 감독과의 대화 (이미랑 감독)"
+    )
+    loc = extract_location_raw(text)
+    assert loc is not None
+    assert "학술문화관(E9) 2층 양승택 오디토리움" in loc
+    assert "딸에 대하여" not in loc
+
+
+def test_extract_room_english_rm_label():
+    """#523 KAI-X Chemistry — "Rm 3130"처럼 영문 "Rm" 라벨은 "Room #103"
+    패턴만 지원하던 기존 정규식이 못 찾던 문제."""
+    assert extract_room("Natural Science Bldg (E6-4), Rm 3130, KAIST") == "Rm 3130"
+
+
+def test_extract_room_auditorium_with_floor():
+    """#512 KAIST 실패세미나 — "2층 양승택오디토리움"처럼 "오디토리움"으로
+    끝나는 이름 있는 방은 기존 (공간|복도|홀|실) 접미사 목록에 없어서
+    못 찾던 문제."""
+    assert extract_room("KAIST 대전 본원 학술문화관(E9) 2층 양승택오디토리움") == "2층 양승택오디토리움"
+
+
+def test_extract_room_named_hall_with_hyphenated_name():
+    """#377 KAIST 줄기세포연구센터 — "Jeong Geun-mo Conference Hall"처럼
+    이름에 하이픈이 있는 named Hall은 "Matrix Hall" 하나만 하드코딩돼 있던
+    기존 패턴이 못 찾았고, 일반화한 뒤에도 하이픈이 허용 문자 집합에 없어서
+    "Geun-mo" 중간에서 끊겨 "mo Conference Hall"처럼 앞부분이 잘리던 문제."""
+    assert extract_room("KAIST Jeong Geun-mo Conference Hall (E9, 5F)") == "KAIST Jeong Geun-mo Conference Hall"
+
+
+def test_extract_room_named_hall_generic():
+    """#421 Merck Chemistry Innovation Day — "서남표 Fusion Hall"처럼
+    "Matrix Hall" 외의 이름 있는 Hall은 못 찾던 문제."""
+    assert extract_room("KAIST, KI Building 서남표 Fusion Hall (대전)") == "KI Building 서남표 Fusion Hall"

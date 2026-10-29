@@ -521,6 +521,15 @@ _LOCATION_FIELD_RE = re.compile(
 _LOCATION_RAW_MAX_LEN = 80
 
 
+# 라벨들이 줄바꿈 없이 쭉 이어진 공지("장소: 학술문화관(E9) 2층 양승택
+# 오디토리움영화 제목: 딸에 대하여..."처럼 "장소:" 값과 다음 라벨이 공백 하나
+# 없이 바로 붙음)에서는 "\n이나 □에서 끊기" 규칙이 다음 라벨까지 통째로
+# 삼켜버려서 80자 제한에 걸려 location_raw 전체가 None으로 버려짐
+# (2026-10-29, 사용자 제보 — "건물만 있고 세부 장소가 없는 행사들" 조사 중
+# #402로 발견). 다음 라벨이 보이면 그 앞까지만 잘라서 쓴다.
+_NEXT_LABEL_RE = re.compile(r'(?:제목|대상|일시|주최|주관|문의|신청|접수|참가|참석)\s*[:：]')
+
+
 def extract_location_raw(text: str) -> str | None:
     """'장소:' 라벨이 붙은 줄을 그대로 뽑는다. 라벨 자체가 없거나 값이 비어있거나,
     너무 길어서 실제 장소로 보기 어려우면(_LOCATION_RAW_MAX_LEN 참고) None."""
@@ -528,6 +537,10 @@ def extract_location_raw(text: str) -> str | None:
     if not m:
         return None
     value = m.group(1).strip()
+    if len(value) > _LOCATION_RAW_MAX_LEN:
+        next_label = _NEXT_LABEL_RE.search(value)
+        if next_label:
+            value = value[:next_label.start()].strip()
     if not value or len(value) > _LOCATION_RAW_MAX_LEN:
         return None
     return value
@@ -566,9 +579,11 @@ _ROOM_RE = re.compile(
     rf'|\d+층\s*\d+호{_ROOM_TRAILING}'                                        # 4층 1433호 / 1층 1501호 공동강의실
     rf'|\d+호(?:\s*\([^)]{{1,30}}\))?{_ROOM_TRAILING}'                        # 2201호(우리별세미나실) / 2253호 데이터 전략 연구실
     r'|Room\s*#?\d+'                                                          # Room #103
-    r'|\d+층\s*[가-힣][가-힣\s]{0,18}(?:공간|복도|홀|실)'                       # 1층 생명과학과 복도공간
+    r'|Rm\.?\s*#?\d+'                                                         # Rm 3130 / Rm. 3130(영문 공지, 2026-10-29)
+    r'|\d+층\s*[가-힣][가-힣\s]{0,18}(?:공간|복도|홀|실|오디토리움)'              # 1층 생명과학과 복도공간 / 2층 양승택오디토리움
+    r'|[가-힣]{1,10}오디토리움'                                                # 층 표기 없이 "양승택오디토리움"만 있는 경우
     r'|대세미나실|소세미나실|중세미나실|대강당|소강당|세미나실|회의실|로비'
-    r'|Matrix\s*Hall',
+    r'|[A-Za-z가-힣][A-Za-z가-힣\s\-]{1,30}\s*Hall\b',                         # Fusion Hall / Matrix Hall / Concert Hall 등 이름 있는 홀 전부(2026-10-29)
     re.IGNORECASE,
 )
 
