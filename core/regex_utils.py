@@ -739,6 +739,20 @@ def strip_contact_fields(text: str) -> str:
     return _CONTACT_FIELD_RE.sub(" ", text)
 
 
+# "대상공간: 홍보실, 제1회의실, 기자실..." — 공사·설비 공지에서 "영향받는 공간"
+# 목록이 실제 행사 장소로 오인됨(2026-10-30, 포탈 시설 공사 공지 OCR 검증 중 발견 —
+# "국제교류관(영빈관) 빗물저류조 설치 공사": 실외기 이전 중 냉방 중단되는 사무실
+# 목록의 "제1회의실"이 room으로 잘못 뽑혔음). 문의처와 같은 이유로 라벨 붙은
+# 형태만 지운다.
+_AFFECTED_SPACE_FIELD_RE = re.compile(
+    r"대상\s*공간\s*[:：][^\n□■◎※▶]*",
+)
+
+
+def strip_affected_space_fields(text: str) -> str:
+    return _AFFECTED_SPACE_FIELD_RE.sub(" ", text)
+
+
 def is_map_worthy(combined: str) -> bool:
     """행사 신호가 있고, 건물이나 장소 신호가 같이 있어야 함. 예전엔 건물 언급만
     있어도 통과였는데, 공사 공고·포상 공지 같은 비행사 글이 건물명을 언급해서 다 통과했음."""

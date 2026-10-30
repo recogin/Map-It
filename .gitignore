@@ -288,3 +288,8 @@ docs/EVENT_CONTENT_STYLE.md
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# 디버깅/탐색 중 레포 루트에 던져두는 임시 파일(2026-10-30 — 세션 쿠키가 든
+# scratch_cookies.json까지 루트에 흘렸던 실수 재발 방지). 원래는 스크래치패드
+# 디렉토리를 써야 함 — 이건 그걸 깜빡했을 때의 안전망.
+/scratch_*

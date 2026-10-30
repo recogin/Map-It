@@ -429,3 +429,14 @@ def test_extract_room_named_hall_generic():
     """#421 Merck Chemistry Innovation Day — "서남표 Fusion Hall"처럼
     "Matrix Hall" 외의 이름 있는 Hall은 못 찾던 문제."""
     assert extract_room("KAIST, KI Building 서남표 Fusion Hall (대전)") == "KI Building 서남표 Fusion Hall"
+
+
+def test_strip_affected_space_fields_removes_unrelated_room_list():
+    """2026-10-30 포탈 시설 공사 공지 OCR 검증 — "대상공간:" 목록(공사로 냉방이
+    중단되는 사무실들)이 실제 행사 장소로 오인되던 문제. 라벨 자체를 지우면
+    extract_room()이 거기서 "회의실"을 못 집어야 함."""
+    from core.regex_utils import strip_affected_space_fields
+
+    text = "대상공간 : 홍보실, 제1회의실 및 조정실, 기자실, 로비, 연구부총장실"
+    stripped = strip_affected_space_fields(text)
+    assert extract_room(stripped) is None

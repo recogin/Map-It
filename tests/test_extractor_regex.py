@@ -70,6 +70,20 @@ def test_structured_notice_fills_all_fields():
     assert event.raw_text == text  # 2026-10-12, LLM 분류/요약(enrich_categories.py)용 원문 보존
 
 
+def test_affected_space_list_is_not_mistaken_for_room():
+    """2026-10-30 포탈 시설 공사 공지 OCR 검증 — "국제교류관(영빈관) 빗물저류조
+    설치 공사": "장소:" 라벨 없이, 공사로 냉방이 중단되는 사무실 목록("대상공간:")만
+    있는 글에서 그 목록 속 "제1회의실"이 room으로 잘못 뽑혔었음."""
+    text = (
+        "[공사안내] 국제교류관(영빈관) 빗물저류조 설치 공사\n"
+        "일 정 : 2026년 10월 3일(토) ~ 10월 5일(월)\n"
+        "실외기 이전 작업에 따른 행정동 1-25 일부 공간 냉방 일시 중단\n"
+        "대상공간 : 홍보실, 제1회의실 및 조정실, 기자실, 로비, 연구부총장실\n"
+    )
+    events = extract_events_regex(text)
+    assert events == []
+
+
 def test_multiday_range_sets_date_end_and_is_multiday():
     text = "제목: 학술 컨퍼런스\n기간: 2026.10.01(목)~10.03(토)\n장소: E11"
     events = extract_events_regex(text)

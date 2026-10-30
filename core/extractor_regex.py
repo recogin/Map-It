@@ -33,6 +33,7 @@ from .regex_utils import (
     extract_room,
     extract_title,
     has_location_changed_flag,
+    strip_affected_space_fields,
     strip_contact_fields,
 )
 from .schema import Event
@@ -80,7 +81,7 @@ def extract_events_regex(text: str, source_url: str | None = None, image_url: st
 
     # "장소:" 라벨이 있으면 그 값 안에서, 없으면 텍스트 전체에서 room을 찾는다.
     # (라벨 값 안에서 찾는 게 더 좁고 정확한 검색 범위라 우선함)
-    room = extract_room(location_raw) or extract_room(text)
+    room = extract_room(location_raw) or extract_room(strip_affected_space_fields(text))
 
     if not building_code and not location_raw and not room:
         # 장소 정보를 하나도 못 찾으면 지도에 올릴 이유가 없음 — 본 공지의
