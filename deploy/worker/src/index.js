@@ -18,7 +18,7 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
- *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order?, food?, food_note?, room?, location_raw? } 수정(고친 칸은 hand_edited_fields로 보호)
+ *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order?, food?, food_note?, room?, location_raw?, event_group_id? } 수정(고친 칸은 hand_edited_fields로 보호)
  *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
  *   POST   /admin/markers/:id/end     Bearer — 조기 종료 처리(expires_at을 지금으로, hand_edited_fields로 보호, B8)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
@@ -63,7 +63,7 @@ const MARKER_COLS = [
   "is_multiday", "building_code", "building_name", "room", "location_raw",
   "location_changed", "summary", "lat", "lng", "geocode_source", "source_url",
   "expires_at", "created_at", "updated_at", "raw_text", "image_url",
-  "zone_id", "zone_order",
+  "zone_id", "zone_order", "event_group_id",
 ];
 
 // 종료된 행사는 사이트에서 내려간 뒤(=expires_at 지남)에도 이 유예기간 동안은
@@ -447,6 +447,7 @@ function rowToEvent(r) {
     image_url: r.image_url || null, // 포스터 이미지 — 공개 게시판 URL 직접 또는 R2 업로드 결과, /admin/ingest가 채움
     zone_id: r.zone_id || null, // 구간형 행사(공사·축제 구간 등) 묶음 키 — 같으면 프론트가 선으로 이어 그림(2026-10-17)
     zone_order: r.zone_order ?? null, // zone_id 안에서 선을 이을 순서
+    event_group_id: r.event_group_id || null, // 마커 행 여러 개를 행사 1건으로 묶는 키(끊긴 구간, 순차 다중 장소 등) — 같으면 핀은 각자 찍히고 집계만 묶임(2026-10-30)
     food: r.food || null, // 간식 | 식사 | null(없음/미확인) — 분류와 별개인 "혜택" 플래그, PATCH 전용(2026-10-25)
     food_note: r.food_note || null,
     ended_reports: r.ended_reports || 0,
@@ -939,6 +940,12 @@ async function adminPatchMarker(request, env, cors, id) {
     if (!room || room.length > 120) return json({ detail: "room은 앞뒤 공백을 뺀 1~120자여야 합니다." }, 400, cors);
     changes.room = room;
   }
+  if (body.event_group_id !== undefined) {
+    if (body.event_group_id !== null && typeof body.event_group_id !== "string") {
+      return json({ detail: "event_group_id는 문자열이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.event_group_id = body.event_group_id;
+  }
   if (body.location_raw !== undefined) {
     if (body.location_raw !== null && (typeof body.location_raw !== "string" || body.location_raw.length > 80)) {
       return json({ detail: "location_raw는 80자 이하 문자열이거나 null이어야 합니다." }, 400, cors);
@@ -947,7 +954,7 @@ async function adminPatchMarker(request, env, cors, id) {
   }
   const cols = Object.keys(changes);
   if (!cols.length) {
-    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order·food·food_note·room·location_raw 중 하나 이상이 필요합니다." }, 400, cors);
+    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order·food·food_note·room·location_raw·event_group_id 중 하나 이상이 필요합니다." }, 400, cors);
   }
 
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
