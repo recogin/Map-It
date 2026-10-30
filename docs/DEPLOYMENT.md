@@ -138,6 +138,7 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
 
 목표 설정에서 `ingest.yml`에는 동시 실행 방지 concurrency group이 있습니다.
 예약 경로가 정리된 뒤에도 수동 dispatch가 겹치지 않도록 유지합니다.
+
 - 단발성 이벤트(캠퍼스 축제 등) 데이터는 크롤러를 안 타고 손 큐레이션
   스크립트로 D1에 직접 올리는 경우가 있음 — 패턴은
   `archive/events/push_kapo_venues.py` 참고(다음 이벤트 때 재사용 가능한

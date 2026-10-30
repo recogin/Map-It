@@ -52,7 +52,8 @@ KAIST 바깥 링크(교수 개인 페이지 등)를 붙여넣는 경우와, URL�
   (`중앙분석센터(W8-2)`) 코드를 우선합니다.
 - **건물 이름** — `buildings.json`의 모든 이름/별칭을 정규식 alternation으로
   자동 생성해서 매칭 (하드코딩 목록 아님 — 사전에 있으면 다 잡힘).
-- **호실** — `2201호`, `#1501`, `4층 1433호` 등 표기 다양성 처리.
+- **호실** — `2201호`, `#1501`, `4층 1433호`, `Rm 3130`(영문 라벨), "오디토리움"으로
+  끝나는 이름 있는 방, `Fusion Hall` 같은 named Hall 등 표기 다양성 처리.
 - **제목** — `Event Title:` / `제목:` 라벨이 있으면 그 값, 없으면 URL/웹사이트
   라벨 줄을 건너뛰고 첫 실질 줄. 120자에서 단어 경계 절단.
 - **장소변경 플래그** — `★장소변경★` 류 감지 시 `location_changed=True`.
@@ -768,20 +769,28 @@ Worker에 보고하고, 이메일이 있으면 Gmail SMTP(앱 비밀번호, `ing
 
 ---
 
-### 4-11. 행사 수집 자동화 — 현재 운영 상태 (2026-10-19)
+### 4-11. 행사 수집 자동화 — 현재 운영 상태 (2026-10-30 갱신)
 
-수집·분류는 서로 다른 예약 경로로 움직입니다. 저장소의 cron 설정과 현재 라이브
-Worker 설정을 구분합니다. GitHub workflow는 `workflow_dispatch` 전용이며,
-예약 호출은 Cloudflare Worker가 담당합니다.
+수집·분류는 서로 다른 예약 경로로 움직입니다. GitHub workflow는 `workflow_dispatch`
+전용이며, 예약 호출은 Cloudflare Worker cron이 담당합니다(GitHub Actions `schedule:`은
+비공개 저장소에서 몇 시간씩 지연되는 문제가 있어 제거 — `docs/PROJECT_LOG.md` §21).
 
 #### 현황 요약
 
-| 경로 | 저장소의 목표·구현 | 2026-10-19 현재 운영 상태 |
+| 경로 | 구현 | 주기 |
 | --- | --- | --- |
-| Dooray/Gmail + 제출 큐 | `ingest.yml`: 메일 수집 → 정규식 추출 → D1 업로드 및 pending 제출 처리. 목표 cron `0 * * * *` (매시 UTC/KST) | 최신 Worker 배포(10/18 15:22 KST)는 매시 설정 커밋(10/18 17:14 KST)보다 앞섬. 라이브 설정은 이전 `0 0 * * *`, `0 12 * * *` (09:00/21:00 KST). 10/19 09:00 KST dispatch 성공 확인 |
-| 공개 게시판 + 포털 세미나 | `crawl_public_boards()`와 `crawl_portal_seminars()`. 목표 cron `0 1 * * *` (매일 10:00 KST) | 10/19 10:00 KST workflow의 두 수집 job 성공. 이메일 OTP 실험의 1주 안정성·ID/PW 보안 트레이드오프 확인은 남음 |
-| 카테고리 보강 | Windows 작업 스케줄러의 `MapIt-EnrichCategories` → KVPN 전용 융인 LLM → Worker 관리자 API | 로컬 PC에서 매시간 반복. PC·네트워크·KVPN 상태에 의존하며 GitHub Actions와 별도 |
+| Dooray/Gmail + 제출 큐 | `ingest.yml`: 메일 수집 → 정규식 추출 → D1 업로드 및 pending 제출 처리 | Worker cron이 매시 dispatch(10/20 배포 완료, version `60230482`) |
+| 공개 게시판 + 포털 세미나 | `crawl_public_boards()`와 `crawl_portal_seminars()` | Worker cron이 매일 10:00 KST dispatch |
+| 카테고리·식사·간식 보강 + 사후 검증 | Windows 작업 스케줄러의 `MapIt-EnrichCategories` → `enrich_categories.py`(KVPN 전용 LLM) + `verify_event_datetime.py`(날짜/시간·매일반복·장소 검증, §4-13-1) | 로컬 PC에서 매시간. `enrich_food.py`(정규식만)는 GitHub Actions에서 포털 크롤링 뒤 바로 돔 — 식사·간식만 KVPN 의존 없음 |
 | 만료 데이터 정리 | Worker `0 18 * * *` (UTC) | 03:00 KST, D1 만료 마커·오래된 제출 정리 |
+
+포털 세미나 캘린더 수집(`crawl_portal_seminars()`)은 Selenium으로 KAIST 포털에
+로그인하는 구조라 간헐적으로 chromedriver 응답 없음(`localhost:* Read timed out`)이
+발생함 — 포털 서버나 코드 문제가 아니라 Selenium 세션 자체의 알려진 한계(메인테이너도
+"복구 불가, 재시도만"이라는 입장, SeleniumHQ/selenium#15626)로 확인됨, 재실행하면
+대부분 해결됨(최근 사례: `docs/PROJECT_LOG.md` §53). 2026-10-12에 발견했던 "새 기기
+알림 뒤 더보기 버튼에서 멈춤" 문제는 근본원인(URL 변경 감지의 경쟁 조건 — 기준 URL을
+클릭 *후*에 읽어서 변화를 영원히 못 감지하던 버그)을 찾아 해결 완료(커밋 `5cc90cc`).
 
 #### ① KAIST 포털
 
@@ -893,10 +902,8 @@ fallback(§4-3, 결제 대기) 전까지 수동 확인 필요. 과거 메일(포
 
 #### 자동화를 위해 필요한 작업 — 우선순위
 
-1. **[저장소 반영 완료, Worker 배포 대기] 새 cron 시간표 적용.**
-   Dooray/제출 큐 매시 실행은 저장소 설정에만 반영돼 있습니다. 최신 배포 Worker는
-   변경 전 일정으로 동작하므로 재배포한 뒤 GitHub Actions 실행 기록으로 매시
-   dispatch 여부를 확인해야 합니다.
+1. ~~새 cron 시간표 적용~~ — **완료(2026-10-20, Worker version `60230482`).** Dooray/
+   제출 큐 매시 dispatch 배포·검증 끝.
 2. ~~`crawl_public_boards`를 ingest.yml에 연결~~ — **완료.** 별도 워크플로
    (`ingest-portal-seminars.yml`의 `public-boards` job, 로그인 불필요라
    승인 게이트 없이 독립 실행)로 연결됨, `view_link`를 `source_url`로 써서
@@ -963,10 +970,11 @@ GitHub Actions(클라우드 러너)에서 직접 호출할 수 없습니다. 그
    로 `category`가 비어 있고 `raw_text`가 있는 마커만 골라서 LLM에 보낸다.
    응답이 `is_event: false`("비행사" — 수강신청·행정공지 등 날짜만 있고
    실제 모이는 자리가 없는 글)면 `DELETE`, 아니면 `title`/`category`/
-   `summary`를 `PATCH`한다. `category`는 세미나/강연·행사/공연·동아리
-   행사 세 가지(백엔드 `MARKER_CATEGORIES`와 값이 같아야 함), `summary`는
-   종류별로 형식이 다름(세미나는 "**연사** · 직함 · 소속" + 주제, 행사는
-   한두 줄 개요).
+   `summary`를 `PATCH`한다. `category`는 학술·강연·공연·행사·학과 설명회·
+   공사/통제 6종(백엔드 `MARKER_CATEGORIES`와 값이 같아야 함, 2026-10-25
+   재설계 — 세미나/강연·행사/공연·동아리 행사 3종에서 발표 내용 기준으로
+   세분화, §4-4 참고), `summary`는 종류별로 형식이 다름(세미나는
+   "**연사** · 직함 · 소속" + 주제, 행사는 한두 줄 개요).
 
 **운영 범위.** D1 마커 중 `raw_text`가 있는 것(이
 기능 도입 2026-10-12 이후 생성분)은 전부 LLM 분류 대상이 되고, 그 전에
@@ -986,6 +994,40 @@ Windows 작업 스케줄러의 `MapIt-EnrichCategories`가 매시간 실행하�
 그 마커만 건너뛰고 배치 전체는 안 죽게 처리했다. 포스터 이미지처럼 텍스트가
 아닌 공지(§6 OQ-7)는 이 서버가 이미지 입력을 받는지 아직 확인 전이라
 범위 밖이다.
+
+#### 4-13-1. 사후 검증 + 식사·간식 보강 — `verify_event_datetime.py`, `enrich_food.py` (2026-10-25~29)
+
+정규식 추출기는 실데이터로 계속 깨지는 화이트리스트 구조라(날짜 마감일 혼동,
+세부 장소 라벨 누락 등 — `docs/OPEN_ITEMS.md` §1) 전면 LLM 교체를 검토했지만,
+날짜/시간/장소는 지도 렌더링에 필수인 필드라 KVPN 전용 로컬 LLM 응답을
+기다리면 "수집 즉시 지도에 뜸" 구조가 깨진다. 그래서 **정규식이 1차 추출을
+그대로 맡고, LLM은 사후 검증만** 한다 — 틀렸다고 판단해도 교정하지 않고
+Slack 알림만 보내서 사람이 admin에서 직접 고친다.
+
+- **`core/llm_ts.py`의 `verify_datetime()`** — raw_text 기준으로 날짜/시간
+  추출값이 맞는지, 그리고 `is_multiday`인 행사가 "여러 날 걸친 연속 행사"인지
+  "매일 같은 시간 반복"(`daily_recurring`)인지 독립적으로 판정. 두 판정을 분리한
+  이유는 원인·조치가 다른 문제라서(날짜 자체 오류 vs 반복 플래그 오류).
+- **`verify_location()`** — building_code가 있는 마커만, room/location_raw가
+  원문의 세부 장소 정보를 충분히 담고 있는지 별도 LLM 호출로 판정(한 호출에
+  여러 판정을 욱여넣으면 `reasoning_effort="low"`에서 판단 품질이 떨어질 위험이
+  있어 날짜/시간 판정과 분리).
+- **`scripts/verify_event_datetime.py`** — `GET /admin/markers`에서 최근(기본
+  48시간 이내) 생성된 마커만 대상으로 위 두 함수를 호출하고, `hand_edited_fields`
+  보호(날짜/시간, daily_recurring, room/location_raw 각각 독립)를 적용한 뒤
+  Slack에 "날짜/시간" / "연속·매일반복" / "세부 장소" 세 섹션으로 나눠 알림.
+  `enrich_categories.py`와 같은 `MapIt-EnrichCategories` 작업에 끼워 돈다.
+- **`scripts/enrich_food.py`** — "식사"/"간식" 제공 여부는 LLM 없이 키워드
+  정규식(`core/regex_utils.py`의 `extract_food()`)만으로 `food`/`food_note`를
+  채운다. KVPN 의존이 없어서 로컬이 아니라 **GitHub Actions**(`ingest-portal-seminars.yml`의
+  `notify-food` job)에서 포털 크롤링 끝난 직후 바로 돌고, 오늘 새로 채운 건수를
+  Slack으로 알림(0건이면 알림 없음).
+
+`room`/`location_raw`는 2026-10-29까지 PATCH API가 없어서 자동화가 직접 D1
+SQL로 고쳐야 했지만, 백엔드가 `PATCH /admin/markers/:id`에 둘 다 추가해서
+(2026-10-29, Worker version `279486ff`) 지금은 `verify_location()` 알림을
+보고 admin에서 바로 고칠 수 있다 — `food`/`category`와 같은
+`hand_edited_fields` 보호 패턴.
 
 ### 4-14. 포스터 이미지 — `Event.image_url` (완료 — 공개 게시판·Dooray 메일 첨부 둘 다)
 
