@@ -2577,5 +2577,21 @@
     ],
     "category": "building",
     "source": "manual_override"
+  },
+  "W13": {
+    "name": "메타융합관1",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.366160491054934,
+      "lon": 127.36035345492239
+    },
+    "aliases": [
+      "메타융합관"
+    ],
+    "category": "building",
+    "source": "manual_override"
   }
 }
