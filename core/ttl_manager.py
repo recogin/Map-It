@@ -57,7 +57,14 @@ def save_event(event: Event) -> int:
         record = None
         if event.source_url:
             record = session.query(MarkerRecord).filter_by(source_url=event.source_url).first()
-        if record is None:
+        else:
+            # title+date_start fallback은 source_url이 "없을 때"만 — source_url이
+            # 있는데 그 값으로 못 찾았으면 진짜 새 마커인 것으로 봐야 한다. 둘 다
+            # 시도하면, 같은 제목·같은 날짜인 서로 다른 행사(예: 장소 2곳짜리
+            # 행사를 마커 2개로 나눠 올릴 때, source_url만 다르게 줬는데도)가
+            # 두 번째 호출에서 첫 번째 마커를 찾아서 덮어써버림(2026-11-01,
+            # scripts/push_dept_info_sessions.py에서 실제로 재현 — 항공우주공학과
+            # 2곳이 마커 1개로 합쳐짐).
             record = (
                 session.query(MarkerRecord)
                 .filter_by(title=event.title, date_start=event.date_start)
