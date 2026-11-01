@@ -324,6 +324,7 @@ def _apply_aliases_overrides(db: dict, verbose: bool = True) -> None:
     """
     building_aliases.json 내용을 db에 병합한다 (in-place).
       - 코드가 이미 db에 있으면: aliases를 합치고, name이 지정돼 있으면 표시 이름도 바꿈.
+        "remove_aliases"에 적힌 값은 (OSM alt_name 등에서 자동으로 붙었더라도) 뺀다.
       - 코드가 db에 없고 "manual": true 이면: 새 건물로 추가 (OSM에 없는 신축 건물용).
       - 코드가 db에 없고 manual도 아니면: 오타일 가능성이 높으므로 경고만 하고 무시.
     """
@@ -335,6 +336,13 @@ def _apply_aliases_overrides(db: dict, verbose: bool = True) -> None:
             for alias in override.get("aliases", []):
                 if alias not in aliases:
                     aliases.append(alias)
+            # resolve_building()은 별칭이 정확히 일치하는 첫 건물을 돌려주는데, dict
+            # 순회 순서가 OSM 응답 순서라 사실상 랜덤함 — "학생회관"처럼 두 건물이
+            # 같은 OSM alt_name을 공유하면 어느 쪽이 걸릴지 안정적으로 보장이 안 됨
+            # (2026-11-01, "장영신학생회관" 공지가 N12로 잘못 찍히던 버그 — 실제
+            # 행사는 거의 다 N13-1에서 열림). 애매한 별칭은 한쪽에서 명시적으로 빼서
+            # 아예 하나만 남게 한다.
+            aliases = [a for a in aliases if a not in override.get("remove_aliases", [])]
             entry["aliases"] = aliases
             if override.get("name"):
                 entry["name"] = override["name"]

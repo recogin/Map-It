@@ -82,6 +82,19 @@ def test_resolve_building_empty_returns_none_none():
     assert resolve_building(None) == (None, None)
 
 
+def test_resolve_building_bare_student_hall_resolves_to_n13_1_not_n12():
+    """2026-11-01 — "학생회관"만 쓰면 N12("학생회관 #2")로 잘못 매칭되던 버그.
+    N12의 "학생회관" 별칭은 OSM alt_name에서 그냥 딸려온 거라 둘 다 같은
+    별칭을 공유했음(dict 순회 순서라 어느 쪽이 걸릴지도 안정적이지 않았음).
+    실제 행사는 거의 다 N13-1(장영신학생회관)에서 열려서, "remove_aliases"로
+    N12 쪽에서 빼고 N13-1 전용으로 만듦(사용자 결정 — 기본값을 N13-1로)."""
+    code, _ = resolve_building("학생회관")
+    assert code == "N13-1"
+
+    code, _ = resolve_building("장영신학생회관")
+    assert code == "N13-1"
+
+
 def test_resolve_building_code_handles_dong_suffix_in_parens():
     """2026-10-17, 한밭대 3차 검증 준비 — OSM 건물 이름에 "(S3동)"처럼 코드 뒤에
     "동"이 붙는 학교가 있음(KAIST는 "(E7)"처럼 안 붙음). 둘 다 코드만 뽑혀야 함."""
