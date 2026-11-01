@@ -471,3 +471,16 @@ def test_extract_room_conference_room_and_av_room_literals():
     """2026-11-01 — "컨퍼런스룸"/"시청각실"도 같은 데이터에서 못 찾던 문제."""
     assert extract_room("메타융합관(W13) 컨퍼런스룸") == "컨퍼런스룸"
     assert extract_room("디지털인문사회과학부동(N4) 시청각실") == "시청각실"
+
+
+def test_korean_registration_deadline_without_label_is_stripped_from_dates():
+    """2026-11-01 — "KAI-MUN 모의유엔" 공지 실사례. 한글은 "신청기한:" 같은 라벨 없이도
+    "2026년 11월 3일(화)까지 ... 사전등록해 주시기 바랍니다"처럼 날짜가 동사보다 먼저
+    나오는 문장으로 마감일을 표현함 — 기존 마감일 제거 패턴(라벨 전제)을 다 피해서
+    진짜 행사일(11/4 하루)과 섞여 11/3~11/4 가짜 범위가 됐었음."""
+    text = (
+        "일시: 2026년 11월 4일(수), 16:00–19:00\n"
+        "관람을 희망하시는 분은 2026년 11월 3일(화)까지 아래 링크를 통해 "
+        "사전등록해 주시기 바랍니다."
+    )
+    assert extract_event_dates(text) == [date(2026, 11, 4)]
