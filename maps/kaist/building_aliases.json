@@ -197,10 +197,32 @@
     "name": "메타융합관1",
     "name_en": null,
     "osm_way_id": null,
-    "lat": 36.366160491054934,
-    "lng": 127.36035345492239,
+    "lat": 36.3661775,
+    "lng": 127.3603275,
     "aliases": ["메타융합관"],
-    "note": "OSM에 없음, 카카오맵 로컬 검색으로 임시 입력(2026-10-30) — 주말에 보완 예정"
+    "note": "OSM에 없음. 카카오 로컬검색(2026-10-30)+NAVER API HUB 지역검색(2026-11-01) 둘 다 돌려서 거의 일치(오차 5m) 확인 — 평균값으로 반영. 정식 OSM way 매칭은 주말 작업으로 남김"
+  }
+,"POI-META2": {
+    "manual": true,
+    "category": "building",
+    "name": "메타융합관2",
+    "name_en": null,
+    "osm_way_id": null,
+    "lat": 36.375555,
+    "lng": 127.3598725,
+    "aliases": ["메타융합관II"],
+    "note": "OSM에 없음. 카카오+NAVER API HUB 교차검증(2026-11-01, 오차 15m) 평균값. W13과 별도 건물 — 코드 미확인이라 POI-* 임시 코드"
+  }
+,"POI-LOTTE-DESIGN": {
+    "manual": true,
+    "category": "building",
+    "name": "LOTTE-KAIST 디자인센터",
+    "name_en": "Lotte-KAIST Design Center",
+    "osm_way_id": null,
+    "lat": 36.37371,
+    "lng": 127.3612805,
+    "aliases": [],
+    "note": "2026-11-01 카카오+NAVER API HUB 교차검증(오차 2m) — 단, 포탈 공사 공지상 아직 신축공사 중이라 완공 건물 좌표가 아니라 공사 부지/현판 위치일 수 있음"
   }
 
 }

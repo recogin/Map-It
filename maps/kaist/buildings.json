@@ -2585,12 +2585,42 @@
     "osm_way_id": null,
     "entrances": [],
     "centroid": {
-      "lat": 36.366160491054934,
-      "lon": 127.36035345492239
+      "lat": 36.3661775,
+      "lon": 127.3603275
     },
     "aliases": [
       "메타융합관"
     ],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-META2": {
+    "name": "메타융합관2",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.375555,
+      "lon": 127.3598725
+    },
+    "aliases": [
+      "메타융합관II"
+    ],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "POI-LOTTE-DESIGN": {
+    "name": "LOTTE-KAIST 디자인센터",
+    "alt_name": null,
+    "name_en": "Lotte-KAIST Design Center",
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.37371,
+      "lon": 127.3612805
+    },
+    "aliases": [],
     "category": "building",
     "source": "manual_override"
   }
