@@ -70,13 +70,19 @@ def _recent_cutoff(hours: int) -> datetime:
 
 
 def _created_at(marker: dict) -> datetime | None:
+    """created_at은 출처에 따라 형식이 다르다 — Worker(B12 등)가 쓴 건 UTC "Z" 붙은
+    ISO(2026-10-18T15:13:05.716Z), Python 자동 수집(core.ttl_manager)이 쓴 건
+    tz 정보 없는 naive(2026-10-21T11:00:44.753296) — 둘을 그냥 비교하면
+    "offset-naive and offset-aware" TypeError가 남(2026-11-01, preselect_vague_markers
+    실행 중 재현). naive는 UTC로 간주해서 항상 tz-aware로 맞춘다."""
     raw = marker.get("created_at")
     if not raw:
         return None
     try:
-        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
     except ValueError:
         return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def decide_datetime_action(marker: dict, verify_fn=verify_datetime) -> dict:

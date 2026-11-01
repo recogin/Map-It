@@ -111,6 +111,16 @@ def test_created_at_invalid_returns_none():
     assert _created_at({"created_at": "garbage"}) is None
 
 
+def test_created_at_naive_iso_treated_as_utc():
+    """2026-11-01 — Python 자동 수집(core.ttl_manager)이 쓴 created_at엔 tz 정보가
+    없음(예: push_to_d1.py의 _iso()가 naive datetime.isoformat() 그대로 보냄).
+    Worker가 쓰는 "Z" 붙은 값과 그냥 비교하면 "offset-naive and offset-aware"
+    TypeError가 났었음 — naive는 UTC로 간주해서 비교 가능해야 함."""
+    result = _created_at({"created_at": "2026-10-21T11:00:44.753296"})
+    assert result == datetime(2026, 10, 21, 11, 0, 44, 753296, tzinfo=timezone.utc)
+    assert result.tzinfo is not None
+
+
 # ──────────────────────────────────────────────────────────────
 # 장소 상세정보 검증 (2026-10-29, 사용자 제보 "건물만 있고 세부 장소가 없는
 # 행사들")
