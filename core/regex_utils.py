@@ -753,9 +753,22 @@ def strip_affected_space_fields(text: str) -> str:
     return _AFFECTED_SPACE_FIELD_RE.sub(" ", text)
 
 
+#  정기 뉴스레터/다이제스트는 "지난 2주 소식 모음"이라 본문 안에 실제 행사
+# 하나를 소개하는 문단이 섞여 있을 때가 많음 — 거기서 건물명·"행사"·"세미나" 같은
+# 단어가 다 나와서 is_map_worthy()를 그냥 통과해버림(2026-10-30, "KAIST 우주연구원
+# 뉴스레터 2026-10월호" 실사례 — 본문에 흩어진 날짜들의 최소~최대를 건물=N7-2,
+# 9/14~12/2 거의 3개월짜리 "행사"로 잘못 저장함). 뉴스레터 자신은 특정 날짜·장소
+# 하나를 가리키는 공지가 아니므로, 제목(첫 줄)에 "뉴스레터"가 보이면 다른 신호와
+# 무관하게 바로 제외한다.
+_NEWSLETTER_SUBJECT_RE = re.compile(r"뉴스레터|newsletter", re.IGNORECASE)
+
+
 def is_map_worthy(combined: str) -> bool:
     """행사 신호가 있고, 건물이나 장소 신호가 같이 있어야 함. 예전엔 건물 언급만
     있어도 통과였는데, 공사 공고·포상 공지 같은 비행사 글이 건물명을 언급해서 다 통과했음."""
+    subject = combined.split("\n", 1)[0][:60]
+    if _NEWSLETTER_SUBJECT_RE.search(subject):
+        return False
     combined = strip_contact_fields(combined)
     if not _EVENT_RE.search(combined):
         return False

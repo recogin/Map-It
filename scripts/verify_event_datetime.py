@@ -153,6 +153,18 @@ def _request_with_retry(method, url, retries: int = 3, **kwargs):
     raise last_error
 
 
+def fetch_markers(worker_url: str, headers: dict) -> list[dict]:
+    return _request_with_retry(requests.get, f"{worker_url}/admin/markers", headers=headers, timeout=20).json()
+
+
+def select_recent_targets(markers: list[dict], hours: int) -> list[dict]:
+    cutoff = _recent_cutoff(hours)
+    return [
+        m for m in markers
+        if m.get("raw_text") and (created := _created_at(m)) and created >= cutoff
+    ]
+
+
 def main() -> None:
     hours = 48
     if "--hours" in sys.argv:
@@ -162,12 +174,19 @@ def main() -> None:
     secret = os.environ["MAPIT_INGEST_SECRET"]
     headers = {"Authorization": f"Bearer {secret}"}
 
-    markers = _request_with_retry(requests.get, f"{worker_url}/admin/markers", headers=headers, timeout=20).json()
-    cutoff = _recent_cutoff(hours)
-    targets = [
-        m for m in markers
-        if m.get("raw_text") and (created := _created_at(m)) and created >= cutoff
-    ]
+    markers = fetch_markers(worker_url, headers)
+    targets = select_recent_targets(markers, hours)
+
+    # LLM 서버가 일시적으로 없을 때(KVPN 전용 TS 서버 — 정전 등) 대상을 미리
+    # 추려두고 서버 복구 후 그 목록만 돌리기 위한 경로(2026-10-30, scripts/
+    # preselect_vague_markers.py가 만든 파일). 전체 재검증보다 빠르고 중복 Slack
+    # 알림도 안 쌓임.
+    if "--ids-file" in sys.argv:
+        import json
+        ids_path = sys.argv[sys.argv.index("--ids-file") + 1]
+        with open(ids_path, encoding="utf-8") as f:
+            wanted_ids = set(json.load(f)["marker_ids"])
+        targets = [m for m in targets if m["id"] in wanted_ids]
 
     if not targets:
         print(f"검증할 마커가 없습니다(최근 {hours}시간 이내 생성 + raw_text 있는 것 기준).")

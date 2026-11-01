@@ -248,6 +248,23 @@ def test_is_map_worthy_recognizes_session_keyword():
     )
 
 
+def test_is_map_worthy_rejects_newsletter_even_with_real_event_mentioned_inside():
+    """2026-10-30 실사례 — "KAIST 우주연구원 뉴스레터 2026-10월호": 본문에 실제
+    세미나 소개(건물명 포함)가 섞여 있어서 기존 로직이 통과시켰고, 흩어진 날짜들의
+    최소~최대로 9/14~12/2 거의 3개월짜리 "행사"가 잘못 저장됨
+    (logs/pipeline.jsonl 2026-10-16T06:58:15 항목, 사용자가 사이트에서 직접 삭제).
+    제목에 "뉴스레터"가 있으면 본문에 실제 행사 신호가 있어도 무조건 제외해야 함."""
+    from core.regex_utils import is_map_worthy
+
+    text = (
+        "KAIST 우주연구원 뉴스레터 2026-10월호 (1)\n"
+        "이번 호에서는 다가오는 세미나를 소개합니다.\n"
+        "장소: 항공우주공학동(N7-2)\n"
+        "일시: 2026.09.14 ~ 2026.12.02"
+    )
+    assert not is_map_worthy(text)
+
+
 def test_dotted_date_without_year_allows_space_after_dot():
     """2026-10-17, 한밭대 3차 검증 준비 중 실제 공지 샘플("참여일자 : 11. 3.(화)")
     로 재현 — 점 뒤에 공백이 있으면 아예 안 걸려서 날짜를 못 찾고 메일 전체가

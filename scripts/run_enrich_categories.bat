@@ -12,3 +12,6 @@ rem 2026-10-25: date/time post-hoc verification piggybacks on this same
 rem scheduled task (same KVPN dependency, no need for a separate Task
 rem Scheduler entry).
 "%~dp0..\venv\Scripts\python.exe" -m scripts.verify_event_datetime >> logs\verify_event_datetime.log 2>&1
+rem 2026-10-30: expires_at drift check (no LLM/KVPN needed, pure date math) -
+rem piggybacks here for now, could move to GitHub Actions later.
+"%~dp0..\venv\Scripts\python.exe" -m scripts.verify_marker_expiry >> logs\verify_marker_expiry.log 2>&1
