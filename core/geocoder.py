@@ -249,6 +249,13 @@ def fetch_and_save(building_name: str) -> dict:
 # 애초에 덜 잡히게 함. (그래도 100% 걸러지진 않아서 아래 필터링도 같이 씀)
 KAIST_CAMPUS_BBOX = "36.362,127.353,36.379,127.372"
 
+# 문지캠퍼스(대전 유성구 문지로 193 일대) — 본원과 별개 구역이라 KAIST_CAMPUS_BBOX
+# 안에 안 들어감(2026-11-01, 사용자 지시 — "문지캠퍼스도 KAIST 범주"). NAVER API HUB
+# 지역검색으로 확인한 건물 5개(학부동·강의동·식당동·기숙사 등) 좌표 클러스터
+# (36.3916~36.3945, 127.3989~127.4006)에 여유를 두고 잡음 — 본원보다 훨씬 작은
+# 위성 캠퍼스라 bbox도 좁음.
+MUNJI_CAMPUS_BBOX = "36.388,127.395,36.399,127.405"
+
 # 이름에 이 단어가 들어있으면 코드 유무와 상관없이 무조건 캠퍼스 밖 건물로 취급.
 # "충남대"는 실제로 (N4), (N2), (E9), (E10-1) 처럼 KAIST 코드와 똑같은 패턴을
 # 이름에 달고 있는 경우가 있어서, ref/코드 추출보다 먼저 걸러야 함 — 안 그러면
@@ -353,9 +360,15 @@ def _apply_aliases_overrides(db: dict, verbose: bool = True) -> None:
 
 
 # ── Day 2: 건물 일괄 조회 (bbox 안 전체) ────────────────────────
-def fetch_all_buildings(bbox: str = KAIST_CAMPUS_BBOX, verbose: bool = True) -> dict:
+def fetch_all_buildings(bbox: str | list[str] = KAIST_CAMPUS_BBOX, verbose: bool = True) -> dict:
     """
     KAIST 캠퍼스 bbox 안의 이름 있는 건물을 한 번에 조회해서 buildings.json 전체를 새로 만든다.
+
+    bbox에 리스트를 주면 여러 구역(본원 + 문지캠퍼스 등)을 한 번에 합쳐서 처리한다
+    (2026-11-01, 문지캠퍼스 추가 — 떨어진 두 구역이라 bbox 하나로 못 묶음). 전체
+    buildings.json을 다시 쓰는 함수라, 본원만 다시 돌리고 싶다고 bbox를
+    KAIST_CAMPUS_BBOX 하나로만 주면 문지캠퍼스 건물이 전부 날아간다 — 재생성할 땐
+    항상 [KAIST_CAMPUS_BBOX, MUNJI_CAMPUS_BBOX]로 같이 줄 것.
 
     fetch_and_save()를 건물마다 반복하면 건물 1개당 Overpass 요청이 2번씩 나가서
     (find_building + get_entrances) 건물 수가 많아질수록 느려지고 요청 제한에도
@@ -374,21 +387,26 @@ def fetch_all_buildings(bbox: str = KAIST_CAMPUS_BBOX, verbose: bool = True) -> 
     않는다 — WAY<id>로 임시 저장해서 수동 검토 목록을 만드는 대신, 코드가 없는
     건물은 처음부터 걸러서 캠퍼스 밖 건물이 섞이는 걸 막는 방식으로 바꿨다.
     """
-    ways_query = f"""
-    [out:json][timeout:60][bbox:{bbox}];
-    way["building"]["name"];
-    out geom;
-    """
-    ways_resp = _overpass(ways_query)
-    ways = [el for el in ways_resp.get("elements", []) if el.get("type") == "way"]
+    bboxes = [bbox] if isinstance(bbox, str) else bbox
 
-    entrances_query = f"""
-    [out:json][timeout:60][bbox:{bbox}];
-    node["entrance"];
-    out body;
-    """
-    entrances_resp = _overpass(entrances_query)
-    entrance_nodes = [el for el in entrances_resp.get("elements", []) if el.get("type") == "node"]
+    ways: list[dict] = []
+    entrance_nodes: list[dict] = []
+    for one_bbox in bboxes:
+        ways_query = f"""
+        [out:json][timeout:60][bbox:{one_bbox}];
+        way["building"]["name"];
+        out geom;
+        """
+        ways_resp = _overpass(ways_query)
+        ways.extend(el for el in ways_resp.get("elements", []) if el.get("type") == "way")
+
+        entrances_query = f"""
+        [out:json][timeout:60][bbox:{one_bbox}];
+        node["entrance"];
+        out body;
+        """
+        entrances_resp = _overpass(entrances_query)
+        entrance_nodes.extend(el for el in entrances_resp.get("elements", []) if el.get("type") == "node")
 
     EPS = 1e-6  # 위경도 소수점 6자리 ≈ 10cm 오차까지 같은 점으로 취급
 
@@ -494,10 +512,15 @@ def fetch_all_buildings(bbox: str = KAIST_CAMPUS_BBOX, verbose: bool = True) -> 
 
 # ── 내부 유틸 ─────────────────────────────────────────────────
 def _overpass(query: str) -> dict:
+    # 쿼리 자체가 "[timeout:60]"으로 서버에 60초를 요청하는데 HTTP timeout은
+    # 15초로 더 짧게 잡혀 있어서, 서버가 정상 응답 중(그냥 60~90초 걸림)인데도
+    # 클라이언트가 먼저 포기해 "엔드포인트 전부 실패"로 잘못 보고하는 문제가
+    # 있었음(2026-11-01, 문지캠퍼스 bbox 추가 재생성 중 재현 — 직접 호출해보면
+    # 90초 만에 200으로 정상 응답함). 쿼리 timeout과 맞춤.
     for url in [OVERPASS_URL, OVERPASS_MIRROR]:
         for attempt in range(3):
             try:
-                resp = requests.get(url, params={"data": query}, headers=HEADERS, timeout=15)
+                resp = requests.get(url, params={"data": query}, headers=HEADERS, timeout=90)
                 resp.raise_for_status()
                 return resp.json()
             except requests.RequestException:

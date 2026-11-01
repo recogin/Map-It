@@ -225,4 +225,60 @@
     "note": "2026-11-01 카카오+NAVER API HUB 교차검증(오차 2m) — 단, 포탈 공사 공지상 아직 신축공사 중이라 완공 건물 좌표가 아니라 공사 부지/현판 위치일 수 있음"
   }
 
+,"MJ-MAIN": {
+    "manual": true,
+    "category": "building",
+    "name": "KAIST 문지캠퍼스",
+    "name_en": null,
+    "osm_way_id": null,
+    "lat": 36.3916433,
+    "lng": 127.3993020,
+    "aliases": ["문지캠퍼스"],
+    "note": "2026-11-01 — 본원과 별개 구역(대전 유성구 문지로 193 일대), OSM엔 캠퍼스 건물이 하나도 없어서(주변 학교·상업시설만 '문지'로 잡힘) NAVER API HUB 지역검색 좌표로만 입력. MJ-* 코드는 이번에 새로 정한 임시 접두사"
+  }
+,"MJ-DORM": {
+    "manual": true,
+    "category": "building",
+    "name": "KAIST 문지캠퍼스 기숙사",
+    "name_en": null,
+    "osm_way_id": null,
+    "lat": 36.3945320,
+    "lng": 127.3991500,
+    "aliases": [],
+    "note": "2026-11-01, NAVER API HUB 지역검색"
+  }
+,"MJ-LECTURE": {
+    "manual": true,
+    "category": "building",
+    "name": "KAIST 문지캠퍼스 강의동",
+    "name_en": null,
+    "osm_way_id": null,
+    "lat": 36.3931929,
+    "lng": 127.3989402,
+    "aliases": [],
+    "note": "2026-11-01, NAVER API HUB 지역검색"
+  }
+,"MJ-UNDERGRAD": {
+    "manual": true,
+    "category": "building",
+    "name": "KAIST 문지캠퍼스 학부동",
+    "name_en": null,
+    "osm_way_id": null,
+    "lat": 36.3934120,
+    "lng": 127.4006439,
+    "aliases": [],
+    "note": "2026-11-01, NAVER API HUB 지역검색"
+  }
+,"MJ-DINING": {
+    "manual": true,
+    "category": "building",
+    "name": "KAIST 문지캠퍼스 식당동",
+    "name_en": null,
+    "osm_way_id": null,
+    "lat": 36.3919783,
+    "lng": 127.4000883,
+    "aliases": [],
+    "note": "2026-11-01, NAVER API HUB 지역검색"
+  }
+
 }

@@ -144,11 +144,17 @@
         "type": "yes",
         "lat": 36.3674637,
         "lon": 127.3612358
+      },
+      {
+        "id": 14185279918,
+        "type": "yes",
+        "lat": 36.3669829,
+        "lon": 127.3607171
       }
     ],
     "centroid": {
-      "lat": 36.36713675588235,
-      "lon": 127.36082145882352
+      "lat": 36.36713236,
+      "lon": 127.36081847714286
     },
     "aliases": [
       "서측식당"
@@ -1096,9 +1102,9 @@
     "category": "building"
   },
   "N4": {
-    "name": "인문사회과학부동 (N4)",
+    "name": "디지털인문사회과학부동 (N4)",
     "alt_name": null,
-    "name_en": "School of Humanities & Social Science Bldg. (N4)",
+    "name_en": "School of Digital Humanities & Social Science Bldg. (N4)",
     "osm_way_id": 78058745,
     "entrances": [
       {
@@ -1367,38 +1373,6 @@
     "centroid": {
       "lat": 36.371168024,
       "lon": 127.366685024
-    },
-    "aliases": [],
-    "category": "building"
-  },
-  "N13": {
-    "name": "태울관 (N13)",
-    "alt_name": null,
-    "name_en": "Tae Wul Gwan (N13)",
-    "osm_way_id": 78058768,
-    "entrances": [
-      {
-        "id": 13922645622,
-        "type": "yes",
-        "lat": 36.3730669,
-        "lon": 127.3597767
-      },
-      {
-        "id": 13922645625,
-        "type": "yes",
-        "lat": 36.3733934,
-        "lon": 127.3598816
-      },
-      {
-        "id": 13922905195,
-        "type": "yes",
-        "lat": 36.3734579,
-        "lon": 127.3601337
-      }
-    ],
-    "centroid": {
-      "lat": 36.37316352692308,
-      "lon": 127.36001277307693
     },
     "aliases": [],
     "category": "building"
@@ -1921,10 +1895,23 @@
     "alt_name": "신학관",
     "name_en": "Chang Young Shin Student Center (N13-1)",
     "osm_way_id": 456884323,
-    "entrances": [],
+    "entrances": [
+      {
+        "id": 14185288736,
+        "type": "yes",
+        "lat": 36.3729573,
+        "lon": 127.3607129
+      },
+      {
+        "id": 14185288737,
+        "type": "yes",
+        "lat": 36.3734035,
+        "lon": 127.3604708
+      }
+    ],
     "centroid": {
-      "lat": 36.37312071428571,
-      "lon": 127.36059771428572
+      "lat": 36.373133977777776,
+      "lon": 127.36059641111112
     },
     "aliases": [
       "신학관",
@@ -1956,11 +1943,17 @@
         "type": "yes",
         "lat": 36.3712593,
         "lon": 127.3619977
+      },
+      {
+        "id": 14172561618,
+        "type": "yes",
+        "lat": 36.3710583,
+        "lon": 127.3622727
       }
     ],
     "centroid": {
-      "lat": 36.3711967,
-      "lon": 127.36223055714287
+      "lat": 36.37118747333333,
+      "lon": 127.36223336666667
     },
     "aliases": [
       "양분순",
@@ -2202,8 +2195,8 @@
       }
     ],
     "centroid": {
-      "lat": 36.36834709523809,
-      "lon": 127.36476873333334
+      "lat": 36.368367044,
+      "lon": 127.364751736
     },
     "aliases": [
       "전자",
@@ -2265,11 +2258,17 @@
         "type": "yes",
         "lat": 36.3695381,
         "lon": 127.3622906
+      },
+      {
+        "id": 14172561613,
+        "type": "yes",
+        "lat": 36.3698234,
+        "lon": 127.3621999
       }
     ],
     "centroid": {
-      "lat": 36.36941692857143,
-      "lon": 127.36272404285715
+      "lat": 36.369435404545456,
+      "lon": 127.36270021818181
     },
     "aliases": [
       "문화관"
@@ -2400,17 +2399,36 @@
         "type": "yes",
         "lat": 36.3736068,
         "lon": 127.3592217
+      },
+      {
+        "id": 14168918756,
+        "type": "yes",
+        "lat": 36.3738964,
+        "lon": 127.3589783
       }
     ],
     "centroid": {
-      "lat": 36.37392873703703,
-      "lon": 127.35950618148148
+      "lat": 36.373927582142855,
+      "lon": 127.35948732857142
     },
     "aliases": [
       "카이마루",
       "카마",
       "KAIMARU"
     ],
+    "category": "building"
+  },
+  "N25-1": {
+    "name": "LOTTE-KAIST 디자인센터 (N25-1)",
+    "alt_name": null,
+    "name_en": "LOTTE-KAIST Design Center (N25-1)",
+    "osm_way_id": 1533773174,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.373748771428566,
+      "lon": 127.36130064285715
+    },
+    "aliases": [],
     "category": "building"
   },
   "E9-1": {
@@ -2619,6 +2637,78 @@
     "centroid": {
       "lat": 36.37371,
       "lon": 127.3612805
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "MJ-MAIN": {
+    "name": "KAIST 문지캠퍼스",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3916433,
+      "lon": 127.399302
+    },
+    "aliases": [
+      "문지캠퍼스"
+    ],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "MJ-DORM": {
+    "name": "KAIST 문지캠퍼스 기숙사",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.394532,
+      "lon": 127.39915
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "MJ-LECTURE": {
+    "name": "KAIST 문지캠퍼스 강의동",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3931929,
+      "lon": 127.3989402
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "MJ-UNDERGRAD": {
+    "name": "KAIST 문지캠퍼스 학부동",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.393412,
+      "lon": 127.4006439
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "MJ-DINING": {
+    "name": "KAIST 문지캠퍼스 식당동",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3919783,
+      "lon": 127.4000883
     },
     "aliases": [],
     "category": "building",
