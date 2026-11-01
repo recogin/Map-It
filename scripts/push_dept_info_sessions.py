@@ -6,9 +6,13 @@ Map-It — 2026년 11월 학과 설명회 22건 일괄 등록 (2026-10-30, Feedb
 그대로 마커로 올린다. 크롤러가 아니라 사람이 공지를 읽고 확인한 데이터라
 source_url 없이 (title, date_start) upsert로 들어간다(ttl_manager.save_event
 기본 동작) — 단, 장소가 2곳인 행사는 아래 설명대로 source_url을 합성해서
-구분한다. 마커 제목은 단과대학 없이 "{학부/학과} 학과 설명회" 패턴으로
-통일(사용자 결정) — category는 다음 hourly LLM 분류 작업(enrich_categories.py)이
-raw_text 보고 자동으로 "학과 설명회"로 채움.
+구분한다.
+
+2026-11-01 사용자 지시(통일성 — 큰 행사라 전부 똑같은 모양이어야 함):
+  - 제목 "[학부/학과] 학과 설명회"로 통일(`DEPT_TITLE`) — 단과대학 이름은 안 씀.
+  - category "학과 설명회"로 전부 고정(`CATEGORY`) — LLM 분류(enrich_categories.py)에
+    맡기지 않음. `/admin/ingest`(push_to_d1.py)는 category를 안 받는 필드라
+    (PATCH 전용) push 후 apply_post_push_fixups()로 일괄 PATCH.
 
 항공우주공학과·산업디자인학과는 원문에 장소가 2곳(순차 이동) — `event_group_id`
 (2026-10-30 map-it-backend 구현, 커밋 `d0d0ecc`)로 마커 2개를 한 행사로 묶는다.
@@ -17,14 +21,13 @@ event_group_id가 없음(zone_id도 마찬가지로 없음 — 둘 다 Worker �
 필드라는 기존 패턴과 같음) 그대로 두고, 로컬 저장까지는 평소처럼 하되, 2곳인
 항공우주공학과/산업디자인학과만 location 2개를 각각 다른 synthetic
 source_url로 저장해서 local dedup(title+date_start)이 서로 덮어쓰지 않게 한
-다음, D1에 push된 뒤 PATCH로 두 마커의 event_group_id를 같은 값으로 맞춘다
-(apply_event_group_ids() — push_to_d1 실행 후에만 의미 있음, 마커가 아직
-D1에 없으면 건너뜀).
+다음, D1에 push된 뒤 같은 apply_post_push_fixups()가 두 마커의 event_group_id도
+같은 값으로 맞춘다.
 
 실행 (레포 루트, venv 활성화 상태):
   python -m scripts.push_dept_info_sessions          # 로컬 저장
   python -m scripts.push_to_d1                       # (별도) D1 푸시
-  python -m scripts.push_dept_info_sessions --link-groups  # 푸시 후 group_id 연결
+  python -m scripts.push_dept_info_sessions --post-push  # 푸시 후 category·group_id 고정
 """
 
 import os
@@ -73,9 +76,13 @@ ROWS: list[tuple[str, list[tuple[str, str, str, str]]]] = [
 ]
 
 
+DEPT_TITLE = "[{dept}] 학과 설명회"  # 2026-11-01 사용자 지시 — 제목 형식 통일
+CATEGORY = "학과 설명회"  # 2026-11-01 사용자 지시 — LLM 분류에 맡기지 않고 전부 고정
+
+
 def build_text(dept: str, date: str, time: str, loc: str, note: str) -> str:
     return (
-        f"{dept} 학과 설명회\n"
+        f"{DEPT_TITLE.format(dept=dept)}\n"
         f"일시: {YEAR}.{date} {time}\n"
         f"장소: {loc}\n"
         f"비고: {note}"
@@ -112,18 +119,33 @@ def main() -> None:
         print(f"추출 실패: {failed}")
 
 
-def apply_event_group_ids() -> None:
-    """D1에 push된 뒤 호출 — 장소 2곳인 행사의 마커 2개를 찾아서 같은
-    event_group_id를 PATCH한다. 아직 D1에 없으면(push_to_d1 전) 조용히 건너뜀."""
+def apply_post_push_fixups() -> None:
+    """D1에 push된 뒤 호출 — /admin/ingest(push_to_d1.py)는 category를 안 받으므로
+    (PATCH 전용 필드) 전부 PATCH로 "학과 설명회" 고정. 그다음 장소 2곳인 행사의
+    마커 2개를 찾아서 같은 event_group_id도 PATCH한다. 마커가 아직 D1에 없으면
+    (push_to_d1 전) 그 건만 조용히 건너뜀."""
     worker_url = os.environ["MAPIT_WORKER_URL"].rstrip("/")
     secret = os.environ["MAPIT_INGEST_SECRET"]
     headers = {"Authorization": f"Bearer {secret}"}
 
     markers = requests.get(f"{worker_url}/admin/markers", headers=headers, timeout=20).json()
+    dept_titles = {DEPT_TITLE.format(dept=dept) for dept, _ in ROWS}
+
+    for m in markers:
+        if m["title"] not in dept_titles:
+            continue
+        if m.get("category") == CATEGORY:
+            continue
+        resp = requests.patch(
+            f"{worker_url}/admin/markers/{m['id']}",
+            headers=headers, json={"category": CATEGORY}, timeout=15,
+        )
+        print(f"[apply_post_push_fixups] #{m['id']} {m['title']} -> category={CATEGORY} ({resp.status_code})")
+
     for dept in _MULTI_LOCATION_DEPTS:
-        hits = [m for m in markers if m["title"] == f"{dept} 학과 설명회"]
+        hits = [m for m in markers if m["title"] == DEPT_TITLE.format(dept=dept)]
         if len(hits) < 2:
-            print(f"[apply_event_group_ids] {dept}: D1에 마커 {len(hits)}개뿐 — 건너뜀(push_to_d1 먼저 실행했는지 확인)")
+            print(f"[apply_post_push_fixups] {dept}: D1에 마커 {len(hits)}개뿐 — 건너뜀(push_to_d1 먼저 실행했는지 확인)")
             continue
         group_id = f"dept-session-{dept}"
         for m in hits:
@@ -131,11 +153,11 @@ def apply_event_group_ids() -> None:
                 f"{worker_url}/admin/markers/{m['id']}",
                 headers=headers, json={"event_group_id": group_id}, timeout=15,
             )
-            print(f"[apply_event_group_ids] {dept} #{m['id']} -> group_id={group_id} ({resp.status_code})")
+            print(f"[apply_post_push_fixups] {dept} #{m['id']} -> group_id={group_id} ({resp.status_code})")
 
 
 if __name__ == "__main__":
-    if "--link-groups" in sys.argv:
-        apply_event_group_ids()
+    if "--post-push" in sys.argv:
+        apply_post_push_fixups()
     else:
         main()
