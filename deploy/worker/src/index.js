@@ -438,7 +438,7 @@ function rowToEvent(r) {
     location_raw: r.location_raw,
     location_changed: !!r.location_changed,
     summary: r.summary,
-    category: r.category || null, // 세미나/강연 | 행사/공연 | 동아리 행사 | null(미분류) — LLM 분류, PATCH 전용
+    category: r.category || null, // 학술|강연|공연|행사|학과 설명회|공사/통제 | null(미분류) — LLM 분류, PATCH 전용(2026-10-25 6종 재설계)
     daily_recurring: !!r.daily_recurring, // true면 date_start~date_end 매일 time_start~time_end만(연속 아님) — 관리자 수동 지정
     lat: r.lat,
     lng: r.lng,
