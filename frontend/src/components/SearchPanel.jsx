@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { searchMarkers } from '../api'
-import { formatLocation, formatWhen, isEventEnded, isZoneEvent, eventGroupKey } from '../eventFormat'
+import { formatLocation, formatWhen, isEventEnded, eventGroupKey } from '../eventFormat'
 import { distanceTo, formatDistance } from '../geo'
 import { SearchIcon } from '../icons'
 
@@ -31,15 +31,15 @@ export default function SearchPanel({ onSelect, me, onNoResults }) {
       searchMarkers(q)
         .then((events) => {
           // 끝난 행사는 검색 결과에서 뺀다(F7) — 서버가 안 줘도 화면에서 한 번 더 거른다.
-          // 구간형 행사(F18)는 점마다 안 세고 zone_id당 하나만(spec: "검색에서 구간은
-          // 하나로 셈"), 끊어진 구간끼리 event_group_id를 공유하면 그마저 하나로(F23).
-          const seenZones = new Set()
+          // event_group_id(또는 zone_id 폴백)를 공유하는 행사는 몇 줄이든 하나로 센다 —
+          // 구간형 행사(F18/F23)뿐 아니라 장소 여러 곳인 보통 행사(학과 설명회 등)도 같음.
+          const seenGroups = new Set()
           setResults(
             events.filter((e) => !isEventEnded(e)).filter((e) => {
-              if (!isZoneEvent(e)) return true
               const key = eventGroupKey(e)
-              if (seenZones.has(key)) return false
-              seenZones.add(key)
+              if (key == null) return true
+              if (seenGroups.has(key)) return false
+              seenGroups.add(key)
               return true
             }),
           )

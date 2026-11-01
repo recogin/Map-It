@@ -117,6 +117,19 @@ function groupEventsByZone(events) {
   return [...groups.values()].map((zone) => [...zone].sort((a, b) => (a.zone_order ?? 0) - (b.zone_order ?? 0)))
 }
 
+// event_group_id로 묶인 행사(F23, 장소 여러 곳인 보통 행사 포함)는 몇 줄이든 하나로
+// 센다. 묶을 키가 없는 행사는 평소대로 한 줄 = 한 건.
+function countByGroup(events) {
+  const seen = new Set()
+  let count = 0
+  for (const e of events) {
+    const key = eventGroupKey(e)
+    if (key == null || !seen.has(key)) count++
+    if (key != null) seen.add(key)
+  }
+  return count
+}
+
 // 상세 시트 장소 줄 — "첫 점 → 끝 점"(F18 사용자 확정, 중간 점 수 상관없이 항상 둘만).
 function zoneLocationLabel(zone) {
   const first = formatLocation(zone[0])
@@ -678,12 +691,13 @@ export default function MapView({ onAddClick }) {
     zoneInstancesRef.current = renderZoneOverlays(map, kakao, zoneGroups, selectZone, nowRef.current)
 
     // 구간은 점 수와 무관하게 zone_id 하나당 하나로 세고(F18), 끊어진 구간끼리
-    // event_group_id를 공유하면 그마저 하나로 더 묶는다(F23).
+    // event_group_id를 공유하면 그마저 하나로 더 묶는다(F23). 점 마커도 같은 키를
+    // 공유하면(장소 여러 곳인 보통 행사, 예: 학과 설명회) 하나로 센다.
     const zoneEventCount = new Set(zoneGroups.map((zone) => eventGroupKey(zone[0]))).size
-    setMarkerCount(pointEvents.length + zoneEventCount)
+    setMarkerCount(countByGroup(pointEvents) + zoneEventCount)
     // "N건"의 N은 끝나지 않은 행사 수(F7) — 핀은 끝난 지 3일 이내까지
     // 계속 보이지만 배지 숫자에는 안 넣는다. 대표는 zone_order 1(첫 줄).
-    const activePoints = pointEvents.filter((e) => !isEventEnded(e, nowRef.current)).length
+    const activePoints = countByGroup(pointEvents.filter((e) => !isEventEnded(e, nowRef.current)))
     const activeZoneCount = new Set(
       zoneGroups.filter((zone) => !isEventEnded(zone[0], nowRef.current)).map((zone) => eventGroupKey(zone[0])),
     ).size
