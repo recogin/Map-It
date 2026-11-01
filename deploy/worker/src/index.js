@@ -825,6 +825,8 @@ function toAdminRow(r) {
     ...rowToEvent(r),
     hand_edited_fields: r.hand_edited_fields ? JSON.parse(r.hand_edited_fields) : [],
     raw_text: r.raw_text || null, // LLM 분류 입력용 원문 — 관리자 응답에만, 공개 GET /markers엔 안 나감(rowToEvent에 없음)
+    created_at: r.created_at, // verify_event_datetime.py가 "최근 N시간" 필터링에 씀 — rowToEvent에 없어서 2026-10-25~10-31 내내 undefined였음(2026-11-01 수정)
+    expires_at: r.expires_at,
   };
 }
 
