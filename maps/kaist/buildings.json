@@ -2665,8 +2665,8 @@
     "osm_way_id": null,
     "entrances": [],
     "centroid": {
-      "lat": 36.394532,
-      "lon": 127.39915
+      "lat": 36.39455885,
+      "lon": 127.3992292
     },
     "aliases": [],
     "category": "building",
@@ -2679,8 +2679,8 @@
     "osm_way_id": null,
     "entrances": [],
     "centroid": {
-      "lat": 36.3931929,
-      "lon": 127.3989402
+      "lat": 36.39322405,
+      "lon": 127.39891695
     },
     "aliases": [],
     "category": "building",
@@ -2693,8 +2693,8 @@
     "osm_way_id": null,
     "entrances": [],
     "centroid": {
-      "lat": 36.393412,
-      "lon": 127.4006439
+      "lat": 36.39338345,
+      "lon": 127.40048685
     },
     "aliases": [],
     "category": "building",
