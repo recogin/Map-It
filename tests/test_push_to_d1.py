@@ -59,6 +59,25 @@ def test_serialize_includes_image_url():
     assert set(d.keys()) == set(_COLS)
 
 
+def test_serialize_strips_non_url_source_url_but_keeps_it_in_natural_key():
+    """2026-11-01 실사례 — scripts/push_dept_info_sessions.py가 로컬 dedup 키로
+    "dept-info-session-2026-11:물리학과:0" 같은 가짜 source_url을 썼는데, 그게
+    그대로 D1까지 올라가서 프론트가 "원문 보기" 공개 링크로 띄워버림(id 637/638/
+    592/593/598/599, 직접 SQL로 교정). natural_key는 그 값을 그대로 써야
+    upsert 식별이 안정적이라 안 건드리고, 공개 source_url 필드만 http(s)가
+    아니면 None으로 거른다."""
+    m = _marker(source_url="dept-info-session-2026-11:물리학과:0")
+    d = _serialize(m)
+    assert d["source_url"] is None
+    assert d["natural_key"] == "dept-info-session-2026-11:물리학과:0"
+
+
+def test_serialize_keeps_real_http_source_url():
+    m = _marker(source_url="https://example.com/notice/1")
+    d = _serialize(m)
+    assert d["source_url"] == "https://example.com/notice/1"
+
+
 def test_natural_key_unaffected_by_environment():
     """natural_key는 environment 추가 전과 똑같이 source_url/제목·날짜·건물만 씀 —
     같은 제목의 마커를 캠퍼스별로 구분하는 건 이번 범위 밖(여러 캠퍼스를 동시에

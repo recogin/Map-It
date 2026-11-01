@@ -51,6 +51,14 @@ def _iso(v) -> str | None:
 
 
 def _serialize(m: MarkerRecord) -> dict:
+    # source_url은 자동 수집 쪽에선 늘 진짜 URL이지만, 수동 등록 스크립트(예:
+    # scripts/push_dept_info_sessions.py)가 로컬 dedup 키로 "dept-info-session-..."
+    # 같은 가짜 값을 써야 할 때가 있다 — natural_key는 그 값을 그대로 써야
+    # 안정적인데(바로 위 _natural_key), 프론트는 source_url을 공개 "원문 보기"
+    # 링크로 그대로 띄워서 http(s)가 아닌 값이 올라가면 깨진 링크가 됨(2026-11-01
+    # 실사례 — id 637/638/592/593/598/599에서 재현, 직접 SQL로 교정함). natural_key
+    # 계산 뒤에 공개용 source_url만 http(s)가 아니면 걸러낸다.
+    public_source_url = m.source_url if (m.source_url or "").startswith(("http://", "https://")) else None
     d = {
         "natural_key": _natural_key(m),
         "title": m.title,
@@ -68,7 +76,7 @@ def _serialize(m: MarkerRecord) -> dict:
         "lat": m.lat,
         "lng": m.lng,
         "geocode_source": m.geocode_source,
-        "source_url": m.source_url,
+        "source_url": public_source_url,
         "expires_at": _iso(m.expires_at),
         "created_at": _iso(m.created_at),
         "updated_at": _iso(m.updated_at),

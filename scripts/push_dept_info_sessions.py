@@ -43,9 +43,15 @@ load_dotenv()
 
 YEAR = 2026
 
-# (학부/학과, [(날짜 MM.DD, 시간, 장소, 비고), ...]) — 장소가 2곳인 두 건만 리스트 길이 2
+# (학부/학과, [(날짜 MM.DD, 시간, 장소, 비고), ...]) — 장소가 2곳 이상인 건만 리스트 길이 2+.
+# "&"·","로 이어진 장소는 둘 다 "장소가 더 있다"는 신호(2026-11-01 사용자 지적 —
+# 1번 물리학과의 ","를 처음엔 놓쳤음, 전체 22건을 다시 훑어서 "&"/","가 든 건
+# 1·7·12번 셋뿐임을 확인함).
 ROWS: list[tuple[str, list[tuple[str, str, str, str]]]] = [
-    ("물리학과", [("11.24", "17:00~20:00", "KI빌딩(E4) 퓨전홀, 동측식당(E5) 2층", "치킨, 피자 제공")]),
+    ("물리학과", [
+        ("11.24", "17:00~20:00", "KI빌딩(E4) 퓨전홀", "치킨, 피자 제공 (1부, 설명회)"),
+        ("11.24", "17:00~20:00", "동측식당(E5) 2층", "치킨, 피자 제공 (2부, 식사)"),
+    ]),
     ("수리과학과", [("11.23", "17:00~19:00", "자연과학동(E6) 공동강의실 1501호", "한국어 진행")]),
     ("화학과", [("11.24", "18:30~20:30", "자연과학동(E6) 공동강의실 1501호", "식사 및 추첨을 통한 기념품 제공")]),
     ("생명과학과", [("11.18", "18:30~20:30", "창의학습관(E11) 터만홀", "식사 제공, 경품 추첨 / 학과 소개 자료 제공")]),
@@ -96,7 +102,7 @@ def _source_url(dept: str, index: int) -> str | None:
     return f"dept-info-session-2026-11:{dept}:{index}" if index > 0 or dept in _MULTI_LOCATION_DEPTS else None
 
 
-_MULTI_LOCATION_DEPTS = {"항공우주공학과", "산업디자인학과"}
+_MULTI_LOCATION_DEPTS = {"항공우주공학과", "산업디자인학과", "물리학과"}
 
 
 def main() -> None:
@@ -109,6 +115,18 @@ def main() -> None:
                 failed.append(f"{dept}({i})")
                 continue
             event = events[0]
+            # synthetic_url("dept-info-session-...")은 save_event()의 로컬 dedup
+            # 키로만 씀 — 2곳짜리 행사가 title+date_start만으로는 서로 구분 안 돼서
+            # 둘째 저장이 첫째를 덮어쓰던 버그가 있었음(2026-11-01 커밋 e72d313).
+            # 로컬 DB엔 이 값이 계속 남아 있어야 재실행(idempotent upsert)마다
+            # 둘을 구분할 수 있음 — 저장 뒤에 지우면 안 됨(지우면 다음 실행 때
+            # title+date_start로도 못 찾고 source_url로도 못 찾아서 매번 새 행이
+            # 늘어남). 진짜 URL이 아닌 이 값이 D1까지 올라가면 프론트가 "원문
+            # 보기" 공개 링크로 그대로 써서 깨진 링크가 됨(실사례로 발견 — id
+            # 637/638/592/593/598/599, 직접 SQL로 교정함) — 그래서 D1에 올릴 때는
+            # scripts/push_to_d1.py가 http(s)로 시작하지 않는 source_url을
+            # None으로 걸러서 보낸다(이 파일이 아니라 거기서 막아야 다른 스크립트가
+            # 비슷한 실수를 해도 같이 막힘).
             event.source_url = _source_url(dept, i)
             marker_id = save_event(event)
             saved.append((dept, i, marker_id))
