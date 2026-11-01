@@ -457,3 +457,17 @@ def test_strip_affected_space_fields_removes_unrelated_room_list():
     text = "대상공간 : 홍보실, 제1회의실 및 조정실, 기자실, 로비, 연구부총장실"
     stripped = strip_affected_space_fields(text)
     assert extract_room(stripped) is None
+
+
+def test_extract_room_named_hall_without_floor_prefix():
+    """2026-11-01 학과설명회 데이터 — "터만홀"/"퓨전홀"처럼 층 표기 없이 단독으로
+    쓰인 한글 "홀" 이름은 못 찾던 문제(기존엔 "N층 OO홀" 패턴이거나 영문
+    "Hall"만 지원함). 실사례 8건 중 7건이 이 패턴으로 room이 빈 채 올라갔었음."""
+    assert extract_room("창의학습관(E11) 터만홀") == "터만홀"
+    assert extract_room("KI빌딩(E4) 퓨전홀, 동측식당(E5) 2층") == "퓨전홀"
+
+
+def test_extract_room_conference_room_and_av_room_literals():
+    """2026-11-01 — "컨퍼런스룸"/"시청각실"도 같은 데이터에서 못 찾던 문제."""
+    assert extract_room("메타융합관(W13) 컨퍼런스룸") == "컨퍼런스룸"
+    assert extract_room("디지털인문사회과학부동(N4) 시청각실") == "시청각실"
