@@ -29,7 +29,16 @@ import {
   eventGroupKey,
   CATEGORY_PATHS,
 } from '../eventFormat'
-import { readFilter, writeFilter, isFilterActive, matchesFilter } from '../filterState'
+import {
+  readFilter,
+  writeFilter,
+  isFilterActive,
+  matchesFilter,
+  readTab,
+  writeTab,
+  readMapPosition,
+  writeMapPosition,
+} from '../filterState'
 import FilterChips from './FilterChips'
 import FilterSheet from './FilterSheet'
 import { useOutsideClick } from '../useOutsideClick'
@@ -286,8 +295,11 @@ function pinScaleForLevel(level) {
 // F16(2026-10-17, 사용자 확정) — 여러 행사 핀의 검정 원 + 건수를 없애고, 대표 행사
 // 하나의 핀(행사 하나짜리와 같은 모양·색) + "남은 건수" 흰 딱지로 바꿨다. 지도 위에서
 // 진한 색은 핀(초록·빨강)에만 남기기 위함 — 그래서 묶음 전용 렌더링 경로가 더는 없다.
+// posKey는 groupEventsByLocation과 같은 식(소수점 5자리) — F24 흐림 처리가 "선택된
+// 위치"를 찾을 때 이 키로 맞춰본다.
 function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
   return groups.map((group) => {
+    const posKey = `${group[0].lat.toFixed(5)},${group[0].lng.toFixed(5)}`
     const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
     const event = pickRepresentative(group, now)
     const kind = pinKind(event, now)
@@ -318,7 +330,7 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
 
     el.addEventListener('click', () => onGroupClick(group))
 
-    return new kakao.maps.CustomOverlay({
+    const overlay = new kakao.maps.CustomOverlay({
       map,
       position,
       content: el,
@@ -327,6 +339,7 @@ function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
       zIndex: kind === 'ended' ? 4 : 5,
       clickable: true,
     })
+    return { overlay, el, posKey }
   })
 }
 
@@ -344,8 +357,11 @@ function zonePinMarkup(fillVar) {
 // 주황/회색 6px 위) + 첫 점 "!" 핀 + 끝 점 작은 원. 중간 점은 표시 없이 선의 꺾임만
 // 담당(spec: "중간 점은 표시 없음"). 끝났으면 선·핀 전부 회색(regular 핀과 같은 ended
 // 판정, 3일 그레이스는 /markers가 이미 걸러 보내므로 프론트는 신경 안 써도 됨).
+// cleanup은 setMap(null)로 지우는 원래 평평한 목록, records는 F24 흐림 처리가
+// zone_id로 찾아 opacity/strokeOpacity를 다시 매길 때 쓰는 묶음.
 function renderZoneOverlays(map, kakao, zoneGroups, onZoneClick, now) {
-  const instances = []
+  const cleanup = []
+  const records = []
   zoneGroups.forEach((zone) => {
     if (zone.length < 2) return
     const first = zone[0]
@@ -360,17 +376,18 @@ function renderZoneOverlays(map, kakao, zoneGroups, onZoneClick, now) {
     const path = zone.map((e) => new kakao.maps.LatLng(e.lat, e.lng))
     const handleClick = () => onZoneClick(zone)
 
-    instances.push(new kakao.maps.Polyline({ map, path, strokeWeight: 10, strokeColor: '#ffffff', strokeOpacity: 1 }))
+    const lineWhite = new kakao.maps.Polyline({ map, path, strokeWeight: 10, strokeColor: '#ffffff', strokeOpacity: 1 })
+    cleanup.push(lineWhite)
     const line = new kakao.maps.Polyline({ map, path, strokeWeight: 6, strokeColor: strokeHex, strokeOpacity: 1 })
     kakao.maps.event.addListener(line, 'click', handleClick)
-    instances.push(line)
+    cleanup.push(line)
 
     const startEl = document.createElement('div')
     startEl.className = 'map-pin'
     startEl.title = first.title
     startEl.innerHTML = zonePinMarkup(colorVar)
     startEl.addEventListener('click', handleClick)
-    instances.push(
+    cleanup.push(
       new kakao.maps.CustomOverlay({
         map,
         position: path[0],
@@ -384,7 +401,7 @@ function renderZoneOverlays(map, kakao, zoneGroups, onZoneClick, now) {
 
     const endEl = document.createElement('div')
     endEl.className = `map-pin-zone-end${ended ? ' map-pin-zone-end--ended' : ''}`
-    instances.push(
+    cleanup.push(
       new kakao.maps.CustomOverlay({
         map,
         position: path[path.length - 1],
@@ -395,8 +412,9 @@ function renderZoneOverlays(map, kakao, zoneGroups, onZoneClick, now) {
         clickable: false,
       }),
     )
+    records.push({ zoneId: first.zone_id, lineWhite, line, startEl, endEl })
   })
-  return instances
+  return { cleanup, records }
 }
 
 function createMeOverlay(kakao, map, position) {
@@ -538,6 +556,7 @@ export default function MapView({ onAddClick }) {
   const mapObjRef = useRef(null)
   const markerInstancesRef = useRef([])
   const zoneInstancesRef = useRef([]) // 구간형 행사(F18) 선+점 — Polyline/CustomOverlay 섞여 있음, 전부 setMap(null)로 지움
+  const zoneRecordsRef = useRef([]) // F24 흐림 처리용 — zone_id별 선·핀 묶음(cleanup과 별도)
   const meOverlayRef = useRef(null)
   const toastTimerRef = useRef(null)
   const allEventsRef = useRef([]) // 마지막으로 받아온 전체 목록 — 필터 바뀔 때 재조회 없이 재사용
@@ -556,6 +575,10 @@ export default function MapView({ onAddClick }) {
   const [foodFieldExists, setFoodFieldExists] = useState(false)
   // 한 번에 하나의 위치를 연다. 그 위치에 행사가 1건이면 배열 길이 1, 겹쳐 있으면 N.
   const [selectedGroup, setSelectedGroup] = useState(null)
+  // 겹침 목록(group.length>1)에서 고른 행사 번호 — F24 흐림 처리가 "이 자리 중 어느
+  // 핀이 또렷해야 하는지"를 알아야 해서 MarkerDetailSheet 내부 상태를 끌어올림.
+  // null이면 아직 목록 화면(group.length===1일 땐 안 씀).
+  const [selectedIndex, setSelectedIndex] = useState(null)
   const [markersLoading, setMarkersLoading] = useState(true)
   const [markersFetchFailed, setMarkersFetchFailed] = useState(false)
   const [me, setMe] = useState(null) // { lat, lng } | null — 내 위치, one-shot
@@ -565,7 +588,8 @@ export default function MapView({ onAddClick }) {
   // 패널(일정)·FAB+모달(제보)로 표현만 다르고 상태는 하나(2026-09-16 합의 구조를
   // 2026-10-01 하단 탭바 추가로 'report' 확장 — Figma Mobile Apps Prototyping Kit
   // Tab bar 패턴 반영, 카포전 검증 "하단이 비어 쏠려 보인다" 피드백 해결).
-  const [activeView, setActiveView] = useState('map') // 'map' | 'agenda' | 'report'
+  // 직전 탭 기억(F25 part3, 2026-11-01 확정) — 열려 있던 상세·검색어는 기억 안 함, 탭만.
+  const [activeView, setActiveView] = useState(readTab) // 'map' | 'agenda' | 'report'
   const [reportKind, setReportKind] = useState(null) // null(종류 선택) | 'event' | 'issue'
   const [introSeen, setIntroSeen] = useState(readIntroSeen)
   // "지금 진행 중"(LIVE) 재계산용 시계 — 1분마다 갱신되면 핀/시트/아젠다가 같이 갱신된다.
@@ -574,6 +598,14 @@ export default function MapView({ onAddClick }) {
   // 되돌려버리지 않도록 ref로도 최신값을 들고 있는다.
   const nowRef = useRef(now)
   nowRef.current = now
+  // F24 흐림 처리 — renderPins(명령형, state 아님)에서도 최신 선택을 읽어야 해서 ref.
+  const selectedGroupRef = useRef(null)
+  selectedGroupRef.current = selectedGroup
+  const selectedIndexRef = useRef(null)
+  selectedIndexRef.current = selectedIndex
+  // 겹침 목록에서 고른 행사의 "제 핀"(선택됨 크기, 맨 위) — 그 자리의 대표 핀은
+  // applyDimming이 흐리게 두고, 이 오버레이가 그 위에 또렷하게 뜬다(Figma 419:2724).
+  const chosenOverlayRef = useRef(null)
   const [allEvents, setAllEvents] = useState([]) // 아젠다 뷰용(지도 핀은 ref+명령형 렌더 유지)
   // 제보 완료/실패, 마커 로드 실패를 전부 이 토스트 하나로 처리한다.
   // { type: 'success' | 'error', message, actionLabel?, onAction? }
@@ -608,23 +640,123 @@ export default function MapView({ onAddClick }) {
     setFilter({ cats: [], food: false, zones: true })
   }
 
+  // 초기화 칩(F25 part4, 2026-11-01 확정) — 분류·식사·간식만 풀고(zones·탭·일정
+  // 범위·지도 위치는 그대로), 3초 "되돌리기"로 직전 값을 복원.
+  function resetFilterWithUndo() {
+    const prev = filter
+    resetFilter()
+    showToast('success', '보기 설정을 모두 풀었어요.', {
+      actionLabel: '되돌리기',
+      onAction: () => setFilter(prev),
+      durationMs: 3000,
+    })
+  }
+
   useEffect(() => {
     writeFilter(filter)
   }, [filter])
+
+  useEffect(() => {
+    writeTab(activeView)
+  }, [activeView])
 
   // 구간형 행사(F18) 선·첫 점 핀을 눌렀을 때 — 상세 시트엔 zone_order 1(첫 줄)
   // 기준으로 보여주되, 장소만 "첫 점 → 끝 점"으로 바꿔 끼운다. group 길이가 1이면
   // MarkerDetailSheet가 곧바로 SheetDetail을 띄우므로 겹침 목록 분기를 안 탄다.
   function selectZone(zone) {
     setGuideOpen(false)
+    setSelectedIndex(null)
     setSelectedGroup([{ ...zone[0], location_raw: zoneLocationLabel(zone), building_name: null, room: null }])
   }
 
-  // 핀을 눌러 상세를 열 때는 안내 팝업을 닫는다(F7 닫힘 조건).
+  // 핀을 눌러 상세를 열 때는 안내 팝업을 닫는다(F7 닫힘 조건). 새로 고른 위치는
+  // 항상 목록 화면부터(겹침이면) — 이전 위치에서 고른 번호가 새 위치에 남으면 안 됨.
   function selectGroup(group) {
     setGuideOpen(false)
+    setSelectedIndex(null)
     setSelectedGroup(group)
   }
+
+  // 상세 열면 고른 핀만 또렷, 나머지는 흐리게(F24, 2026-11-01 확정). renderPins가
+  // 핀을 다시 그릴 때마다, 그리고 selectedGroup이 바뀔 때마다(핀을 새로 그리지
+  // 않고도) 호출한다 — 핀 1건이 아니라 여러 행사 묶음이면 "겹침 목록"이 아직 떠
+  // 있는 상태라 보고, 그 위치 전체를 하나의 단위로 또렷하게 둔다(목록이 떠 있는
+  // 동안은 흐리지 않는다는 spec과 같은 결과: 겹침 목록 화면 자체가 이미 상세
+  // 시트라, 지도는 "그 위치"만 또렷하면 충분하다).
+  function applyDimming() {
+    const group = selectedGroupRef.current
+    const idx = selectedIndexRef.current
+    const open = !!group && group.length > 0
+    const first = group?.[0]
+    const selPosKey =
+      open && first?.zone_id == null && first?.lat != null ? `${first.lat.toFixed(5)},${first.lng.toFixed(5)}` : null
+    const selZoneId = open && first?.zone_id != null ? first.zone_id : null
+    // 겹침 목록(group.length>1)에서 번호를 골랐을 때만 "그 행사"가 따로 또렷해지고
+    // 대표 핀(+N 딱지 포함)은 뒤에서 흐려진다(Figma 419:2724). 목록이 아직 떠 있으면
+    // (idx==null) 그 자리 전체를 하나의 단위로 또렷하게 둔다 — 지금과 같음.
+    const chosen = open && group.length > 1 && idx != null ? group[idx] : null
+
+    markerInstancesRef.current.forEach(({ el, posKey }) => {
+      const atSelected = open && posKey === selPosKey
+      const selected = atSelected && !chosen
+      el.classList.toggle('map-pin--dimmed', open && (!atSelected || !!chosen))
+      el.classList.toggle('map-pin--selected', selected)
+    })
+    zoneRecordsRef.current.forEach(({ zoneId, lineWhite, line, startEl, endEl }) => {
+      const selected = open && zoneId === selZoneId
+      const dimmed = open && !selected
+      startEl.classList.toggle('map-pin--dimmed', dimmed)
+      startEl.classList.toggle('map-pin--selected', selected)
+      endEl.classList.toggle('map-pin--dimmed', dimmed)
+      line.setOptions({ strokeOpacity: dimmed ? 0.35 : 1 })
+      lineWhite.setOptions({ strokeOpacity: dimmed ? 0.35 : 1 })
+    })
+
+    // 고른 행사만의 "제 핀" — 대표 핀 자리 위, 선택됨 크기로 따로 띄운다.
+    const kakao = window.kakao
+    const map = mapObjRef.current
+    if (chosen && kakao && map && chosen.lat != null && chosen.lng != null) {
+      const kind = pinKind(chosen, nowRef.current)
+      const el = chosenOverlayRef.current?.el ?? document.createElement('div')
+      el.className = `map-pin map-pin--${kind} map-pin--selected`
+      const food = hasFood(chosen)
+      if (kind === 'later') {
+        el.classList.add('map-pin-tag')
+        el.innerHTML = tagMarkup(chosen, chosen.category, food)
+      } else {
+        const fillVar =
+          kind === 'ended' ? 'var(--color-marker-ended)' : kind === 'live' ? 'var(--color-status-danger)' : 'var(--color-marker-active)'
+        el.innerHTML = dropMarkup(kind, fillVar, chosen.category, food)
+      }
+      const position = new kakao.maps.LatLng(chosen.lat, chosen.lng)
+      if (chosenOverlayRef.current) {
+        chosenOverlayRef.current.overlay.setPosition(position)
+        chosenOverlayRef.current.overlay.setMap(map)
+      } else {
+        chosenOverlayRef.current = {
+          el,
+          overlay: new kakao.maps.CustomOverlay({
+            map,
+            position,
+            content: el,
+            xAnchor: 0.5,
+            yAnchor: 1,
+            zIndex: 50,
+            clickable: false,
+          }),
+        }
+      }
+    } else if (chosenOverlayRef.current) {
+      chosenOverlayRef.current.overlay.setMap(null)
+    }
+  }
+
+  // 핀을 새로 그리지 않는 선택 변경(핀 클릭·겹침 목록에서 고르기·검색 결과 선택·
+  // 닫기)에도 바로 반영.
+  useEffect(() => {
+    applyDimming()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGroup, selectedIndex])
 
   // 안내 팝업 바깥 클릭·Esc로 닫기 — 모바일도 열리므로 PC 전용인 useOutsideClick은
   // 안 쓰고 여기서 직접 감지한다.
@@ -661,10 +793,11 @@ export default function MapView({ onAddClick }) {
   function showToast(type, message, opts = {}) {
     clearTimeout(toastTimerRef.current)
     setToast({ type, message, ...opts })
-    // 액션 버튼(예: "다시 시도")이 있는 토스트만 사용자가 누르거나 다음 토스트가
-    // 뜰 때까지 유지하고, 그 외에는 짧게 보여주고 자동으로 닫는다.
-    if (!opts.actionLabel) {
-      toastTimerRef.current = setTimeout(() => setToast(null), 2600)
+    // 액션 버튼이 있는 토스트는 기본적으로 사용자가 누르거나 다음 토스트가 뜰 때까지
+    // 유지한다 — durationMs를 명시한 경우만(F25 초기화 칩 되돌리기, 3초) 그래도 닫는다.
+    const duration = opts.durationMs ?? (opts.actionLabel ? null : 2600)
+    if (duration) {
+      toastTimerRef.current = setTimeout(() => setToast(null), duration)
     }
   }
 
@@ -675,20 +808,28 @@ export default function MapView({ onAddClick }) {
 
   // 캐시된 events로 다시 그린다 — 네트워크 요청 없음.
   function renderPins(map, kakao, events) {
-    markerInstancesRef.current.forEach((m) => m.setMap(null))
+    markerInstancesRef.current.forEach((r) => r.overlay.setMap(null))
     zoneInstancesRef.current.forEach((m) => m.setMap(null))
     const withCoords = events.filter((e) => e.lat != null && e.lng != null)
     // 구간형 행사(F18)는 핀이 아니라 선으로 그리고, "여러 행사 핀"(F16) 묶음에도
     // 안 들어간다 — 완전히 다른 렌더링 경로를 타서 자연히 섞이지 않는다.
     const allPointEvents = withCoords.filter((e) => !isZoneEvent(e))
     const allZoneGroups = groupEventsByZone(withCoords.filter(isZoneEvent))
+    // food 칸이 응답에 있는지 이번 데이터로 바로 판단(F25 part2) — foodFieldExists
+    // state는 한 렌더 뒤처져서, 복원된 food 필터가 응답 오기 전까지 행사를 다 가리는
+    // 버그가 있었다. 이번 pass의 필터링에는 state 대신 이 지역 값을 쓴다.
+    const foodKnown = allPointEvents.some((e) => e.food !== undefined)
+    const effectiveFilter = filter.food && !foodKnown ? { ...filter, food: false } : filter
     // 분류 칩·내 관심 필터(F21) — 구간은 분류 필터를 안 타고 zones 스위치로만 켜고 끈다.
-    const pointEvents = allPointEvents.filter((e) => matchesFilter(e, filter))
+    const pointEvents = allPointEvents.filter((e) => matchesFilter(e, effectiveFilter))
     const zoneGroups = filter.zones ? allZoneGroups : []
 
     const groups = groupEventsByLocation(pointEvents)
     markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, selectGroup, nowRef.current)
-    zoneInstancesRef.current = renderZoneOverlays(map, kakao, zoneGroups, selectZone, nowRef.current)
+    const zoneResult = renderZoneOverlays(map, kakao, zoneGroups, selectZone, nowRef.current)
+    zoneInstancesRef.current = zoneResult.cleanup
+    zoneRecordsRef.current = zoneResult.records
+    applyDimming()
 
     // 구간은 점 수와 무관하게 zone_id 하나당 하나로 세고(F18), 끊어진 구간끼리
     // event_group_id를 공유하면 그마저 하나로 더 묶는다(F23). 점 마커도 같은 키를
@@ -711,7 +852,7 @@ export default function MapView({ onAddClick }) {
       counts[key] = (counts[key] || 0) + 1
     }
     setCategoryCounts(counts)
-    setFoodFieldExists(allPointEvents.some((e) => e.food !== undefined))
+    setFoodFieldExists(foodKnown)
   }
 
   // silent=true면 로딩/에러 UI 없이 조용히 재조회(제보 성공 후 핀 색 갱신용).
@@ -747,9 +888,12 @@ export default function MapView({ onAddClick }) {
     loadKakaoSdk(KAKAO_APP_KEY)
       .then((kakao) => {
         if (cancelled || !mapContainerRef.current) return
+        // 지도 위치·확대 기억(F25 part3) — 12시간 안에 다시 연 경우만, 공유 링크·검색·
+        // "내 위치"처럼 더 우선인 시작 위치가 없을 때의 기본값으로만 끼워 넣는다.
+        const savedPosition = readMapPosition()
         const map = new kakao.maps.Map(mapContainerRef.current, {
-          center: new kakao.maps.LatLng(MAP_CENTER.lat, MAP_CENTER.lng),
-          level: PIN_BASE_LEVEL,
+          center: new kakao.maps.LatLng(savedPosition?.lat ?? MAP_CENTER.lat, savedPosition?.lng ?? MAP_CENTER.lng),
+          level: savedPosition?.level ?? PIN_BASE_LEVEL,
         })
         mapObjRef.current = map
         setStatus('ready')
@@ -796,6 +940,13 @@ export default function MapView({ onAddClick }) {
         kakao.maps.event.addListener(map, 'dragstart', hideChips)
         kakao.maps.event.addListener(map, 'zoom_start', hideChips)
         kakao.maps.event.addListener(map, 'idle', scheduleShowChips)
+
+        // 멈출 때마다 저장(F25 part3) — 공유 링크로 들어온 뒤처럼 더 우선인 시작 위치는
+        // 이 저장값을 덮어쓸 뿐 충돌은 없다(다음 방문의 기본값일 뿐이라서).
+        kakao.maps.event.addListener(map, 'idle', () => {
+          const center = map.getCenter()
+          writeMapPosition({ lat: center.getLat(), lng: center.getLng(), level: map.getLevel(), savedAt: Date.now() })
+        })
       })
       .catch((err) => {
         if (cancelled) return
@@ -1023,6 +1174,7 @@ export default function MapView({ onAddClick }) {
                 onToggleCat={toggleCat}
                 onToggleFood={toggleFood}
                 onOpenSheet={() => setFilterSheetOpen(true)}
+                onReset={resetFilterWithUndo}
                 showFood={foodFieldExists}
               />
               <div className="map-status-badge" ref={guideRef}>
@@ -1097,7 +1249,7 @@ export default function MapView({ onAddClick }) {
                 onToggleCat={toggleCat}
                 onToggleFood={toggleFood}
                 onOpenFilterSheet={() => setFilterSheetOpen(true)}
-                onResetFilter={resetFilter}
+                onResetFilter={resetFilterWithUndo}
                 showFood={foodFieldExists}
               />
             </div>
@@ -1307,6 +1459,8 @@ export default function MapView({ onAddClick }) {
 
         <MarkerDetailSheet
           group={selectedGroup}
+          subIndex={selectedIndex}
+          onSubIndexChange={setSelectedIndex}
           onClose={() => setSelectedGroup(null)}
           me={me}
           now={now}

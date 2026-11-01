@@ -88,6 +88,8 @@ function EventPhoto({ src, alt, onBack }) {
 // onRefreshMarkers: 제보 성공 후 지도 핀 색(회색 전환 등)을 조용히 갱신.
 export default function MarkerDetailSheet({
   group,
+  subIndex,
+  onSubIndexChange,
   onClose,
   me,
   now,
@@ -95,15 +97,15 @@ export default function MarkerDetailSheet({
   onReportError,
   onRefreshMarkers,
 }) {
-  const [subIndex, setSubIndex] = useState(null)
   const sheetRef = useRef(null)
   // PC는 배경 딤 없이 지도 위에 떠서(계속 조작 가능하게) backdrop onClick이 안
   // 먹는다 — 바깥 클릭 시 닫히게 별도로 감지(§useOutsideClick, 2026-09-16).
   useOutsideClick(sheetRef, onClose, Boolean(group && group.length > 0))
 
-  // 다른 위치를 열면 목록 화면으로 리셋한다.
+  // subIndex는 MapView가 들고 있음(F24 — 지도 쪽이 "어느 핀을 또렷하게 둘지"
+  // 알아야 해서 끌어올림). 다른 위치를 열면 목록 화면으로 리셋은 MapView의
+  // selectGroup/selectZone이 이미 처리 — 여기서는 드래그 상태만 리셋.
   useEffect(() => {
-    setSubIndex(null)
     setDragY(0)
   }, [group])
 
@@ -172,14 +174,14 @@ export default function MarkerDetailSheet({
         </div>
 
         {showList ? (
-          <SheetList group={group} me={me} now={now} onPick={setSubIndex} />
+          <SheetList group={group} me={me} now={now} onPick={onSubIndexChange} />
         ) : (
           <SheetDetail
             key={event.id ?? event.title}
             event={event}
             me={me}
             now={now}
-            onBack={group.length > 1 ? () => setSubIndex(null) : null}
+            onBack={group.length > 1 ? () => onSubIndexChange(null) : null}
             onClose={onClose}
             onReportSuccess={onReportSuccess}
             onReportError={onReportError}

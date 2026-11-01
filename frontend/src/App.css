@@ -146,15 +146,23 @@
    같이 숨긴다(.map-filter-area--hidden, S7). 칩 줄이 이제 이 자리의 margin-top을
    맡아서 안쪽 .map-status-badge는 0으로 내린다. */
 .map-filter-area {
+  align-self: stretch;
+  min-width: 0;
   margin-top: var(--spacing-sm);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
   transition: opacity 0.15s ease-out;
+  pointer-events: none;
+}
+
+.map-filter-area > * {
+  pointer-events: auto;
 }
 
 .map-filter-area .map-status-badge {
   margin-top: 0;
+  align-self: flex-start;
 }
 
 .map-filter-area--hidden {
@@ -169,17 +177,51 @@
 }
 
 /* 분류 칩 줄 — 필터 아이콘 칩·식사 아이콘 칩(글자 없음, 32px 원) + 칸막이 + 분류
-   칩(짧은 이름). 390px 한 줄에 다 들어가고, 더 좁으면 가로로 밀린다(Figma 375:1328). */
+   칩(짧은 이름). 390px 한 줄에 다 들어가고, 더 좁으면 가로로 밀린다(Figma 375:1328).
+   width:max-content + max-width:100%가 핵심(F25, 2026-11-01) — .map-filter-area가
+   align-self:stretch로 화면 폭을 받아도, 이 줄 자체를 그 폭에 맞춰 늘리지 않고
+   content 그대로의 폭(max-content)으로 재야 overflow-x:auto가 넘칠 걸 감지해서 밀린다.
+   좌우로는 .map-top의 16px 패딩을 음수 마진으로 뚫고 나가 화면 끝까지 밀리는 영역을
+   넓히고, 자기 패딩 16px로 칩의 시작 위치(검색창 왼쪽 선)는 그대로 맞춘다. */
 .filter-chip-row {
   display: flex;
   align-items: center;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
+  width: max-content;
+  max-width: calc(100% + var(--spacing-lg) * 2);
+  margin: 0 calc(var(--spacing-lg) * -1);
+  padding: 2px var(--spacing-lg); /* 세로 2px — 칩 그림자가 스크롤 트랙에 잘리지 않게 */
+  /* 넘칠 때만 가장자리 32px 흐림(화살표 버튼 없음) — 안 넘치는 폭에서는 표시 없음. */
+  mask-image: linear-gradient(to right, black, black);
+  -webkit-mask-image: linear-gradient(to right, black, black);
 }
 
 .filter-chip-row::-webkit-scrollbar {
   display: none;
+}
+
+.filter-chip-row--fade-end {
+  mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+}
+
+.filter-chip-row--fade-start {
+  mask-image: linear-gradient(to left, black calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(to left, black calc(100% - 32px), transparent);
+}
+
+.filter-chip-row--fade-start.filter-chip-row--fade-end {
+  mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
+}
+
+/* 초기화 칩(F25 part4) — 밀어도 왼쪽에 고정, 분류·식사·간식 중 하나라도 켜졌을 때만. */
+.filter-chip--reset {
+  position: sticky;
+  left: 0;
+  z-index: 1;
 }
 
 .filter-chip {
@@ -762,6 +804,31 @@
 
 .map-pin--ended::after {
   inset: -12px;
+}
+
+/* 상세 열면 고른 핀만 또렷, 나머지 흐리게(F24, 2026-11-01 확정). 공용 유틸이라
+   .map-pin-zone-end(구간 끝 점)에도 그대로 붙는다. */
+.map-pin--dimmed,
+.map-pin-zone-end.map-pin--dimmed {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-pin--dimmed,
+  .map-pin-zone-end.map-pin--dimmed {
+    transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+  }
+}
+
+/* 지금 진행 중 번짐도 같이 흐려진다 — ::before는 opacity 규칙을 못 상속해서 따로. */
+.map-pin--live.map-pin--dimmed::before {
+  opacity: 0.08;
+}
+
+/* 고른 핀 — 1.15배로 키우고 맨 위로. --pin-scale(줌 배율)에 곱해서 확대 중에도 비율 유지. */
+.map-pin--selected {
+  transform: scale(calc(var(--pin-scale, 1) * 1.15));
+  z-index: 20;
 }
 
 /* 물방울 본체 — Figma 실제 경로를 그대로 비례 축소해 썼다(MapView.jsx PIN_PATH).

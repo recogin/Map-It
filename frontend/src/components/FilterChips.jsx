@@ -1,14 +1,63 @@
 // frontend/src/components/FilterChips.jsx
 // F21(2026-10-25) 분류 칩 줄 — 지도는 검색창 아래·상단 딱지 줄 위, 일정은
 // 이번 주·전체 토글 아래. 지도·일정 둘 다 같은 filterState를 받아 쓴다.
+// F25(2026-11-01, Figma 422:69 확정) — 가로 스크롤 끝 흐림 + 직전 위치 복원 +
+// 초기화 칩을 여기 한 곳에 추가해서 지도·일정 둘 다 같이 받는다.
+import { useEffect, useRef, useState } from 'react'
 import { CATEGORY_CHIPS } from '../eventFormat'
 import { isFilterActive } from '../filterState'
-import { FilterIcon, FoodIcon } from '../icons'
+import { FilterIcon, FoodIcon, RefreshIcon } from '../icons'
 
-export default function FilterChips({ filter, onToggleCat, onToggleFood, onOpenSheet, showFood }) {
+export default function FilterChips({ filter, onToggleCat, onToggleFood, onOpenSheet, onReset, showFood }) {
   const anyActive = isFilterActive(filter)
+  const rowRef = useRef(null)
+  const [fade, setFade] = useState({ start: false, end: false })
+
+  function updateFade() {
+    const el = rowRef.current
+    if (!el) return
+    setFade({
+      start: el.scrollLeft > 1,
+      end: el.scrollLeft < el.scrollWidth - el.clientWidth - 1,
+    })
+  }
+
+  // 다시 열었을 때 켜 둔 칩이 보이는 데까지 밀어 둔 채 시작(F25 part1 확정) —
+  // 애니메이션 없이, 여러 개면 맨 끝(마지막) 것까지.
+  useEffect(() => {
+    const el = rowRef.current
+    if (!el) return
+    const on = el.querySelectorAll('.filter-chip--on')
+    if (on.length > 0) on[on.length - 1].scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    updateFade()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // PC는 세로 휠을 가로 스크롤로(F25 part1 확정).
+  function handleWheel(e) {
+    const el = rowRef.current
+    if (!el || e.deltaY === 0) return
+    el.scrollLeft += e.deltaY
+    e.preventDefault()
+  }
+
   return (
-    <div className="filter-chip-row">
+    <div
+      ref={rowRef}
+      className={`filter-chip-row${fade.start ? ' filter-chip-row--fade-start' : ''}${fade.end ? ' filter-chip-row--fade-end' : ''}`}
+      onScroll={updateFade}
+      onWheel={handleWheel}
+    >
+      {anyActive && (
+        <button
+          type="button"
+          className="filter-chip filter-chip--icon filter-chip--reset"
+          onClick={onReset}
+          aria-label="보기 설정 초기화"
+        >
+          <RefreshIcon />
+        </button>
+      )}
       <button
         type="button"
         className={`filter-chip filter-chip--icon${anyActive ? ' filter-chip--on' : ''}`}

@@ -9,7 +9,7 @@ import {
   hasFood,
   foodLabel,
 } from '../eventFormat'
-import { matchesFilter, isFilterActive } from '../filterState'
+import { matchesFilter, isFilterActive, readAgendaScope, writeAgendaScope } from '../filterState'
 import { CalendarDaysIcon, CircleAlertIcon, SpinnerArcIcon } from '../icons'
 import FilterChips from './FilterChips'
 
@@ -161,7 +161,12 @@ export default function AgendaView({
   onResetFilter,
   showFood,
 }) {
-  const [scope, setScope] = useState('week')
+  // 직전 범위 기억(F25 part3, 2026-11-01 확정) — 기본은 그대로 "이번 주".
+  const [scope, setScopeState] = useState(readAgendaScope)
+  function setScope(next) {
+    setScopeState(next)
+    writeAgendaScope(next)
+  }
 
   if (loading) {
     return (
@@ -258,6 +263,7 @@ export default function AgendaView({
         onToggleCat={onToggleCat}
         onToggleFood={onToggleFood}
         onOpenSheet={onOpenFilterSheet}
+        onReset={onResetFilter}
         showFood={showFood}
       />
       {groups.length === 0 ? (
