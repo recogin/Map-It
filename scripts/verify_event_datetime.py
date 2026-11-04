@@ -30,11 +30,15 @@ enrich_categories.py와 같은 이유로 KVPN 전용 TS 서버를 쓰기 때문�
      (2026-10-27, 사용자 제보 — "창업인 동반성장 Fair"처럼 이틀간 매일
      13:00~16:00인 행사가 연속 행사로 보일 수 있는 문제. 두 문제는 원인과
      조치가 완전히 다르므로 Slack 알림에서도 섞지 않고 구분함).
-  4. building_code가 있는 마커만 verify_location()으로 "건물 이름만 있고
-     세부 장소가 없는지" 따로 판정(2026-10-29, 사용자 제보 — 실사례 6건을
+  4. 모든 마커를 verify_location()으로 "건물 이름만 있고 세부 장소가 없는지"
+     + "건물 자체를 못 찾았는지" 판정(2026-10-29, 사용자 제보 — 실사례 6건을
      core/regex_utils.py 패턴 보강으로 고쳤지만, 정규식 구조상 또 다른
      새 표기가 나오면 또 놓칠 수 있어서 날짜/시간과 같은 안전망을 둠).
-     room/location_raw는 PATCH API가 아직 없어서(날짜/시간과 같은 사정)
+     2026-11-04 전엔 building_code 없는 마커를 호출부가 걸러서, 건물명 자체를
+     정규식이 못 찾은 경우(영문 표기 등, 실사례: 마커 652)가 이 안전망을
+     전혀 안 거쳤음 — 걸러내지 않고 VERIFY_LOCATION_SYSTEM_PROMPT가 건물
+     누락도 같이 판정하도록 넓힘. building_code/building_name/lat/lng/
+     room/location_raw 전부 PATCH API가 아직 없어서(날짜/시간과 같은 사정)
      교정은 못 하고 Slack 알림만.
   5. 셋 중 하나라도 있으면 Slack으로 종류별 건수 + 마커별 사유 알림
      (0건이면 알림 없음).
@@ -123,9 +127,11 @@ def decide_datetime_action(marker: dict, verify_fn=verify_datetime) -> dict:
 
 
 def decide_location_action(marker: dict, verify_fn=verify_location) -> dict:
-    """마커 1건의 장소 상세정보를 검증한다. building_code가 없는 마커는 호출부가
-    아예 걸러야 함(건물 자체가 없으면 "건물만 있고 세부 장소가 없다"는 판정이
-    의미 없음)."""
+    """마커 1건의 장소 상세정보를 검증한다. building_code가 없는 마커도 대상 —
+    2026-11-04 전엔 호출부가 그런 마커를 걸러서, 정규식이 건물명 자체를 못 찾은
+    경우(영문 표기 등)가 LLM 안전망을 전혀 안 거쳤음(실사례: 마커 652 "KAIST
+    Natural Science Building" 영문 표기, 사용자 제보로 발견). VERIFY_LOCATION_SYSTEM_PROMPT가
+    건물 누락 여부도 같이 판정하도록 넓어져서 더 이상 걸러낼 필요 없음."""
     hand_edited = set(marker.get("hand_edited_fields") or [])
     if hand_edited & set(_LOCATION_FIELDS):
         return {"action": "skip", "reason": "손으로 고친 장소가 있어서 건너뜀"}
@@ -220,8 +226,6 @@ def main() -> None:
                 recurring_flagged.append((marker_id, marker["title"], decision["recurring_reason"]))
                 print(f"  #{marker_id} 매일반복 확인 필요: {marker['title']} — {decision['recurring_reason']}")
 
-        if not marker.get("building_code"):
-            continue  # 건물 자체가 없으면 "건물만 있고 세부 장소 없음" 판정이 의미 없음
         time.sleep(REQUEST_INTERVAL_SEC)
         loc_decision = decide_location_action(marker)
         if loc_decision["action"] == "skip":
