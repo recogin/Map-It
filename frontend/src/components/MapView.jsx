@@ -622,6 +622,11 @@ export default function MapView({ onAddClick }) {
   const guideRef = useRef(null)
   // 분류 칩·내 관심 필터(F21, 2026-10-25) — 지도·일정이 같은 상태를 로컬에 저장해 쓴다.
   const [filter, setFilter] = useState(readFilter)
+  // 45초 폴링(§2-4)이 마운트 시점 closure로 renderPins를 부르면 그때의 filter로
+  // 되돌아가 버린다(2026-11-04, 사용자 제보 — 필터가 "시간 지나면 풀림"). now처럼
+  // ref로도 최신값을 들고 있는다.
+  const filterRef = useRef(filter)
+  filterRef.current = filter
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
   // 지도를 끌거나 확대/축소하는 동안 칩 줄·상단 딱지·"?"를 숨긴다(F21 S7, drag-hide).
   const [chipsHidden, setChipsHidden] = useState(false)
@@ -819,10 +824,11 @@ export default function MapView({ onAddClick }) {
     // state는 한 렌더 뒤처져서, 복원된 food 필터가 응답 오기 전까지 행사를 다 가리는
     // 버그가 있었다. 이번 pass의 필터링에는 state 대신 이 지역 값을 쓴다.
     const foodKnown = allPointEvents.some((e) => e.food !== undefined)
-    const effectiveFilter = filter.food && !foodKnown ? { ...filter, food: false } : filter
+    const currentFilter = filterRef.current
+    const effectiveFilter = currentFilter.food && !foodKnown ? { ...currentFilter, food: false } : currentFilter
     // 분류 칩·내 관심 필터(F21) — 구간은 분류 필터를 안 타고 zones 스위치로만 켜고 끈다.
     const pointEvents = allPointEvents.filter((e) => matchesFilter(e, effectiveFilter))
-    const zoneGroups = filter.zones ? allZoneGroups : []
+    const zoneGroups = currentFilter.zones ? allZoneGroups : []
 
     const groups = groupEventsByLocation(pointEvents)
     markerInstancesRef.current = renderMarkerGroups(map, kakao, groups, selectGroup, nowRef.current)
