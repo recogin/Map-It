@@ -210,6 +210,13 @@ def _chat_gemini(system_prompt: str, user_content: str) -> dict:
         except Exception as e:  # noqa: BLE001 — 타임아웃/HTTP 오류/JSON 파싱 오류 전부 재시도 대상
             last_error = e
             print(f"[llm_ts] Gemini 호출 실패(시도 {attempt + 1}/{_RETRIES}): {e}")
+            # 무료 티어 분당 호출 제한이 TS 서버보다 빡빡해서 429가 자주 남
+            # (2026-11-04, scripts/verify_event_datetime.py 백로그 처리 중
+            # 50건 중 8건이 재시도 3번 다 429로 스킵됨 — 호출 사이 기본 간격
+            # (REQUEST_INTERVAL_SEC=2)으로는 안 부족함). 429만 지수 백오프로
+            # 더 기다렸다가 재시도.
+            if "429" in str(e) and attempt < _RETRIES - 1:
+                time.sleep(10 * (attempt + 1))
 
     raise LlmTsError(str(last_error))
 
