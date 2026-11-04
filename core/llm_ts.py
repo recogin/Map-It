@@ -1,26 +1,39 @@
 """
 core/llm_ts.py
-Map-It — 학과(TS/융인) fablab 서버 LLM 클라이언트 (제목 가공 + 종류 분류 + 내용 요약)
+Map-It — 분류/요약/사후검증용 LLM 클라이언트 (제목 가공 + 종류 분류 + 내용 요약)
 
-OpenAI 호환 chat/completions API. KVPN 전용 내부망 서버라 GitHub Actions
-(클라우드 러너)에서 호출 불가 확인됨(2026-10-12, DNS는 풀리는데 TCP 연결이
-10초 타임아웃으로 막힘) — 그래서 scripts/enrich_categories.py는 CI가 아니라
-사용자 PC에서 Windows 작업 스케줄러로 주기 실행한다(core/extractor_regex.py의
-수집·추출 자체는 그대로 CI에서 돈다 — 분류/요약만 로컬 전용).
+원래 학과(TS/융인) fablab 서버(KVPN 전용, OpenAI 호환 chat/completions) 전용이었음 —
+GitHub Actions(클라우드 러너)에서 호출 불가 확인됨(2026-10-12, DNS는 풀리는데 TCP
+연결이 10초 타임아웃으로 막힘). 2026-11-04, 그 서버가 며칠째(비 때문에 추정) 복구
+안 되자 사용자 결정으로 Google Gemini API를 폴백으로 추가함 — 공지가 전부 공개
+행사 정보라 외부 서버로 나가도 문제없다고 확인함.
 
-.env:
+`_chat()`이 .env를 보고 자동으로 고른다: `GOOGLE_API_KEY`가 있으면 Gemini를 쓰고,
+없으면 기존 TS 서버로 간다 — 융인 서버 복구되면 .env에서 GOOGLE_API_KEY만 지우면
+코드 안 건드리고 원래대로 돌아감. scripts/enrich_categories.py는 여전히 CI가 아니라
+사용자 PC에서 도는데, 이제 Gemini 경로일 땐 KVPN이 필요 없어서 CI로 옮길 수도
+있음(아직 안 옮김 — TS 서버 복구 가능성이 남아있어서 보류).
+
+.env (TS 서버 경로):
   TS_BASE_URL   예: http://chat.융인.서버.한국/api (TS_ID/TS_PW는 API_KEY를 처음
                 발급받을 때만 필요했던 것 — 발급 후엔 TS_API_KEY만으로 Bearer 인증)
   TS_API_KEY
   TS_MODEL      예: Qwen3.8-Flash-Next-NVFP4
 
-추론형(thinking) 모델. 기본 reasoning_effort가 서버 쪽 기본값 "xhigh"라 짧은 공지
-하나에도 reasoning만 3000토큰 넘게 썼었음(2026-10-16 실측, 174초). 이 작업(제목
-정리+분류+요약)엔 그 정도 추론이 필요 없어서 `reasoning_effort="low"`로 낮춤 —
-같은 공지가 reasoning 1500토큰대·78초로 줄고 결과 품질도 그대로(모델이 하나뿐이라
-"가벼운 모델로 바꾸기"가 아니라 "같은 모델의 추론 강도를 낮추기"로 해결).
-`_MAX_TOKENS`가 모자라면 reasoning 중간에 끊겨 답이 통째로 비니, 이 값은 줄일 때
-`reasoning_effort`를 더 낮추지 않는 한 같이 줄이지 말 것.
+.env (Gemini 경로):
+  GOOGLE_API_KEY
+  GOOGLE_MODEL  선택, 기본값 gemini-3.5-flash-lite(무료 티어, 2026-11-04 확인 —
+                2.x 세대는 신규 발급 키엔 전부 404 "no longer available to
+                new users", 3.8-flash는 503 과부하만 계속 나서 가벼운
+                flash-lite로 정착함)
+
+TS 서버는 추론형(thinking) 모델이라 기본 reasoning_effort가 서버 쪽 기본값
+"xhigh"라 짧은 공지 하나에도 reasoning만 3000토큰 넘게 썼었음(2026-10-16 실측,
+174초). 이 작업(제목 정리+분류+요약)엔 그 정도 추론이 필요 없어서
+`reasoning_effort="low"`로 낮춤 — 같은 공지가 reasoning 1500토큰대·78초로 줄고
+결과 품질도 그대로. `_MAX_TOKENS`가 모자라면 reasoning 중간에 끊겨 답이 통째로
+비니, 이 값은 줄일 때 `reasoning_effort`를 더 낮추지 않는 한 같이 줄이지 말 것.
+Gemini(gemini-2.0-flash)는 추론형이 아니라 이 설정들이 적용 안 됨.
 """
 
 import json
@@ -114,10 +127,8 @@ def _strip_code_fence(content: str) -> str:
     return content.strip()
 
 
-def _chat(system_prompt: str, user_content: str) -> dict:
-    """TS 서버에 system/user 메시지 한 쌍을 보내고 JSON 응답을 돌려준다.
-    classify_and_summarize()·verify_datetime() 둘 다 쓰는 공용 호출부
-    (2026-10-25, 날짜/시간 사후 검증 추가하며 분리)."""
+def _chat_ts(system_prompt: str, user_content: str) -> dict:
+    """원래 경로 — 학과(TS/융인) 서버."""
     base_url = os.environ["TS_BASE_URL"].rstrip("/")
     api_key = os.environ["TS_API_KEY"]
     model = os.environ["TS_MODEL"]
@@ -150,9 +161,59 @@ def _chat(system_prompt: str, user_content: str) -> dict:
             return json.loads(_strip_code_fence(content))
         except Exception as e:  # noqa: BLE001 — 타임아웃/HTTP 오류/JSON 파싱 오류 전부 재시도 대상
             last_error = e
-            print(f"[llm_ts] 호출 실패(시도 {attempt + 1}/{_RETRIES}): {e}")
+            print(f"[llm_ts] TS 서버 호출 실패(시도 {attempt + 1}/{_RETRIES}): {e}")
 
     raise LlmTsError(str(last_error))
+
+
+def _chat_gemini(system_prompt: str, user_content: str) -> dict:
+    """폴백 경로 — Google Gemini API(2026-11-04, TS 서버 장기 장애 대응).
+    responseMimeType을 json으로 고정해서 코드블록으로 감싸 보내는 일이 거의
+    없지만, 그래도 안전하게 _strip_code_fence를 그대로 거친다."""
+    api_key = os.environ["GOOGLE_API_KEY"]
+    model = os.environ.get("GOOGLE_MODEL", "gemini-3.5-flash-lite")
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    last_error: Exception | None = None
+    for attempt in range(_RETRIES):
+        try:
+            resp = requests.post(
+                url,
+                params={"key": api_key},
+                json={
+                    "system_instruction": {"parts": [{"text": system_prompt}]},
+                    "contents": [{"role": "user", "parts": [{"text": user_content}]}],
+                    "generationConfig": {
+                        "temperature": 0,
+                        "maxOutputTokens": _MAX_TOKENS,
+                        "responseMimeType": "application/json",
+                        # thinkingConfig로 reasoning을 끄려 했는데 이 모델에서
+                        # 400 Bad Request만 남(2026-11-04 확인) — 안 끄고 둠.
+                        # 응답 자체엔 문제 없이 나옴, thoughtSignature가 같이
+                        # 오지만 text 파싱엔 안 걸림.
+                    },
+                },
+                timeout=_TIMEOUT_SEC,
+            )
+            resp.raise_for_status()
+            candidate = resp.json()["candidates"][0]
+            content = candidate["content"]["parts"][0]["text"]
+            return json.loads(_strip_code_fence(content))
+        except Exception as e:  # noqa: BLE001 — 타임아웃/HTTP 오류/JSON 파싱 오류 전부 재시도 대상
+            last_error = e
+            print(f"[llm_ts] Gemini 호출 실패(시도 {attempt + 1}/{_RETRIES}): {e}")
+
+    raise LlmTsError(str(last_error))
+
+
+def _chat(system_prompt: str, user_content: str) -> dict:
+    """system/user 메시지 한 쌍을 보내고 JSON 응답을 돌려준다.
+    classify_and_summarize()·verify_datetime()·verify_location() 전부 쓰는
+    공용 호출부(2026-10-25, 날짜/시간 사후 검증 추가하며 분리). GOOGLE_API_KEY가
+    있으면 Gemini, 없으면 TS 서버로 — 모듈 docstring 참고."""
+    if os.environ.get("GOOGLE_API_KEY"):
+        return _chat_gemini(system_prompt, user_content)
+    return _chat_ts(system_prompt, user_content)
 
 
 def classify_and_summarize(raw_text: str) -> dict:

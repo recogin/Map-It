@@ -30,6 +30,9 @@ def _env(monkeypatch):
     monkeypatch.setenv("TS_BASE_URL", "http://fake")
     monkeypatch.setenv("TS_API_KEY", "fake-key")
     monkeypatch.setenv("TS_MODEL", "fake-model")
+    # _chat()은 GOOGLE_API_KEY가 있으면 Gemini로 가므로(2026-11-04 폴백 추가),
+    # 이 파일의 테스트는 전부 TS 경로 전제라 실제 .env에 있을 수 있는 값을 지움.
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
 
 
 def test_valid_json_content_is_parsed(monkeypatch):
@@ -45,3 +48,29 @@ def test_empty_content_with_length_finish_raises_clear_error(monkeypatch):
     monkeypatch.setattr(llm_ts.requests, "post", lambda *a, **kw: _FakeResponse("", finish_reason="length"))
     with pytest.raises(LlmTsError, match="max_tokens"):
         classify_and_summarize("공지 본문")
+
+
+class _FakeGeminiResponse:
+    def __init__(self, text):
+        self._text = text
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return {"candidates": [{"content": {"parts": [{"text": self._text}]}}]}
+
+
+def test_google_api_key_present_routes_to_gemini(monkeypatch):
+    """2026-11-04 — GOOGLE_API_KEY가 있으면 TS 서버가 아니라 Gemini로 가야 함
+    (TS 서버 장기 장애 폴백). TS용 가짜 응답을 세팅해도 안 쓰여야 증명됨."""
+    monkeypatch.setenv("GOOGLE_API_KEY", "fake-google-key")
+    body = '{"title": "제목", "category": "행사", "summary": null, "is_event": true}'
+
+    def _fake_post(url, *a, **kw):
+        assert "generativelanguage.googleapis.com" in url
+        return _FakeGeminiResponse(body)
+
+    monkeypatch.setattr(llm_ts.requests, "post", _fake_post)
+    result = classify_and_summarize("공지 본문")
+    assert result == {"title": "제목", "category": "행사", "summary": None, "is_event": True}
