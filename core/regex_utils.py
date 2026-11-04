@@ -668,6 +668,9 @@ def _load_named_building_alternation() -> str:
         name = entry.get("name")
         if name:
             names.add(_TRAILING_CODE_PAREN_RE.sub("", name).strip())
+        name_en = entry.get("name_en")
+        if name_en:
+            names.add(_TRAILING_CODE_PAREN_RE.sub("", name_en).strip())
         for alias in entry.get("aliases") or []:
             if alias:
                 names.add(alias.strip())
