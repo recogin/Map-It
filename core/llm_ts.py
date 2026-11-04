@@ -198,7 +198,15 @@ def _chat_gemini(system_prompt: str, user_content: str) -> dict:
             resp.raise_for_status()
             candidate = resp.json()["candidates"][0]
             content = candidate["content"]["parts"][0]["text"]
-            return json.loads(_strip_code_fence(content))
+            parsed = json.loads(_strip_code_fence(content))
+            # responseMimeType="application/json"은 문법만 보장하고 모양은 안
+            # 보장해서, 스키마 없이 단일 객체를 요청해도 Gemini가 가끔 배열로
+            # 감싸서 돌려줌(2026-11-04 실사례 — "NVIDIA Robotics Day" 공지가
+            # [{...}]로 와서 호출부의 isinstance(result, dict) 검사에 걸림).
+            # 길이 1 배열이면 그 안의 객체로 풀어준다.
+            if isinstance(parsed, list) and len(parsed) == 1 and isinstance(parsed[0], dict):
+                parsed = parsed[0]
+            return parsed
         except Exception as e:  # noqa: BLE001 — 타임아웃/HTTP 오류/JSON 파싱 오류 전부 재시도 대상
             last_error = e
             print(f"[llm_ts] Gemini 호출 실패(시도 {attempt + 1}/{_RETRIES}): {e}")
@@ -216,12 +224,31 @@ def _chat(system_prompt: str, user_content: str) -> dict:
     return _chat_ts(system_prompt, user_content)
 
 
+# Gemini가 가끔 category를 한글 enum 대신 영어로 번역해서 돌려줌(2026-11-04
+# 실사례 — 발레 공연 공지에 "공연"이 아니라 "performances"). SYSTEM_PROMPT가
+# 한글로만 답하라고 못박아도 가끔 새는 거라, enrich_categories.py의
+# "알 수 없는 category" 검증에 걸리기 전에 여기서 되돌린다. TS 서버는 이런
+# 적이 없었지만 있어도 무해함(매칭 안 되면 그대로 통과).
+_CATEGORY_EN_TO_KO = {
+    "academic": "학술", "lecture": "강연", "talk": "강연",
+    "performance": "공연", "performances": "공연", "concert": "공연",
+    "event": "행사", "department briefing": "학과 설명회",
+    "construction": "공사/통제", "not an event": "비행사", "non-event": "비행사",
+}
+
+
 def classify_and_summarize(raw_text: str) -> dict:
     """
     공지 원문(raw_text)을 TS 서버에 보내서 {"title", "category", "summary",
     "is_event"}를 받는다. 재시도 소진 후에도 실패하면 LlmTsError.
     """
-    return _chat(SYSTEM_PROMPT, raw_text)
+    result = _chat(SYSTEM_PROMPT, raw_text)
+    category = result.get("category") if isinstance(result, dict) else None
+    if isinstance(category, str):
+        normalized = _CATEGORY_EN_TO_KO.get(category.strip().lower())
+        if normalized:
+            result["category"] = normalized
+    return result
 
 
 # 날짜/시간 사후 검증(2026-10-25, 사용자 제보 — "정규식 못 믿겠다"). 정규식을

@@ -74,3 +74,25 @@ def test_google_api_key_present_routes_to_gemini(monkeypatch):
     monkeypatch.setattr(llm_ts.requests, "post", _fake_post)
     result = classify_and_summarize("공지 본문")
     assert result == {"title": "제목", "category": "행사", "summary": None, "is_event": True}
+
+
+def test_gemini_array_wrapped_single_object_is_unwrapped(monkeypatch):
+    """2026-11-04 실사례 — "NVIDIA Robotics Day" 공지에서 Gemini가 단일 객체를
+    [{...}]로 감싸서 돌려줘서 enrich_categories.py의 isinstance(result, dict)
+    검사에 걸렸음(responseMimeType="application/json"은 문법만 보장, 모양은
+    보장 안 함)."""
+    monkeypatch.setenv("GOOGLE_API_KEY", "fake-google-key")
+    body = '[{"title": "제목", "category": "행사", "summary": null, "is_event": true}]'
+    monkeypatch.setattr(llm_ts.requests, "post", lambda *a, **kw: _FakeGeminiResponse(body))
+    result = classify_and_summarize("공지 본문")
+    assert result == {"title": "제목", "category": "행사", "summary": None, "is_event": True}
+
+
+def test_gemini_english_category_is_normalized_to_korean(monkeypatch):
+    """2026-11-04 실사례 — 발레 공연 공지에 category가 "공연"이 아니라 영어
+    "performances"로 샘(SYSTEM_PROMPT가 한글 enum만 쓰라고 못박아도 가끔 샘)."""
+    monkeypatch.setenv("GOOGLE_API_KEY", "fake-google-key")
+    body = '{"title": "제목", "category": "performances", "summary": null, "is_event": true}'
+    monkeypatch.setattr(llm_ts.requests, "post", lambda *a, **kw: _FakeGeminiResponse(body))
+    result = classify_and_summarize("공지 본문")
+    assert result["category"] == "공연"
