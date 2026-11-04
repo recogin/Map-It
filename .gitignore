@@ -216,6 +216,10 @@ deploy/worker/node_modules/
 deploy/worker/.wrangler/
 deploy/worker/.dev.vars
 
+# 레포 루트에서 npx wrangler d1 execute 등을 돌릴 때 생기는 로컬 캐시(2026-11-04,
+# 자동화 세션이 레포 루트에서 D1 직접 SQL 실행하면서 생김 — 비어있던 패턴).
+.wrangler/
+
 .claude/
 
 # Map-It — legacy/experimental code kept locally for reference, not on GitHub
