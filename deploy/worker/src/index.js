@@ -18,7 +18,7 @@
  *   POST   /admin/markers/:id/result  Bearer — { result: kaist|postech|null } 경기 결과 설정(카포전 깃발)
  *   DELETE /admin/reports/:id         Bearer — 제보 1건만 삭제(moved 마지막 1건이면 location_changed도 해제)
  *   DELETE /admin/feedback/:id        Bearer — 의견 1건 삭제(처리완료)
- *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order?, food?, food_note?, room?, location_raw?, event_group_id? } 수정(고친 칸은 hand_edited_fields로 보호)
+ *   PATCH  /admin/markers/:id         Bearer — { title?, summary?, category?, daily_recurring?, zone_id?, zone_order?, food?, food_note?, room?, location_raw?, event_group_id?, date_start?, date_end?, time_start?, time_end? } 수정(고친 칸은 hand_edited_fields로 보호. date_end·time_end 고치면 is_multiday·expires_at도 같이 재계산)
  *   POST   /admin/markers/:id/reset-field Bearer — { field } 손댄 칸 하나를 hand_edited_fields에서 뺌(다음 수집 때 자동 값 복귀)
  *   POST   /admin/markers/:id/end     Bearer — 조기 종료 처리(expires_at을 지금으로, hand_edited_fields로 보호, B8)
  *   DELETE /admin/markers/:id         Bearer — 마커 1건 완전 삭제(제보도 같이 정리) — 스케줄
@@ -954,23 +954,60 @@ async function adminPatchMarker(request, env, cors, id) {
     }
     changes.location_raw = body.location_raw === null ? null : body.location_raw.trim() || null;
   }
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const TIME_RE = /^\d{2}:\d{2}$/;
+  if (body.date_start !== undefined) {
+    if (typeof body.date_start !== "string" || !DATE_RE.test(body.date_start)) {
+      return json({ detail: "date_start는 YYYY-MM-DD 형식이어야 합니다." }, 400, cors);
+    }
+    changes.date_start = body.date_start;
+  }
+  if (body.date_end !== undefined) {
+    if (body.date_end !== null && !DATE_RE.test(body.date_end)) {
+      return json({ detail: "date_end는 YYYY-MM-DD 형식이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.date_end = body.date_end;
+  }
+  if (body.time_start !== undefined) {
+    if (body.time_start !== null && !TIME_RE.test(body.time_start)) {
+      return json({ detail: "time_start는 HH:MM 형식이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.time_start = body.time_start;
+  }
+  if (body.time_end !== undefined) {
+    if (body.time_end !== null && !TIME_RE.test(body.time_end)) {
+      return json({ detail: "time_end는 HH:MM 형식이거나 null이어야 합니다." }, 400, cors);
+    }
+    changes.time_end = body.time_end;
+  }
   const cols = Object.keys(changes);
   if (!cols.length) {
-    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order·food·food_note·room·location_raw·event_group_id 중 하나 이상이 필요합니다." }, 400, cors);
+    return json({ detail: "title·summary·category·daily_recurring·zone_id·zone_order·food·food_note·room·location_raw·event_group_id·date_start·date_end·time_start·time_end 중 하나 이상이 필요합니다." }, 400, cors);
   }
 
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
   if (!row) return json({ detail: `id=${id} 마커 없음` }, 404, cors);
 
+  // 날짜/시간을 손으로 고치면 is_multiday·expires_at도 그 값 기준으로 다시 계산한다
+  // (안 하면 옛 date_end 기준 expires_at이 그대로 남아 마커가 너무 일찍/늦게 사라짐).
+  if ("date_start" in changes || "date_end" in changes || "time_end" in changes) {
+    const dateStart = changes.date_start ?? row.date_start;
+    const dateEnd = "date_end" in changes ? changes.date_end : row.date_end;
+    const timeEnd = "time_end" in changes ? changes.time_end : row.time_end;
+    changes.is_multiday = dateEnd && dateEnd !== dateStart ? 1 : 0;
+    changes.expires_at = expiresAtFromKst(dateEnd || dateStart, timeEnd || "23:59");
+  }
+  const colsFinal = Object.keys(changes);
+
   const handEdited = [...new Set([
     ...(row.hand_edited_fields ? JSON.parse(row.hand_edited_fields) : []),
-    ...cols,
+    ...colsFinal,
   ])];
-  const setSql = cols.map((c, i) => `${c} = ?${i + 1}`).join(", ");
-  const n = cols.length;
+  const setSql = colsFinal.map((c, i) => `${c} = ?${i + 1}`).join(", ");
+  const n = colsFinal.length;
   await env.DB
     .prepare(`UPDATE markers SET ${setSql}, hand_edited_fields = ?${n + 1}, updated_at = ?${n + 2} WHERE id = ?${n + 3}`)
-    .bind(...cols.map((c) => changes[c]), JSON.stringify(handEdited), new Date().toISOString(), id)
+    .bind(...colsFinal.map((c) => changes[c]), JSON.stringify(handEdited), new Date().toISOString(), id)
     .run();
 
   const updated = await env.DB.prepare(`SELECT * FROM markers WHERE id = ?1`).bind(id).first();
