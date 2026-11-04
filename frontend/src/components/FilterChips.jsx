@@ -41,13 +41,12 @@ export default function FilterChips({ filter, onToggleCat, onToggleFood, onOpenS
     e.preventDefault()
   }
 
+  // 초기화 칩은 스크롤·가장자리 흐림(mask-image) 밖에 둔다(2026-11-04, 사용자 제보) —
+  // sticky로 .filter-chip-row 안에 두면 "그 자리에 고정"은 되지만 부모의 mask-image가
+  // 자식까지 같이 가려서 가장자리 흐림 구간에 걸리면 반쯤 잘려 보였다. 아예 스크롤
+  // 영역 밖(일반 flex 형제)에 두면 고정도, 안 잘림도 공짜로 해결된다.
   return (
-    <div
-      ref={rowRef}
-      className={`filter-chip-row${fade.start ? ' filter-chip-row--fade-start' : ''}${fade.end ? ' filter-chip-row--fade-end' : ''}`}
-      onScroll={updateFade}
-      onWheel={handleWheel}
-    >
+    <div className="filter-chip-bar">
       {anyActive && (
         <button
           type="button"
@@ -58,35 +57,42 @@ export default function FilterChips({ filter, onToggleCat, onToggleFood, onOpenS
           <RefreshIcon />
         </button>
       )}
-      <button
-        type="button"
-        className={`filter-chip filter-chip--icon${anyActive ? ' filter-chip--on' : ''}`}
-        onClick={onOpenSheet}
-        aria-label="필터 열기"
+      <div
+        ref={rowRef}
+        className={`filter-chip-row${fade.start ? ' filter-chip-row--fade-start' : ''}${fade.end ? ' filter-chip-row--fade-end' : ''}`}
+        onScroll={updateFade}
+        onWheel={handleWheel}
       >
-        <FilterIcon />
-      </button>
-      {showFood && (
         <button
           type="button"
-          className={`filter-chip filter-chip--icon${filter.food ? ' filter-chip--on' : ''}`}
-          onClick={onToggleFood}
-          aria-label="식사·간식 제공 행사만 보기"
+          className={`filter-chip filter-chip--icon${anyActive ? ' filter-chip--on' : ''}`}
+          onClick={onOpenSheet}
+          aria-label="필터 열기"
         >
-          <FoodIcon />
+          <FilterIcon />
         </button>
-      )}
-      <span className="filter-chip-divider" aria-hidden="true" />
-      {CATEGORY_CHIPS.map((c) => (
-        <button
-          key={c.key ?? 'null'}
-          type="button"
-          className={`filter-chip filter-chip--cat t-badge${filter.cats.includes(c.key) ? ' filter-chip--on' : ''}`}
-          onClick={() => onToggleCat(c.key)}
-        >
-          {c.short}
-        </button>
-      ))}
+        {showFood && (
+          <button
+            type="button"
+            className={`filter-chip filter-chip--icon${filter.food ? ' filter-chip--on' : ''}`}
+            onClick={onToggleFood}
+            aria-label="식사·간식 제공 행사만 보기"
+          >
+            <FoodIcon />
+          </button>
+        )}
+        <span className="filter-chip-divider" aria-hidden="true" />
+        {CATEGORY_CHIPS.map((c) => (
+          <button
+            key={c.key ?? 'null'}
+            type="button"
+            className={`filter-chip filter-chip--cat t-badge${filter.cats.includes(c.key) ? ' filter-chip--on' : ''}`}
+            onClick={() => onToggleCat(c.key)}
+          >
+            {c.short}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
