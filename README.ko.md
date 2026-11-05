@@ -4,11 +4,11 @@
 > 행사·공지 글에서 장소와 시간을 자동으로 찾아, 지금 유효한 것만 지도에 보여줍니다.
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/Status-Cloudflare%20Workers%20%2B%20D1%20%EC%8B%A4%EB%B0%B0%ED%8F%AC%20%EC%9A%B4%EC%98%81%20%EC%A4%91-brightgreen.svg)](https://mapit.dlszing13.workers.dev)
+[![Status](https://img.shields.io/badge/Status-Cloudflare%20Workers%20%2B%20D1%20%EC%8B%A4%EB%B0%B0%ED%8F%AC%20%EC%9A%B4%EC%98%81%20%EC%A4%91-brightgreen.svg)](https://mapit.recogin.workers.dev)
 
 English: [README.md](./README.md)
 
-[실시간 KAIST 지도 열기 →](https://mapit.dlszing13.workers.dev)
+[실시간 KAIST 지도 열기 →](https://mapit.recogin.workers.dev)
 
 ---
 
@@ -55,7 +55,7 @@ Map-It은 그 텍스트 공지를 자동으로 지도 마커로 바꿉니다:
 
 ## 4. 지금까지의 결과
 
-서비스는 Cloudflare Workers + D1에서 [실배포 운영 중](https://mapit.dlszing13.workers.dev)입니다. 수집·정보 보강 작업은 로컬/GitHub Actions에서 실행하고, 배포 앱은 캠퍼스 행사와 공사·통제 구간을 보여줍니다.
+서비스는 Cloudflare Workers + D1에서 [실배포 운영 중](https://mapit.recogin.workers.dev)입니다. 수집·정보 보강 작업은 로컬/GitHub Actions에서 실행하고, 배포 앱은 캠퍼스 행사와 공사·통제 구간을 보여줍니다.
 
 | 항목 | 상태 |
 | --- | --- |

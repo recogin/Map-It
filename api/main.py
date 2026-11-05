@@ -5,7 +5,7 @@ Map-It — FastAPI 백엔드 (로컬 개발·파이프라인 테스트 전용)
 core/ 파이프라인(crawler → extractor → geocoder → ttl_manager)을 HTTP로
 노출한다. **실제 프로덕션 API는 이게 아니라 Cloudflare Worker**
 (`deploy/worker/src/index.js`, JS로 별도 구현)이고, 그쪽이
-`https://mapit-api.dlszing13.workers.dev`로 라이브 운영 중이다 — 이 FastAPI
+`https://mapit-api.recogin.workers.dev`로 라이브 운영 중이다 — 이 FastAPI
 서버는 로컬에서 `core/` 파이프라인(특히 POST /analyze 경로)을 손으로 찔러보며
 개발·디버깅할 때만 쓴다.
 

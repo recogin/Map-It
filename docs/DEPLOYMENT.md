@@ -1,7 +1,7 @@
 # Map-It — 배포 아키텍처
 
-라이브: 프론트 `https://mapit.dlszing13.workers.dev`, API
-`https://mapit-api.dlszing13.workers.dev`. 2026-09-11 첫 배포, 이후 계속
+라이브: 프론트 `https://mapit.recogin.workers.dev`, API
+`https://mapit-api.recogin.workers.dev`. 2026-09-11 첫 배포, 이후 계속
 운영 중. 특정 이벤트(카포전 등) 전용 섹션은 이 문서에 두지 않는다 — 그런
 건 `archive/events/`(로컬 전용)에 템플릿으로 남기고, 이 문서는 항상
 "지금 일반적으로 어떻게 돌아가는가"만 설명한다.

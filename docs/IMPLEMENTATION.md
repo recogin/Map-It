@@ -282,7 +282,7 @@ KAIST MVP 기본 상태로 복귀했습니다. 상세 아키텍처와 체크리�
   했습니다. 이 기능들은 도메인 무관 코어 로직이라 다음 이벤트에도 그대로
   재사용됩니다 — 현재는 활성 마커가 없는 빈 지도 상태(KAIST MVP 기본값).
 - **Kakao Developers** Web 플랫폼에 배포 도메인 등록 완료.
-- 라이브: `https://mapit.dlszing13.workers.dev`
+- 라이브: `https://mapit.recogin.workers.dev`
 
 ### 4-1a. 백오피스/범용성 아키텍처 — 3주차 교수 피드백 반영
 

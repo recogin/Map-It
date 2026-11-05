@@ -30,7 +30,7 @@
 
   "vars": {
     // 프론트 배포 도메인. 로컬 개발(localhost:5173)도 같이.
-    "ALLOWED_ORIGIN": "https://mapit.dlszing13.workers.dev,http://localhost:5173"
+    "ALLOWED_ORIGIN": "https://mapit.recogin.workers.dev,http://localhost:5173"
     // 종료 처리 임계값은 프론트(VITE_ENDED_THRESHOLD)에서 판단 — Worker는 카운트만 내려줌
   }
   // INGEST_SECRET 은 secret 으로 (wrangler secret put), vars 에 두지 말 것

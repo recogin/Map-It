@@ -2,8 +2,8 @@
 
 Map-It is deployed as two Cloudflare Workers backed by one D1 database:
 
-- Frontend: <https://mapit.dlszing13.workers.dev>
-- API and admin: <https://mapit-api.dlszing13.workers.dev>
+- Frontend: <https://mapit.recogin.workers.dev>
+- API and admin: <https://mapit-api.recogin.workers.dev>
 
 See [`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) for architecture, routes,
 secrets, cron behavior, and operating procedures. The repository configuration

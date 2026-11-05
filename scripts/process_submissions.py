@@ -43,7 +43,7 @@ from core.ttl_manager import save_event
 
 load_dotenv()
 
-SITE_URL = "https://mapit.dlszing13.workers.dev"
+SITE_URL = "https://mapit.recogin.workers.dev"
 
 
 def _notify(email: str, status: str, result: str) -> None:

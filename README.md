@@ -4,11 +4,11 @@
 > Map-It reads the place and time out of event notices and shows only what's still happening — as pins on a live map.
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/Status-Live%20on%20Cloudflare%20Workers%20%2B%20D1-brightgreen.svg)](https://mapit.dlszing13.workers.dev)
+[![Status](https://img.shields.io/badge/Status-Live%20on%20Cloudflare%20Workers%20%2B%20D1-brightgreen.svg)](https://mapit.recogin.workers.dev)
 
 한국어 문서: [README.ko.md](./README.ko.md)
 
-[Open the live KAIST map →](https://mapit.dlszing13.workers.dev)
+[Open the live KAIST map →](https://mapit.recogin.workers.dev)
 
 ---
 
@@ -55,7 +55,7 @@ The user opens one map instead of running the four-step lookup.
 
 ## 4. Results so far
 
-The service is live at [mapit.dlszing13.workers.dev](https://mapit.dlszing13.workers.dev) on Cloudflare Workers + D1. Collection and enrichment run through local/GitHub Actions jobs; the deployed app serves current campus events and construction/control zones.
+The service is live at [mapit.recogin.workers.dev](https://mapit.recogin.workers.dev) on Cloudflare Workers + D1. Collection and enrichment run through local/GitHub Actions jobs; the deployed app serves current campus events and construction/control zones.
 
 | What | Status |
 | --- | --- |
