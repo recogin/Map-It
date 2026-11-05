@@ -7,6 +7,16 @@ rem file can get misread by cmd.exe's codepage and break REM parsing
 rem (reproduced 2026-10-13 - cmd tried to execute pieces of a Korean
 rem comment as commands). See docs/OPERATOR_ONBOARDING.md for details.
 cd /d "%~dp0.."
+rem 2026-11-05: Task Scheduler has no battery-percentage condition, only an
+rem on/off "disallow on battery" switch - that switch was skipping every run
+rem whenever the laptop was unplugged (2026-11-04/05 incident, 23 missed
+rem runs). Replaced with this 40%% floor check instead, task-level battery
+rem restriction removed.
+powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; $p = [System.Windows.Forms.SystemInformation]::PowerStatus; if ($p.PowerLineStatus -eq 'Offline' -and ($p.BatteryLifePercent * 100) -lt 40) { exit 1 } else { exit 0 }"
+if errorlevel 1 (
+  echo %date% %time% - skipped: on battery and below 40%% >> logs\enrich_categories.log
+  exit /b 0
+)
 "%~dp0..\venv\Scripts\python.exe" -m scripts.enrich_categories >> logs\enrich_categories.log 2>&1
 rem 2026-10-25: date/time post-hoc verification piggybacks on this same
 rem scheduled task (same KVPN dependency, no need for a separate Task
