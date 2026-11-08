@@ -297,3 +297,6 @@ desktop.ini
 # scratch_cookies.json까지 루트에 흘렸던 실수 재발 방지). 원래는 스크래치패드
 # 디렉토리를 써야 함 — 이건 그걸 깜빡했을 때의 안전망.
 /scratch_*
+
+# scripts/backup_local.sh output (contains .env)
+mapit-backup-*.zip
