@@ -250,7 +250,7 @@ maps/kaist/need_to_add.json
 maps/kaist/skipped_buildings.json
 
 # 봄·가을학기 발표 자료(pptx) 모음 — 로컬 참고용, 레포에는 안 올림.
-for presentation/
+For presentation/
 
 # 카포전(POKA WAR) 참고 자료 원본(시간표 이미지, 링크 메모) — 로컬 전용.
 # 정제된 결과는 scripts/push_kapo_venues.py 에 코드로 반영됨.

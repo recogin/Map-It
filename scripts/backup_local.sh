@@ -26,3 +26,6 @@ if [ -d "$mem" ]; then
 fi
 
 echo "$out ($(du -h "$out" | cut -f1))"
+
+# 마지막 백업 날짜 기록 — scripts/backup_reminder.sh(SessionStart 훅)가 읽음.
+mkdir -p logs && TZ=Asia/Seoul date +%F > logs/.last_backup
