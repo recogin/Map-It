@@ -3,16 +3,15 @@ scripts/enrich_categories.py
 Map-It — 마커 종류(category)·내용(summary) LLM 분류/요약 (2026-10-12)
 
 core/extractor_regex.py(정규식)는 날짜/시간/건물/호실만 뽑고 category·summary는
-비워 둔다 — 이 스크립트가 수집(CI)과 분리된 별도 단계로 학과 fablab LLM
-서버(core/llm_ts.py)를 불러서 나중에 채운다. TS 서버가 KVPN 전용이라
-GitHub Actions에서 호출 불가(2026-10-12 확인) — 그래서 CI가 아니라 사용자
-PC에서 Windows 작업 스케줄러로 주기 실행한다.
+비워 둔다 — 이 스크립트가 수집(CI)과 분리된 단계로 LLM 제공자를 불러서 나중에
+채운다. TS 서버는 KVPN 전용이고 Gemini는 외부 API라 실행 조건이 다르지만,
+보강 작업 자체는 현재 사용자 PC의 Windows 작업 스케줄러에서 주기 실행한다.
 
 흐름:
   1. GET /admin/markers — category가 비어 있고 raw_text가 있는 것만 대상
      (raw_text 없는 건 2026-10-12 이전에 생성된 마커라 원문을 복구할 수 없어
      스킵 — TTL로 곧 만료되니 손 안 댐).
-  2. 각각 TS 서버로 분류 — is_event:false("비행사")면 마커 자체를 DELETE,
+  2. 각각 설정된 LLM 제공자로 분류 — is_event:false("비행사")면 마커 자체를 DELETE,
      아니면 title/category/summary를 PATCH.
   3. 요청 사이에 간격을 둠(map-it-c8 — 연속 호출 시 타임아웃이 늘어나는
      느낌이었다고 함, 정량 측정은 안 됐지만 보수적으로 둠).
@@ -20,6 +19,7 @@ PC에서 Windows 작업 스케줄러로 주기 실행한다.
 환경변수 (.env):
   MAPIT_WORKER_URL, MAPIT_INGEST_SECRET  — push_to_d1.py와 동일
   TS_BASE_URL, TS_API_KEY, TS_MODEL      — core/llm_ts.py 참고
+  GOOGLE_API_KEY, GOOGLE_MODEL           — Gemini 사용 시
 
 실행 (레포 루트에서, venv 활성화 상태로):
   python -m scripts.enrich_categories

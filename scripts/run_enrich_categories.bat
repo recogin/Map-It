@@ -1,6 +1,6 @@
 @echo off
-rem Wrapper for Windows Task Scheduler. enrich_categories.py must call the
-rem KVPN-only TS server, so it runs on this PC instead of GitHub Actions.
+rem Wrapper for Windows Task Scheduler. The selected LLM provider may be Gemini
+rem or the KVPN-only TS server; enrichment remains scheduled on this PC.
 rem Paths are relative to this file (%~dp0) so it works under any account
 rem or drive letter. ASCII-only comments on purpose: Korean text in a .bat
 rem file can get misread by cmd.exe's codepage and break REM parsing

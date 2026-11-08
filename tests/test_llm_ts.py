@@ -30,7 +30,7 @@ def _env(monkeypatch):
     monkeypatch.setenv("TS_BASE_URL", "http://fake")
     monkeypatch.setenv("TS_API_KEY", "fake-key")
     monkeypatch.setenv("TS_MODEL", "fake-model")
-    # _chat()은 GOOGLE_API_KEY가 있으면 Gemini로 가므로(2026-11-04 폴백 추가),
+    # _chat()은 GOOGLE_API_KEY가 있으면 Gemini로 가므로(2026-11-04 provider 추가),
     # 이 파일의 테스트는 전부 TS 경로 전제라 실제 .env에 있을 수 있는 값을 지움.
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
 

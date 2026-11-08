@@ -11,9 +11,9 @@
 ## 1. 왜 이 구성인가
 
 **FastAPI 크롤러를 상시 서버 프로세스로 운영하지 않는다.** 수집·추출·지오코딩은
-로컬 또는 GitHub Actions의 일회성 실행으로 처리합니다. 포털은 SSO/OTP 안정성
-제약이 있어 이메일 OTP 무인화 시험 중이며, 시험 결과가 지속 운영 가능성을
-입증한 것은 아닙니다. Cloudflare에는 작은 읽기 API와 제보·설문·제출 쓰기만
+로컬 또는 GitHub Actions의 일회성 실행으로 처리합니다. 포털은 SSO/OTP 제약이
+있어 이메일 OTP 자동 입력을 사용 중이며, 간헐적인 Selenium/포털 오류가 남아
+있습니다. Cloudflare에는 작은 읽기 API와 제보·설문·제출 쓰기만
 상시 운영합니다.
 
 | 조각 | 배포 위치 | 비고 |
@@ -45,29 +45,30 @@
 | 관리(마커·제보·의견·설문·방문자·제출·특별기간 CRUD) | `GET/POST/DELETE /admin/...` | Bearer `INGEST_SECRET`(또는 기한부 임시 키, 아래 참고) |
 | 관리 웹 페이지 | `GET /admin` | 데이터 호출은 위 Bearer 엔드포인트로, 페이지 자체는 로그인 폼 셸만 |
 
-**저장소 설정(2026-10-19 확인):** GitHub Actions의 `ingest.yml`과
-`ingest-portal-seminars.yml`은 `workflow_dispatch` 전용이며 GitHub 예약
-`schedule`은 없습니다. Worker 설정(`deploy/worker/wrangler.jsonc`)이 예약
-실행의 기준입니다. 저장소에 설정된 목표는 아래와 같습니다.
+GitHub Actions의 `ingest.yml`과 `ingest-portal-seminars.yml`은
+`workflow_dispatch` 전용이며 GitHub 예약 `schedule`은 없습니다. Worker 설정
+(`deploy/worker/wrangler.jsonc`)이 예약 실행의 기준입니다. 아래 시간표는
+2026-10-20 Worker 배포로 적용됐고, 11/8까지 최근 workflow 실행을 확인했습니다.
 
 | 작업 | UTC cron | KST 시간 | 상태 |
 | --- | --- | --- | --- |
-| 만료 마커·오래된 제출 정리 | `0 18 * * *` | 매일 03:00 | 라이브 Worker의 기존 트리거 |
-| Dooray 수집 + 제출 큐 처리 | `0 * * * *` | 매시 정각 | 저장소 설정만 갱신됨; 라이브 반영 대기 |
-| 공개 게시판 + 포털 세미나 | `0 1 * * *` | 매일 10:00 | 10/19 실행 성공 |
+| 만료 마커·오래된 제출 정리 | `0 18 * * *` | 매일 03:00 | Worker cron |
+| Dooray 수집 + 제출 큐 처리 | `0 * * * *` | 매시 정각 | Worker cron → `ingest.yml` |
+| 공개 게시판 + 포털 세미나 | `0 1 * * *` | 매일 10:00 | Worker cron → `ingest-portal-seminars.yml` |
 
-**라이브 Worker와 저장소 설정이 다릅니다.** 최신 Worker 배포는 2026-10-18
-06:22 UTC(15:22 KST)였고, 새 매시 cron 설정 커밋은 같은 날 08:14 UTC
-(17:14 KST)입니다. 따라서 라이브에는 기존 Dooray `0 0 * * *`,
-`0 12 * * *`(09:00/21:00 KST)가 남아 있고 매시 설정은 아직 적용되지
-않았습니다. 10/19 09:00 KST Dooray dispatch, 10:00 KST 포털 workflow 실행은
-성공했습니다. 새 시간표 적용에는 Worker 재배포가 필요하며, 저장소나 문서만
-갱신해도 라이브 설정은 바뀌지 않습니다.
+**로컬 정보 보강 작업.** Windows 작업 스케줄러의 `MapIt-EnrichCategories`가
+매시간 `enrich_categories.py`, `verify_event_datetime.py`, `verify_marker_expiry.py`를
+실행합니다. `core/llm_ts.py`는 `GOOGLE_API_KEY`가 있으면 Gemini API를, 없으면
+학과 TS 서버를 선택합니다. Gemini 경로에는 KVPN이 필요 없지만, 작업은 아직
+사용자 PC의 로컬 스케줄러에서 실행되며 GitHub Actions로 옮겨진 것은 아닙니다.
+TS 서버 경로는 KVPN에 의존합니다. 작업은 배터리 잔량이 40% 미만인 경우에만
+건너뛰며, 로그는 `logs/enrich_categories.log`, `logs/verify_event_datetime.log`,
+`logs/verify_marker_expiry.log`에 기록됩니다.
 
-**로컬 카테고리 보강 작업.** KVPN 전용 융인 LLM은 GitHub Actions에서 호출할 수
-없어 Windows 작업 스케줄러의 `MapIt-EnrichCategories`가 별도로 매시간 실행합니다.
-PC 전원·네트워크·KVPN 연결에 의존하며, 결과 로그는 `logs/enrich_categories.log`에
-기록됩니다. 2026-10-19 수동 실행에서 네 건 분류·반영을 확인했습니다.
+**포털 로그인 상태.** 2026-10-16부터 이메일 OTP 자동 입력을 사용하고 승인 job은
+비활성화했습니다. 최근 실행은 성공했지만 Selenium/포털 오류가 간헐적으로 발생할
+수 있으므로 완전 무인 안정성을 보장하는 것은 아닙니다. 실패 시 workflow의
+Slack 알림과 실행 로그를 확인하고 필요한 경우 재실행합니다.
 GitHub Actions 수집 요약 artifact는 민감한 원문 없이 실행 메타데이터만 30일
 보관합니다.
 
@@ -124,17 +125,13 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
               프론트 Worker(정적 자산) ──▶ 사용자
 ```
 
-- 저장소의 목표 시간표에서는 Dooray/제출 큐를 Worker cron이 매시
-  `ingest.yml`로 dispatch합니다. 라이브 Worker는 재배포 전까지 기존 09:00/21:00
-  KST 시간표를 사용합니다.
+- Worker cron이 Dooray/제출 큐를 매시 `ingest.yml`로 dispatch합니다.
 - 공개 게시판(알림사항/학사공지)·포털 세미나 캘린더는 Worker cron이 매일
   10:00 KST에 dispatch합니다. 공개 게시판은 무인입니다.
-  포털 세미나는 2026-10-16부터 ID/PW + 이메일 OTP 자동 입력으로 1주일 무인화
-  실험 중이며, 기존 GitHub 이슈 승인 job은 비활성화돼 있습니다. 실험은 아직
-  안정성 평가 전이므로, 결과 확인 후 기본 경로를 결정해야 합니다. 실패 시
-  워크플로의 승인 job을 다시 연결할 수 있습니다. 로그인 방식의 보안
-  트레이드오프와 설정은 `docs/IMPLEMENTATION.md` §4-11 및
-  `docs/PROJECT_LOG.md`의 2026-10-16 항목을 참고하세요.
+  포털은 2026-10-16부터 ID/PW + 이메일 OTP를 자동 입력하고 승인 job은
+  비활성화했습니다. 최근 실행은 성공했지만 간헐적인 Selenium/포털 오류가 남아
+  있어 운영 로그를 계속 확인합니다. 로그인 방식의 설정은
+  `docs/IMPLEMENTATION.md` §4-11을 참고하세요.
 
 목표 설정에서 `ingest.yml`에는 동시 실행 방지 concurrency group이 있습니다.
 예약 경로가 정리된 뒤에도 수동 dispatch가 겹치지 않도록 유지합니다.

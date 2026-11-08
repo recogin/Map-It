@@ -2,7 +2,8 @@ name: 포털 세미나 + 공개 게시판 ingest → D1
 
 # 공개 게시판과 포털 세미나를 수집한다. 예약 실행은 Cloudflare Worker cron이
 # workflow_dispatch로 하루 한 번 호출한다. GitHub schedule은 중복 실행을 피하려고
-# 비활성화했다. 포털의 이메일 OTP 자동화는 2026-10-16부터 1주일 시험 중.
+# 비활성화했다. 이메일 OTP 자동 입력은 2026-10-16부터 운영 중이며, 간헐적인
+# Selenium/포털 오류가 있어 실행 이력을 계속 확인한다.
 
 on:
   workflow_dispatch: {}
@@ -83,11 +84,8 @@ jobs:
           exclude-workflow-initiator-as-approver: false
 
   ingest:
-    # needs: wait-for-approval — 2026-10-16부터 1주일 임시로 뺌.
-    # KAIST_LOGIN_MODE=email_otp로
-    # 바꾸면서 사람 승인 없이(새 기기 로그인 메일만 매번 옴, 별도 알림 안 보냄)
-    # 돌려보는 실험 — 승인 게이트 job 자체는 안 지우고 그대로 둠, 되돌릴 땐
-    # 이 줄 주석만 풀면 됨.
+    # needs: wait-for-approval — 이메일 OTP 자동 입력을 쓰면서 사람 승인 단계는
+    # 비활성화했다. 승인 게이트 job은 복구 경로로 남겨둠.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

@@ -60,17 +60,26 @@ The service is live at [mapit.recogin.workers.dev](https://mapit.recogin.workers
 | What | Status |
 | --- | --- |
 | KAIST notice collection and marker publishing | ✅ Local/GitHub Actions pipeline → Cloudflare D1 |
-| SSO seminar/event calendar collection | ✅ `scripts/ingest_seminars.py`; unattended email-OTP is in a one-week trial (started 2026-10-16) |
+| SSO seminar/event calendar collection | ✅ Daily unattended email-OTP workflow; occasional portal/Selenium failures still need monitoring |
 | Live campus map, event schedule, search, marker details | ✅ React + Kakao Maps frontend |
+| Category and food filters, category-specific pins, interest preferences | ✅ Available on the map and schedule |
+| Google Calendar links and multi-location event grouping | ✅ Available |
 | Construction/control zones | ✅ Displayed on the map for their active period |
 | Marker reports and automated user-submission queue | ✅ Cloudflare Worker + D1 |
 | TTL auto-expiry + multi-day handling | ✅ Regression-tested |
-| Building reference coverage | 102 KAIST buildings (OSM-derived + manual aliases) |
+| Building reference coverage | 110 KAIST buildings (OSM-derived + manual aliases) |
 | Automated checks | ✅ pytest suite runs in GitHub Actions |
+
+The Worker dispatches Dooray mail and user-submission processing hourly, and public-board
+and portal collection daily at 10:00 KST. Food tags are filled after daily collection.
+Category enrichment and post-hoc checks still run from a local scheduled task; Gemini can
+run without KVPN, while the department LLM requires it. See
+[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) for the full schedule.
 
 ### Screenshots
 
-Captured from the live service on 2026-10-18; event data in the screenshots changes over time.
+These are 2026-10-18 snapshots; the current interface has since added category/food filters
+and category-specific pins, so the images do not show all current features.
 
 | Map with live markers | Marker detail |
 | --- | --- |
@@ -83,7 +92,7 @@ Captured from the live service on 2026-10-18; event data in the screenshots chan
 ### Known limitations
 
 - **Extraction accuracy is not yet rigorously measured.** Regression tests are not an accuracy score; a labeled evaluation set and scoring harness are still needed — see [docs/EVALUATION.md](./docs/EVALUATION.md).
-- **Portal login is still being validated.** Email-OTP unattended login is a time-limited trial; reliability is not yet established.
+- **Portal collection can fail intermittently.** Unattended email-OTP is active, but portal/Selenium errors still require monitoring and occasional reruns.
 - **Some building coordinates use centroids.** Entrance-level coordinates are not available for every building.
 
 ---
@@ -96,7 +105,7 @@ KAIST sources · automatically processed user submissions
         ▼
   Collection + extraction    local / GitHub Actions
         │                     regex: date, time, building, room
-        │                     department LLM: title/category/summary enrichment
+        │                     Gemini or department LLM: title/category/summary enrichment
         ▼
   KAIST building reference + geocoder
         │
@@ -119,7 +128,7 @@ The local collection pipeline and deployed Worker have separate responsibilities
 | Core | Python 3.11+ |
 | Production API + data | Cloudflare Workers + D1 |
 | Collection pipeline | Python; regex extraction for date/time/place |
-| Enrichment | Department LLM batch job for title/category/summary |
+| Enrichment | Gemini API or department LLM batch job for title/category/summary |
 | Crawling | Requests, BeautifulSoup, Selenium |
 | Local pipeline storage | SQLAlchemy + SQLite |
 | Map | Kakao Maps API |
@@ -132,10 +141,13 @@ The local collection pipeline and deployed Worker have separate responsibilities
 ```bash
 git clone https://github.com/recogin/Map-It.git
 cd Map-It
-python -m venv venv
-venv\Scripts\activate            # Windows; source venv/bin/activate on macOS/Linux
-pip install -r requirements.txt
-cp .env.example .env             # fill in Kakao keys; leave EXTRACTOR_MODE=regex
+python -m venv .venv
+# Codespaces/macOS/Linux:
+source .venv/bin/activate
+# Windows PowerShell instead:
+# .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+cp .env.example .env              # configure local keys; keep EXTRACTOR_MODE=regex
 ```
 
 | Item | Requirement |
@@ -143,7 +155,7 @@ cp .env.example .env             # fill in Kakao keys; leave EXTRACTOR_MODE=rege
 | OS | Windows 10+ / macOS / Linux (Ubuntu 22.04+) |
 | Python | 3.11+ |
 | Node.js | 22.12+ |
-| API keys | Kakao Maps (JS + REST). Anthropic is not required for the current pipeline — see [§7](#7-extraction-and-enrichment). |
+| API keys | Kakao Maps JS key for the map. Gemini is optional for local enrichment; never commit keys. |
 
 A fresh clone starts with an empty local marker store — that's expected. Run one of the `ingest_*` scripts to populate it. The commands below are for local collection/development; the public production service runs on Cloudflare Workers + D1.
 
@@ -151,7 +163,7 @@ A fresh clone starts with an empty local marker store — that's expected. Run o
 uvicorn api.main:app --reload                # backend — http://127.0.0.1:8000/docs
 cd frontend && npm install && npm run dev    # frontend — http://localhost:5173
 python -m scripts.ingest_public_boards       # notices prefetch (no login)
-python -m scripts.ingest_seminars            # seminar prefetch (manual SSO 2FA)
+python -m scripts.ingest_seminars            # seminar prefetch (requires KAIST login/OTP setup)
 python -m scripts.debug_db                   # inspect markers.db before TTL filtering
 pytest tests/ -v                             # regression tests (DB-isolated)
 ```
@@ -164,7 +176,13 @@ Project layout: see [docs/IMPLEMENTATION.md §2](./docs/IMPLEMENTATION.md).
 
 ## 7. Extraction and enrichment
 
-The core extractor remains regex-based for dates, times, buildings, and rooms (`EXTRACTOR_MODE=regex`). A separate department-hosted LLM job enriches titles, categories, and summaries; it does not replace structured entity extraction. An Anthropic-based fallback for regex failures is a future option, not an enabled runtime path. Keep `EXTRACTOR_MODE=regex`; see [docs/EVALUATION.md](./docs/EVALUATION.md) for the evaluation plan.
+The core extractor remains regex-based for dates, times, buildings, and rooms
+(`EXTRACTOR_MODE=regex`). A separate LLM job enriches titles, categories, and summaries
+and checks extracted details; it does not replace structured entity extraction.
+`core/llm_ts.py` uses Gemini when `GOOGLE_API_KEY` is set and otherwise uses the
+department-hosted TS server. This is environment-based provider selection, not automatic
+failover after a request fails. An Anthropic-based fallback for regex failures is not
+implemented. See [docs/EVALUATION.md](./docs/EVALUATION.md) for the evaluation plan.
 
 ---
 

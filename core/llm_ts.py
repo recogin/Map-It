@@ -5,10 +5,11 @@ Map-It — 분류/요약/사후검증용 LLM 클라이언트 (제목 가공 + �
 원래 학과(TS/융인) fablab 서버(KVPN 전용, OpenAI 호환 chat/completions) 전용이었음 —
 GitHub Actions(클라우드 러너)에서 호출 불가 확인됨(2026-10-12, DNS는 풀리는데 TCP
 연결이 10초 타임아웃으로 막힘). 2026-11-04, 그 서버가 며칠째(비 때문에 추정) 복구
-안 되자 사용자 결정으로 Google Gemini API를 폴백으로 추가함 — 공지가 전부 공개
-행사 정보라 외부 서버로 나가도 문제없다고 확인함.
+안 되자 사용자 결정으로 Google Gemini API 경로를 추가함 — 공지가 전부 공개
+행사 정보라 외부 서버로 나가도 문제없다고 확인함. 요청 실패 시 자동 전환이 아니라
+환경변수에 따라 제공자를 선택한다.
 
-`_chat()`이 .env를 보고 자동으로 고른다: `GOOGLE_API_KEY`가 있으면 Gemini를 쓰고,
+`_chat()`이 환경변수를 보고 제공자를 고른다: `GOOGLE_API_KEY`가 있으면 Gemini를 쓰고,
 없으면 기존 TS 서버로 간다 — 융인 서버 복구되면 .env에서 GOOGLE_API_KEY만 지우면
 코드 안 건드리고 원래대로 돌아감. scripts/enrich_categories.py는 여전히 CI가 아니라
 사용자 PC에서 도는데, 이제 Gemini 경로일 땐 KVPN이 필요 없어서 CI로 옮길 수도
@@ -167,7 +168,7 @@ def _chat_ts(system_prompt: str, user_content: str) -> dict:
 
 
 def _chat_gemini(system_prompt: str, user_content: str) -> dict:
-    """폴백 경로 — Google Gemini API(2026-11-04, TS 서버 장기 장애 대응).
+    """Google Gemini API provider 경로(2026-11-04, TS 서버 장기 장애 대응).
     responseMimeType을 json으로 고정해서 코드블록으로 감싸 보내는 일이 거의
     없지만, 그래도 안전하게 _strip_code_fence를 그대로 거친다."""
     api_key = os.environ["GOOGLE_API_KEY"]

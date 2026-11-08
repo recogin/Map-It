@@ -60,17 +60,25 @@ Map-It은 그 텍스트 공지를 자동으로 지도 마커로 바꿉니다:
 | 항목 | 상태 |
 | --- | --- |
 | KAIST 공지 수집 및 마커 반영 | ✅ 로컬/GitHub Actions 파이프라인 → Cloudflare D1 |
-| SSO 세미나/행사 캘린더 수집 | ✅ `scripts/ingest_seminars.py`; 이메일 OTP 무인화는 2026-10-16 시작한 1주 실험 중 |
+| SSO 세미나/행사 캘린더 수집 | ✅ 이메일 OTP 무인 실행 중. 포털/Selenium 오류는 간헐적으로 확인 필요 |
 | 실시간 캠퍼스 지도, 일정, 검색, 마커 상세 | ✅ React + Kakao Maps 프론트엔드 |
+| 분류·식사 필터, 분류별 핀, 관심 설정 | ✅ 지도·일정에서 사용 가능 |
+| Google Calendar 추가와 여러 장소 행사 묶기 | ✅ 사용 가능 |
 | 공사·통제 구간 | ✅ 유효 기간에 지도에 표시 |
 | 마커 신고와 사용자 제출 자동 처리 큐 | ✅ Cloudflare Worker + D1 |
 | TTL 자동 만료 + 멀티데이 처리 | ✅ 회귀 테스트로 검증 |
-| 건물 참조 데이터 커버리지 | KAIST 건물 102개 (OSM 기반 + 수작업 별칭) |
+| 건물 참조 데이터 커버리지 | KAIST 건물 110개 (OSM 기반 + 수작업 별칭) |
 | 자동 검사 | ✅ pytest 스위트가 GitHub Actions에서 실행 |
+
+Worker가 Dooray 메일과 사용자 제출 큐를 매시 처리하고, 공개 게시판·포털은 매일
+10:00 KST에 수집합니다. 식사 태그도 매일 수집 뒤 보강합니다. 분류와 사후 검증은
+아직 로컬 예약 작업에서 실행합니다. Gemini 경로는 KVPN이 필요 없고, 학과 LLM
+서버 경로는 KVPN이 필요합니다. 전체 시간표는 [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
 
 ### 스크린샷
 
-2026-10-18 라이브 서비스 캡처입니다. 화면 속 행사 정보는 계속 바뀝니다.
+2026-10-18 라이브 서비스 캡처입니다. 이후 분류·식사 필터와 분류별 핀이 추가되어
+현재 화면의 모든 기능을 보여주지는 않습니다.
 
 | 실시간 마커가 있는 지도 | 마커 상세 |
 | --- | --- |
@@ -83,7 +91,7 @@ Map-It은 그 텍스트 공지를 자동으로 지도 마커로 바꿉니다:
 ### 알려진 한계
 
 - **추출 정확도를 아직 엄밀하게 측정하지 않음.** 회귀 테스트는 정확도 점수가 아닙니다. 라벨링 평가셋과 채점 하니스가 필요합니다 — [docs/EVALUATION.md](./docs/EVALUATION.md) 참고.
-- **포털 로그인을 검증 중.** 이메일 OTP 무인화는 기간을 정한 실험이며, 안정성은 아직 확인되지 않았습니다.
+- **포털 수집은 간헐적으로 실패할 수 있음.** 이메일 OTP 무인화는 운영 중이나 포털/Selenium 오류를 계속 확인하고 필요하면 재실행해야 합니다.
 - **일부 건물 좌표는 중심점.** 모든 건물의 출입구 좌표가 있는 것은 아닙니다.
 
 ---
@@ -96,7 +104,7 @@ KAIST 공지 · 자동 처리되는 사용자 제보
         ▼
   수집 + 정보 추출           로컬 / GitHub Actions
         │                    정규식: 날짜·시간·건물·호실
-        │                    학과 LLM: 제목·종류·요약 보강
+        │                    Gemini 또는 학과 LLM: 제목·종류·요약 보강
         ▼
   KAIST 건물 사전 + 지오코딩
         ▼
@@ -116,7 +124,7 @@ KAIST 공지 · 자동 처리되는 사용자 제보
 | 코어 | Python 3.11+ |
 | 배포 API + 데이터 | Cloudflare Workers + D1 |
 | 수집 파이프라인 | Python; 날짜·시간·장소 정규식 추출 |
-| 정보 보강 | 제목·종류·요약을 보강하는 학과 LLM 작업 |
+| 정보 보강 | 제목·종류·요약을 보강하는 Gemini API 또는 학과 LLM 작업 |
 | 크롤링 | Requests, BeautifulSoup, Selenium |
 | 로컬 파이프라인 저장소 | SQLAlchemy + SQLite |
 | 지도 | Kakao Maps API |
@@ -129,10 +137,13 @@ KAIST 공지 · 자동 처리되는 사용자 제보
 ```bash
 git clone https://github.com/recogin/Map-It.git
 cd Map-It
-python -m venv venv
-venv\Scripts\activate            # Windows; macOS/Linux는 source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env             # Kakao 키 채우기; EXTRACTOR_MODE=regex 유지
+python -m venv .venv
+# Codespaces/macOS/Linux:
+source .venv/bin/activate
+# Windows PowerShell은 대신 다음 명령:
+# .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+cp .env.example .env              # 로컬 키 설정; EXTRACTOR_MODE=regex 유지
 ```
 
 | 항목 | 요구사항 |
@@ -140,13 +151,13 @@ cp .env.example .env             # Kakao 키 채우기; EXTRACTOR_MODE=regex 유
 | OS | Windows 10+ / macOS / Linux (Ubuntu 22.04+) |
 | Python | 3.11+ |
 | Node.js | 22.12+ |
-| API 키 | Kakao Maps (JS + REST). 현재 파이프라인은 Anthropic 키가 필요하지 않습니다 — [§7](#7-추출과-정보-보강). |
+| API 키 | 지도용 Kakao Maps JS 키. Gemini는 로컬 정보 보강에 선택 사항이며 키를 커밋하지 마세요. |
 
 ```bash
 uvicorn api.main:app --reload                # 백엔드 — http://127.0.0.1:8000/docs
 cd frontend && npm install && npm run dev    # 프론트엔드 — http://localhost:5173
 python -m scripts.ingest_public_boards       # 공지 프리페치 (로그인 불필요)
-python -m scripts.ingest_seminars            # 세미나 프리페치 (SSO 2FA 수동)
+python -m scripts.ingest_seminars            # 세미나 프리페치 (KAIST 로그인/OTP 설정 필요)
 python -m scripts.debug_db                   # TTL 필터링 전 markers.db 확인
 pytest tests/ -v                             # 회귀 테스트 (DB 격리)
 ```
@@ -161,7 +172,12 @@ pytest tests/ -v                             # 회귀 테스트 (DB 격리)
 
 ## 7. 추출과 정보 보강
 
-날짜·시간·건물·호실은 `EXTRACTOR_MODE=regex` 정규식 경로에서 추출합니다. 별도 학과 LLM 작업이 제목·종류·요약을 보강하지만, 구조화된 엔티티 추출을 대체하지는 않습니다. 정규식 실패 건만 Anthropic으로 재시도하는 방식은 향후 선택지이며 현재 켜져 있지 않습니다. `EXTRACTOR_MODE=regex`를 유지하세요. 평가 계획은 [docs/EVALUATION.md](./docs/EVALUATION.md)를 참고하세요.
+날짜·시간·건물·호실은 `EXTRACTOR_MODE=regex` 정규식 경로에서 추출합니다. 별도 LLM
+작업은 제목·종류·요약을 보강하고 추출값을 사후 검증하지만, 구조화 추출을 대체하지
+않습니다. `core/llm_ts.py`는 `GOOGLE_API_KEY`가 있으면 Gemini, 없으면 학과 TS 서버를
+사용합니다. 이는 요청 실패 뒤 자동 전환이 아니라 환경변수로 고르는 방식입니다.
+정규식 실패 건을 Anthropic으로 재시도하는 기능은 아직 없습니다.
+[docs/EVALUATION.md](./docs/EVALUATION.md)를 참고하세요.
 
 ---
 
