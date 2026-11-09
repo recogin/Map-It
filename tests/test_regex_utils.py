@@ -389,6 +389,14 @@ def test_bare_korean_hour_range_without_ampm():
     assert extract_event_time("일시 및 장소 : 11월 10일(화) 16~18시, 창의학습관 101호") == ("16:00", "18:00")
 
 
+def test_bare_single_hour_with_buteo_no_colon():
+    """#729 창업원 연말 보물찾기 이벤트 — "12시부터 시작!"처럼 콜론·오전오후
+    둘 다 없는 단일 시각은 못 찾던 문제. "부터"를 요구해서 "3시간 소요" 같은
+    무관한 "시" 언급과는 안 걸림."""
+    assert extract_event_time("일시: 11월 11일(화) 12시부터 시작! (경품 소진 시 마감)") == ("12:00", None)
+    assert extract_event_time("3시간 소요 예정입니다") == (None, None)
+
+
 def test_korean_time_range_with_buteo_kkaji_connector():
     """#405 KAIST 심포지엄 — "오전 10시 30분부터 오후 2시 30분까지"처럼
     "~"/"-" 없이 "부터"/"까지"로 잇는 범위는 종료 시각을 못 찾던 문제."""

@@ -410,6 +410,12 @@ _TIME_ENGLISH_SINGLE_RE = re.compile(
 # 확인해서 재현.
 _TIME_BARE_SINGLE_RE = re.compile(r'(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)')
 
+# "12시부터 시작!"처럼 오전/오후도 콜론도 없이 "N시부터"로만 끝나는 단일 시각
+# (2026-11-09, 사용자 제보 — 창업원 보물찾기 이벤트 #729). "부터"를 요구해서
+# "3시간 소요"처럼 무관한 "시" 언급과 구분 — "시간"은 "시"+"부터"가 아니라
+# "시"+"간"이라 애초에 안 걸림.
+_TIME_BARE_HOUR_SINGLE_RE = re.compile(r'(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?\s*부터')
+
 
 def _korean_to_24h(ampm: str, hour: int, minute: int) -> tuple[int, int]:
     """'오전/오후 N시' → 24시간제 (시, 분). 오전 12시=0시, 오후 12시=12시 관례 적용."""
@@ -449,6 +455,8 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
          사용자 제보 — KAIST 포용성위원회 영화 상영 공지 #402 "16:00"으로 재현.
          앞의 1~8단계 전부 라벨이나 범위/오전오후/AM·PM을 요구해서, "16:00"처럼
          아무 표시 없이 날짜 뒤에 바로 붙는 단일 시각은 끝까지 못 찾고 버려졌음)
+      10) "12시부터 시작!"처럼 콜론·오전오후 없이 "N시부터"로만 끝나는 단일 시각
+         (2026-11-09, 사용자 제보 — 창업원 보물찾기 이벤트 #729)
     아무것도 못 찾으면 (None, None).
     """
     m = _TIME_RANGE_LABELED_RE.search(text)
@@ -501,6 +509,10 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
     m = _TIME_BARE_SINGLE_RE.search(text)
     if m:
         return _hhmm(int(m.group(1)), int(m.group(2))), None
+
+    m = _TIME_BARE_HOUR_SINGLE_RE.search(text)
+    if m:
+        return _hhmm(int(m.group(1)), int(m.group(2) or 0)), None
 
     return None, None
 
