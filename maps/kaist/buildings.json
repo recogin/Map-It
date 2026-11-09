@@ -2714,5 +2714,33 @@
     "aliases": [],
     "category": "building",
     "source": "manual_override"
+  },
+  "E3-1": {
+    "name": "정보전자공학동 1 (E3-1)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.368367044,
+      "lon": 127.364751736
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "E3-2": {
+    "name": "정보전자공학동 2 (E3-2)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.368367044,
+      "lon": 127.364751736
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
   }
 }

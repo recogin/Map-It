@@ -25,3 +25,6 @@ rem Scheduler entry).
 rem 2026-10-30: expires_at drift check (no LLM/KVPN needed, pure date math) -
 rem piggybacks here for now, could move to GitHub Actions later.
 "%~dp0..\venv\Scripts\python.exe" -m scripts.verify_marker_expiry >> logs\verify_marker_expiry.log 2>&1
+rem 2026-11-09: building_code resolved but lat/lng missing (pin never shows) -
+rem no LLM needed either, same reason as above.
+"%~dp0..\venv\Scripts\python.exe" -m scripts.verify_marker_geocode >> logs\verify_marker_geocode.log 2>&1

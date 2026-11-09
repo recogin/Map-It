@@ -272,6 +272,28 @@
     "aliases": [],
     "note": "2026-11-01, 카카오+NAVER API HUB 교차검증(오차 28m) 평균값"
   }
+,"E3-1": {
+    "manual": true,
+    "category": "building",
+    "name": "정보전자공학동 1 (E3-1)",
+    "name_en": null,
+    "osm_way_id": null,
+    "lat": 36.368367044,
+    "lng": 127.364751736,
+    "aliases": [],
+    "note": "2026-11-09 — SoC Colloquium 공지(마커 719)가 E3-1 #1501로 장소를 명시했는데 buildings.json에 E3-1 자체가 없어서 좌표 공백(핀 안 뜸)으로 발견. Overpass가 조회 시점에 계속 타임아웃/502라 정확한 서브동 좌표를 못 구해서, 같은 단지인 E3의 centroid를 임시로 씀 — 실제 입구 위치와 오차 있을 수 있음, Overpass 복구되면 정확한 값으로 교체할 것"
+  }
+,"E3-2": {
+    "manual": true,
+    "category": "building",
+    "name": "정보전자공학동 2 (E3-2)",
+    "name_en": null,
+    "osm_way_id": null,
+    "lat": 36.368367044,
+    "lng": 127.364751736,
+    "aliases": [],
+    "note": "2026-11-09 — E3-1과 같은 이유로 선제 추가(같은 단지, 코드 패턴 동일해서 언젠가 같은 문제 재현될 가능성 높음). E3 centroid 임시값, Overpass 복구되면 교체"
+  }
 ,"MJ-DINING": {
     "manual": true,
     "category": "building",
