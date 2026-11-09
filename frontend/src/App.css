@@ -515,6 +515,14 @@
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
   box-shadow: 0 6px 20px rgba(18, 20, 23, 0.2);
+  /* 짧은 화면(375×667 등)에서 마지막 줄이 탭바 아래로 잘리고 스크롤도 없던
+     버그(F27 #1, 2026-11-09 사용자 제보) — overflow:visible·max-height:none이라
+     넘치는 내용을 볼 방법이 없었음. 화면 높이에서 버튼 "?"의 대략적인 상단
+     위치(.map-top 두 줄 ~90px + 여백)와 탭바를 뺀 값으로 제한하고 스크롤을 연다.
+     ponytail: 팝업 자신의 정확한 top 좌표는 JS 측정 없인 CSS만으로 못 구해서
+     버퍼(180px)로 넉넉히 잡음 — 더 타이트하게 맞추려면 ResizeObserver로 실측 필요. */
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
 }
 
 .map-guide-popup-head {
