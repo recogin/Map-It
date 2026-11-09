@@ -243,6 +243,18 @@ function toISODate(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+// 지도는 "오늘" 행사만(F26, 2026-11-09 확정) — 안 끝난 행사는 오늘(지금 진행 중
+// 포함)이어야 하고, 끝난 행사는 "오늘 끝났어야" 지도에 남는다(F7의 3일 유지는
+// 일정 탭 "지난 행사"로만 옮기고 지도에서는 뺌). 구간형 행사(zone)는 이 함수
+// 대상이 아니다 — 호출하는 쪽에서 미리 걸러진 점 마커만 넘길 것.
+export function isTodayMapEvent(event, now = new Date()) {
+  if (isEventEnded(event, now)) {
+    const end = event.date_end || event.date_start
+    return end === toISODate(now)
+  }
+  return isEventToday(event, now)
+}
+
 // "이번 주"(오늘부터 6일 뒤까지, 요일 경계 없이 굴러가는 7일 창)에 걸치는지 — 일정
 // 탭 "이번 주" 범위 필터(F8, 2026-10-10)에 쓴다. 여러 날짜 행사는 기간이 창과
 // 겹치기만 해도 포함(이미 시작해서 이번 주까지 이어지는 행사도 보여야 하므로).

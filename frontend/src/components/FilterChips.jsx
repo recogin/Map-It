@@ -6,9 +6,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { CATEGORY_CHIPS } from '../eventFormat'
 import { isFilterActive } from '../filterState'
-import { FilterIcon, FoodIcon, RefreshIcon } from '../icons'
+import { FilterIcon, FoodIcon, RefreshIcon, SearchIcon } from '../icons'
 
-export default function FilterChips({ filter, onToggleCat, onToggleFood, onOpenSheet, onReset, showFood }) {
+export default function FilterChips({
+  filter,
+  onToggleCat,
+  onToggleFood,
+  onOpenSheet,
+  onReset,
+  showFood,
+  onOpenSearch,
+}) {
   const anyActive = isFilterActive(filter)
   const rowRef = useRef(null)
   const [fade, setFade] = useState({ start: false, end: false })
@@ -45,6 +53,9 @@ export default function FilterChips({ filter, onToggleCat, onToggleFood, onOpenS
   // sticky로 .filter-chip-row 안에 두면 "그 자리에 고정"은 되지만 부모의 mask-image가
   // 자식까지 같이 가려서 가장자리 흐림 구간에 걸리면 반쯤 잘려 보였다. 아예 스크롤
   // 영역 밖(일반 flex 형제)에 두면 고정도, 안 잘림도 공짜로 해결된다.
+  // 검색 버튼(F26, 2026-11-09, 사용자 확정)은 반대로 — "돋보기도 칩 줄과 같이
+  // 가로로 밀림"이 명시 스펙이라 스크롤 영역 *안* 맨 앞에 둔다. 초기화 칩만 그
+  // 다음 자리에 고정.
   return (
     <div className="filter-chip-bar">
       {anyActive && (
@@ -63,6 +74,16 @@ export default function FilterChips({ filter, onToggleCat, onToggleFood, onOpenS
         onScroll={updateFade}
         onWheel={handleWheel}
       >
+        {onOpenSearch && (
+          <button
+            type="button"
+            className="filter-chip filter-chip--search"
+            onClick={onOpenSearch}
+            aria-label="검색"
+          >
+            <SearchIcon />
+          </button>
+        )}
         <button
           type="button"
           className={`filter-chip filter-chip--icon${anyActive ? ' filter-chip--on' : ''}`}

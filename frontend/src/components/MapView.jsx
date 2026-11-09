@@ -22,6 +22,7 @@ import {
   isLiveNow,
   isEventEnded,
   isEventToday,
+  isTodayMapEvent,
   formatPinTag,
   formatLocation,
   isZoneEvent,
@@ -36,6 +37,7 @@ import {
   matchesFilter,
   readTab,
   writeTab,
+  writeAgendaScope,
   readMapPosition,
   writeMapPosition,
 } from '../filterState'
@@ -102,13 +104,19 @@ function loadKakaoSdk(appKey) {
   return kakaoLoadPromise
 }
 
-// 같은 건물(같은 좌표)에서 여러 행사가 열리면 마커가 겹쳐서 뒤엣것만 보인다.
-// 좌표를 소수점 5자리(~1m)로 묶어서 한 위치의 행사들을 그룹으로 만든다.
+// 같은 건물에서 여러 행사가 열리면 마커가 겹쳐서 뒤엣것만 보인다. building_code가
+// 있으면 그걸로 묶고(F26, 2026-11-09 확정 — 방·수동 입력 좌표가 몇 m씩 달라도 같은
+// 건물이면 한 핀), 없는 행사는 예전처럼 좌표 소수점 5자리(~1m)로 묶는다. F24 흐림
+// 처리(applyDimming의 selPosKey)도 같은 키를 써야 해서 여기 한 곳에 모아 둔다.
+function locationKey(event) {
+  return event.building_code ? `bc:${event.building_code}` : `${event.lat.toFixed(5)},${event.lng.toFixed(5)}`
+}
+
 function groupEventsByLocation(events) {
   const groups = new Map()
   for (const e of events) {
     if (e.lat == null || e.lng == null) continue
-    const key = `${e.lat.toFixed(5)},${e.lng.toFixed(5)}`
+    const key = locationKey(e)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(e)
   }
@@ -295,13 +303,14 @@ function pinScaleForLevel(level) {
 // F16(2026-10-17, 사용자 확정) — 여러 행사 핀의 검정 원 + 건수를 없애고, 대표 행사
 // 하나의 핀(행사 하나짜리와 같은 모양·색) + "남은 건수" 흰 딱지로 바꿨다. 지도 위에서
 // 진한 색은 핀(초록·빨강)에만 남기기 위함 — 그래서 묶음 전용 렌더링 경로가 더는 없다.
-// posKey는 groupEventsByLocation과 같은 식(소수점 5자리) — F24 흐림 처리가 "선택된
-// 위치"를 찾을 때 이 키로 맞춰본다.
+// posKey는 locationKey와 같은 식(건물 코드 또는 소수점 5자리) — F24 흐림 처리가
+// "선택된 위치"를 찾을 때 이 키로 맞춰본다. 핀 위치는 대표 행사(pickRepresentative)
+// 좌표를 쓴다 — 건물 묶음이면 group[0]의 좌표가 꼭 대표 행사 것은 아니라서.
 function renderMarkerGroups(map, kakao, groups, onGroupClick, now) {
   return groups.map((group) => {
-    const posKey = `${group[0].lat.toFixed(5)},${group[0].lng.toFixed(5)}`
-    const position = new kakao.maps.LatLng(group[0].lat, group[0].lng)
+    const posKey = locationKey(group[0])
     const event = pickRepresentative(group, now)
+    const position = new kakao.maps.LatLng(event.lat, event.lng)
     const kind = pinKind(event, now)
     const activeCount = group.filter((e) => !isEventEnded(e, now)).length
     const allEnded = activeCount === 0
@@ -480,17 +489,10 @@ function PinGuidePopup({ onClose }) {
         </span>
         <span className="t-body-sm">오늘 열리는 행사</span>
       </div>
+      {/* F26(2026-11-09) — 지도는 오늘 행사만이라 꼬리표 핀 모양 안내는 더 이상
+          안 맞음. 문구만 남김. */}
       <div className="map-guide-popup-row">
-        <span className="map-guide-popup-icon map-pin-tag" aria-hidden="true">
-          <span className="map-pin-tag-pill t-badge">10.8</span>
-          <svg className="map-pin-tag-tip" viewBox="0 0 12 7" width="12" height="7">
-            <path d="M0 0H12L6 7L0 0Z" fill="var(--color-marker-active)" />
-          </svg>
-        </span>
-        <span className="map-guide-popup-text">
-          <span className="t-body-sm">내일 이후</span>
-          <span className="t-caption">적힌 날짜에 열림</span>
-        </span>
+        <span className="t-body-sm">내일 이후 행사는 일정 탭에서</span>
       </div>
       <div className="map-guide-popup-row">
         <span className="map-guide-popup-icon">
@@ -567,8 +569,12 @@ export default function MapView({ onAddClick }) {
   const [errorMessage, setErrorMessage] = useState('')
   const [markerCount, setMarkerCount] = useState(0)
   // "행사 N건 표시 중" 배지용 — markerCount(좌표 있는 전체, 끝난 핀 포함)와 달리
-  // 끝나지 않은 행사만 센다(F7).
+  // 끝나지 않은 행사만 센다(F7). F26부터는 지도 범위가 오늘뿐이라 자연히 "오늘 N건".
   const [activeMarkerCount, setActiveMarkerCount] = useState(0)
+  // F26(2026-11-09) — 칩 필터와 무관한 "오늘 남은 행사" 수(빈 상태 카드 판단용)와
+  // "내일부터 N건"(두 번째 알약 칸·빈 상태 카드 안내문).
+  const [todayEventsLeft, setTodayEventsLeft] = useState(0)
+  const [laterCount, setLaterCount] = useState(0)
   // 필터 창 분류별 건수(F21) — { "학술": n, ..., null: n }, 항상 전체 기준.
   const [categoryCounts, setCategoryCounts] = useState({})
   // food 칸이 응답에 있는지(B13 배포 전엔 전부 undefined) — 있을 때만 식사·간식 칩·아이콘을 보여준다.
@@ -617,6 +623,9 @@ export default function MapView({ onAddClick }) {
   const [noResultQuery, setNoResultQuery] = useState(null)
   // "검색 지우기" — key를 바꿔 SearchPanel을 새로 마운트하면 입력이 비워진다.
   const [searchKey, setSearchKey] = useState(0)
+  // 돋보기를 누르면 1줄이 검색창으로 바뀐다(F26, 2026-11-09 확정) — 칩 줄·상태
+  // 알약은 그동안 숨김.
+  const [searchOpen, setSearchOpen] = useState(false)
   // 핀 안내 팝업(F7, "?" 버튼) — 처음에는 닫힘.
   const [guideOpen, setGuideOpen] = useState(false)
   const guideRef = useRef(null)
@@ -693,8 +702,7 @@ export default function MapView({ onAddClick }) {
     const idx = selectedIndexRef.current
     const open = !!group && group.length > 0
     const first = group?.[0]
-    const selPosKey =
-      open && first?.zone_id == null && first?.lat != null ? `${first.lat.toFixed(5)},${first.lng.toFixed(5)}` : null
+    const selPosKey = open && first?.zone_id == null && first?.lat != null ? locationKey(first) : null
     const selZoneId = open && first?.zone_id != null ? first.zone_id : null
     // 겹침 목록(group.length>1)에서 번호를 골랐을 때만 "그 행사"가 따로 또렷해지고
     // 대표 핀(+N 딱지 포함)은 뒤에서 흐려진다(Figma 419:2724). 목록이 아직 떠 있으면
@@ -820,14 +828,25 @@ export default function MapView({ onAddClick }) {
     // 안 들어간다 — 완전히 다른 렌더링 경로를 타서 자연히 섞이지 않는다.
     const allPointEvents = withCoords.filter((e) => !isZoneEvent(e))
     const allZoneGroups = groupEventsByZone(withCoords.filter(isZoneEvent))
+    // 지도는 오늘 행사만(F26, 2026-11-09 확정) — 내일 이후(꼬리표)는 빼고, 끝난
+    // 행사는 "오늘 끝난 것"만 남긴다(3일 유지는 일정 탭 전용). 검색·일정 탭에서
+    // 내일 이후 행사를 골라 상세를 보는 동안에는 그 행사만 예외로 끼워 넣는다
+    // (상세 닫으면 selectedGroup이 null이 되면서 자동으로 다시 빠짐).
+    const selected = selectedGroupRef.current
+    const selectedPointIds = new Set(
+      selected && selected[0]?.zone_id == null ? selected.map((e) => e.id).filter((id) => id != null) : [],
+    )
+    const todayPointEvents = allPointEvents.filter(
+      (e) => isTodayMapEvent(e, nowRef.current) || selectedPointIds.has(e.id),
+    )
     // food 칸이 응답에 있는지 이번 데이터로 바로 판단(F25 part2) — foodFieldExists
     // state는 한 렌더 뒤처져서, 복원된 food 필터가 응답 오기 전까지 행사를 다 가리는
     // 버그가 있었다. 이번 pass의 필터링에는 state 대신 이 지역 값을 쓴다.
-    const foodKnown = allPointEvents.some((e) => e.food !== undefined)
+    const foodKnown = todayPointEvents.some((e) => e.food !== undefined)
     const currentFilter = filterRef.current
     const effectiveFilter = currentFilter.food && !foodKnown ? { ...currentFilter, food: false } : currentFilter
     // 분류 칩·내 관심 필터(F21) — 구간은 분류 필터를 안 타고 zones 스위치로만 켜고 끈다.
-    const pointEvents = allPointEvents.filter((e) => matchesFilter(e, effectiveFilter))
+    const pointEvents = todayPointEvents.filter((e) => matchesFilter(e, effectiveFilter))
     const zoneGroups = currentFilter.zones ? allZoneGroups : []
 
     const groups = groupEventsByLocation(pointEvents)
@@ -850,9 +869,15 @@ export default function MapView({ onAddClick }) {
     ).size
     setActiveMarkerCount(activePoints + activeZoneCount)
 
-    // 필터 창 분류 건수(F21) — 필터와 무관하게 항상 전체 기준(몇 건 "더" 있는지 보여줘야 함).
+    // "오늘 남은 행사가 없어요" 빈 상태(F26) — 칩 필터와 무관하게 "진짜 0건"일 때만
+    // 띄운다. 필터 때문에 0건으로 보이는 건 기존 "지금 표시할 행사가 없어요" 카드 몫.
+    setTodayEventsLeft(countByGroup(todayPointEvents.filter((e) => !isEventEnded(e, nowRef.current))))
+    // "내일부터 N건"(F26) — pinKind가 'later'인(안 끝났고 오늘도 아닌) 행사 수.
+    setLaterCount(countByGroup(allPointEvents.filter((e) => pinKind(e, nowRef.current) === 'later')))
+
+    // 필터 창 분류 건수(F21) — 필터와 무관하게 오늘 기준(F26)으로 몇 건 "더" 있는지.
     const counts = { null: 0 }
-    for (const e of allPointEvents) {
+    for (const e of todayPointEvents) {
       if (isEventEnded(e, nowRef.current)) continue
       const key = e.category ?? 'null'
       counts[key] = (counts[key] || 0) + 1
@@ -1003,9 +1028,19 @@ export default function MapView({ onAddClick }) {
 
   function handleSearchSelect(event) {
     selectGroup([event])
+    setSearchOpen(false)
     if (mapObjRef.current && event.lat != null && event.lng != null) {
       mapObjRef.current.panTo(new window.kakao.maps.LatLng(event.lat, event.lng))
     }
+  }
+
+  // "내일부터 N건 ›" · 빈 상태 카드 버튼(F26, 2026-11-09) — 일정 탭을 "전체" 범위로
+  // 열어서 오늘 지난 행사까지 다 보이게 한다. AgendaView는 activeView==='agenda'일
+  // 때만 마운트되고 그때마다 readAgendaScope()로 초기값을 읽으므로, 탭을 바꾸기
+  // 전에 먼저 써 두면 새로 뜬 AgendaView가 'all'로 시작한다.
+  function goToLaterAgenda() {
+    writeAgendaScope('all')
+    setActiveView('agenda')
   }
 
   // 일정 뷰에서 행사를 누르면: PC는 지도 위 좌측 팝업 옆에 상세 시트가 떠서 문제
@@ -1113,7 +1148,12 @@ export default function MapView({ onAddClick }) {
 
   const firstLoad = status === 'loading' || (status === 'ready' && markersLoading && allEvents.length === 0)
   const loadFailed = status === 'ready' && !markersLoading && markersFetchFailed && allEvents.length === 0
-  const nothingToShow = status === 'ready' && !markersLoading && !markersFetchFailed && markerCount === 0
+  // markerCount는 F26부터 오늘 기준이라, 0건이어도 "내일부터" 행사가 있으면 아예
+  // 아무것도 없는 게 아니다 — 그럴 땐 일반 빈 상태 대신 "오늘 남은 행사가 없어요"
+  // 카드(아래 todayEmptyCard)를 보여준다.
+  const nothingToShow = status === 'ready' && !markersLoading && !markersFetchFailed && markerCount === 0 && laterCount === 0
+  const todayEmptyCard =
+    status === 'ready' && !markersLoading && !markersFetchFailed && !noResultQuery && todayEventsLeft === 0 && laterCount > 0
 
   return (
     <div className="map-view">
@@ -1158,8 +1198,13 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
-        {/* 지도 상단 — Figma "01 지도 홈"(20:2) top-controls: (특별 기간 칩) → 검색창 →
-            행사 수 배지를 위에서부터 쌓는다. PC는 CSS에서 각자 기존 자리로 흩어진다. */}
+        {/* 지도 상단 — F26(2026-11-09 확정, 모바일만): 1줄 칩 줄(맨 앞 돋보기, 누르면
+            검색창으로 바뀜) + 2줄 상태 알약("오늘 N건 | 내일부터 N건 ›") + 핀 안내.
+            PC는 F26 범위 밖(사용자 결정 — "PC 레이아웃 밀도는 나중으로") — 예전과
+            같은 중앙 떠 있는 검색 카드를 그대로 쓴다(.map-search-row PC 규칙이
+            searchOpen과 무관하게 항상 보이게 덮어씀, .map-search-close는 PC에서
+            숨김). 두 블록을 형제로 둬서(검색 토글이 .map-filter-area만 숨기고 켜고)
+            PC css가 전처럼 그대로 먹는다. */}
         {!mapFailed && (
           <div className={`map-top${toast ? ' map-top--toast' : ''}${selectedGroup ? ' map-top--under-sheet' : ''}`}>
             {specialPeriod?.active && (
@@ -1169,12 +1214,22 @@ export default function MapView({ onAddClick }) {
                 {specialPeriod.start_date && ` · ${formatChipRange(specialPeriod.start_date, specialPeriod.end_date)}`}
               </div>
             )}
-            <div className={`map-toolbar${specialPeriod?.active ? ' map-toolbar--with-chip' : ''}`}>
+            <div className={`map-search-row${searchOpen ? ' map-search-row--open' : ''}`}>
               <SearchPanel key={searchKey} onSelect={handleSearchSelect} me={me} onNoResults={setNoResultQuery} />
+              <button
+                type="button"
+                className="map-search-close"
+                onClick={() => setSearchOpen(false)}
+                aria-label="검색 닫기"
+              >
+                ✕
+              </button>
             </div>
-            {/* 분류 칩 줄 + 행사 수 배지 + 핀 안내("?") — 지도를 끌거나 확대/축소하는
-                동안은 전부 숨긴다(F21 S7). 검색창·오른쪽 아래 버튼들은 그대로 둔다. */}
-            <div className={`map-filter-area${chipsHidden ? ' map-filter-area--hidden' : ''}`}>
+            {/* 분류 칩 줄 + 상태 알약 + 핀 안내 — 지도를 끌거나 확대/축소하는 동안,
+                그리고 검색 중일 때(F26) 전부 숨긴다. */}
+            <div
+              className={`map-filter-area${chipsHidden ? ' map-filter-area--hidden' : ''}${searchOpen ? ' map-filter-area--search-open' : ''}`}
+            >
               <FilterChips
                 filter={filter}
                 onToggleCat={toggleCat}
@@ -1182,6 +1237,7 @@ export default function MapView({ onAddClick }) {
                 onOpenSheet={() => setFilterSheetOpen(true)}
                 onReset={resetFilterWithUndo}
                 showFood={foodFieldExists}
+                onOpenSearch={() => setSearchOpen(true)}
               />
               <div className="map-status-badge" ref={guideRef}>
                 {noResultQuery ? (
@@ -1197,14 +1253,23 @@ export default function MapView({ onAddClick }) {
                         className={`map-status-dot${isFilterActive(filter) ? ' map-status-dot--filtered' : ''}`}
                         aria-hidden="true"
                       />
-                      <span aria-hidden="true">{activeMarkerCount}건</span>
+                      <span aria-hidden="true">오늘 {activeMarkerCount}건</span>
                       <span className="sr-only">
                         {filter.cats.length > 0
-                          ? `관심 분류 ${activeMarkerCount}건 표시 중`
+                          ? `오늘 관심 분류 ${activeMarkerCount}건 표시 중`
                           : filter.food
-                            ? `식사·간식 있는 행사 ${activeMarkerCount}건 표시 중`
-                            : `행사 ${activeMarkerCount}건 표시 중`}
+                            ? `오늘 식사·간식 있는 행사 ${activeMarkerCount}건 표시 중`
+                            : `오늘 행사 ${activeMarkerCount}건 표시 중`}
                       </span>
+                      {/* "내일부터 N건" — F26, 0건이면 칸 자체를 숨긴다. */}
+                      {laterCount > 0 && (
+                        <>
+                          <span className="map-status-divider" aria-hidden="true" />
+                          <button type="button" className="map-status-later" onClick={goToLaterAgenda}>
+                            내일부터 {laterCount}건 ›
+                          </button>
+                        </>
+                      )}
                     </span>
                   )
                 )}
@@ -1360,6 +1425,18 @@ export default function MapView({ onAddClick }) {
           </div>
         )}
 
+        {/* "오늘 남은 행사가 없어요" 빈 상태(F26, Figma 433:2505) — 전부 끝났거나
+            원래 오늘 행사가 없을 때. nothingToShow와 달리 내일부터는 행사가 있다. */}
+        {todayEmptyCard && (
+          <div className="map-card map-card--narrow">
+            <p className="t-heading map-card-title">오늘 남은 행사가 없어요</p>
+            <p className="t-caption map-card-desc">내일은 행사 {laterCount}건이 있어요.</p>
+            <button type="button" className="btn btn--primary btn--hug t-button" onClick={goToLaterAgenda}>
+              일정에서 내일 행사 보기
+            </button>
+          </div>
+        )}
+
         {status === 'error' && (
           <div className="map-overlay">
             <p>지도를 불러오지 못했습니다.</p>
@@ -1395,7 +1472,9 @@ export default function MapView({ onAddClick }) {
         {/* 지도 아래쪽에 쌓이는 것들 — 내 위치 버튼, 그 아래 첫 방문 안내 카드.
             한 줄로 쌓아 두면 카드 높이가 달라져도 버튼이 카드에 가려지지 않는다. */}
         <div className="map-bottom">
-        {!mapFailed && (
+        {/* F26(Figma 433:2641) — "오늘 남은 행사 없음" 카드가 떠 있는 동안은 오른쪽
+            아래 버튼(새로고침·내 위치·추가)도 같이 숨긴다. */}
+        {!mapFailed && !todayEmptyCard && (
           <div className="map-controls">
             {/* 전체 새로고침(2026-10-17 피드백) — 소리 없이 다시 받아오는 45초 폴링과
                 달리, 눌렀을 때 바로 반응이 보이길 바라는 사용자 조작이라 새로고침(reload) */}
