@@ -275,13 +275,13 @@
 ,"E3-1": {
     "manual": true,
     "category": "building",
-    "name": "정보전자공학동 1 (E3-1)",
+    "name": "카이스트 본원 정보전자공학동 전산학부(E3-1)",
     "name_en": null,
     "osm_way_id": null,
     "lat": 36.368367044,
     "lng": 127.364751736,
-    "aliases": [],
-    "note": "2026-11-09 — SoC Colloquium 공지(마커 719)가 E3-1 #1501로 장소를 명시했는데 buildings.json에 E3-1 자체가 없어서 좌표 공백(핀 안 뜸)으로 발견. Overpass가 조회 시점에 계속 타임아웃/502라 정확한 서브동 좌표를 못 구해서, 같은 단지인 E3의 centroid를 임시로 씀 — 실제 입구 위치와 오차 있을 수 있음, Overpass 복구되면 정확한 값으로 교체할 것"
+    "aliases": ["전산학부"],
+    "note": "2026-11-09 — SoC Colloquium 공지(마커 719)가 E3-1 #1501로 장소를 명시했는데 buildings.json에 E3-1 자체가 없어서 좌표 공백(핀 안 뜸)으로 발견. 정식 명칭은 사용자 제공(2026-11-09). Overpass가 조회 시점에 계속 타임아웃/502라 정확한 서브동 좌표를 못 구해서, 같은 단지인 E3의 centroid를 임시로 씀 — 실제 입구 위치와 오차 있을 수 있음, Overpass 복구되면 정확한 값으로 교체할 것"
   }
 ,"E3-2": {
     "manual": true,

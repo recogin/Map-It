@@ -2716,7 +2716,7 @@
     "source": "manual_override"
   },
   "E3-1": {
-    "name": "정보전자공학동 1 (E3-1)",
+    "name": "카이스트 본원 정보전자공학동 전산학부(E3-1)",
     "alt_name": null,
     "name_en": null,
     "osm_way_id": null,
@@ -2725,7 +2725,9 @@
       "lat": 36.368367044,
       "lon": 127.364751736
     },
-    "aliases": [],
+    "aliases": [
+      "전산학부"
+    ],
     "category": "building",
     "source": "manual_override"
   },
