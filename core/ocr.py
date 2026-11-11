@@ -19,6 +19,17 @@ pytesseract.pytesseract.tesseract_cmd = os.getenv(
 )
 
 
+def ocr_image_bytes(payload: bytes) -> str:
+    """이미지 bytes를 받아 OCR 텍스트를 돌려준다(다운로드 없이 — 메일 첨부처럼
+    이미 메모리에 있는 경우용, 2026-11-11). 실패하면 빈 문자열(OCR 실패가
+    파이프라인을 막으면 안 됨)."""
+    try:
+        image = Image.open(io.BytesIO(payload))
+        return pytesseract.image_to_string(image, lang="kor+eng").strip()
+    except Exception:
+        return ""
+
+
 def ocr_image_url(url: str, timeout: int = 30) -> str:
     """이미지 URL을 받아 OCR 텍스트를 돌려준다. 실패하면 빈 문자열(호출부가
     원문 텍스트만으로도 계속 진행할 수 있게 — OCR 실패가 파이프라인을 막으면
@@ -26,7 +37,6 @@ def ocr_image_url(url: str, timeout: int = 30) -> str:
     try:
         resp = requests.get(url, timeout=timeout)
         resp.raise_for_status()
-        image = Image.open(io.BytesIO(resp.content))
-        return pytesseract.image_to_string(image, lang="kor+eng").strip()
+        return ocr_image_bytes(resp.content)
     except Exception:
         return ""

@@ -154,6 +154,48 @@ def test_parse_message_poster_is_none_when_images_too_small():
     assert result["poster"] is None
 
 
+def test_parse_message_keeps_all_qualifying_images_not_just_largest():
+    """2026-11-11, 사용자 제보 — #740 건강달리기 대회 메일이 코스 지도(큰 이미지)
+    와 일시·장소 정보 카드(작은 이미지) 둘 다 첨부했는데, 대표 포스터 한 장만
+    보던 기존 로직이 정보 카드 쪽을 통째로 버렸음. "images"는 작은 서명 로고만
+    빼고 둘 다 담아야 함."""
+    msg = EmailMessage()
+    msg["Subject"] = "건강달리기 대회"
+    msg.set_content("본문")
+    msg.add_attachment(b"x" * 100, maintype="image", subtype="png", filename="signature.png")
+    msg.add_attachment(b"y" * 10_000, maintype="image", subtype="jpeg", filename="info_card.jpg")
+    msg.add_attachment(b"z" * 50_000, maintype="image", subtype="jpeg", filename="course_map.jpg")
+
+    result = parse_message(msg.as_bytes())
+    sizes = sorted(len(data) for data, _ in result["images"])
+    assert sizes == [10_000, 50_000]
+    assert len(result["poster"][0]) == 50_000  # 대표 포스터는 여전히 제일 큰 것
+
+
+def test_ingest_mail_candidates_ocrs_every_image_not_just_poster(monkeypatch):
+    """본문엔 날짜만 있고, 시간은 두 번째(대표 아닌) 이미지의 OCR 텍스트에만
+    있는 경우 — 그 이미지도 OCR 안 하면 time_start를 못 찾는다."""
+    def fake_ocr(payload):
+        return {b"map-image": "", b"info-card": "일시: 2026.11.20 15:00"}.get(payload, "")
+
+    monkeypatch.setattr(scripts.ingest_dooray, "ocr_image_bytes", fake_ocr)
+
+    candidates = [{
+        "subject": "건강달리기 대회",
+        "body": "□ 기간 : 2026.11.20\n□ 장소 : E11 1층 로비\n",
+        "poster": (b"map-image", "image/jpeg"),
+        "images": [(b"map-image", "image/jpeg"), (b"info-card", "image/jpeg")],
+    }]
+    saved_events = []
+    monkeypatch.setattr(scripts.ingest_dooray, "save_event", lambda e: saved_events.append(e) or 1)
+    monkeypatch.setattr(scripts.ingest_dooray, "upload_poster_image", lambda *a: "https://posters.example.com/x.jpg")
+
+    summary = ingest_mail_candidates(candidates)
+
+    assert summary["saved"] == 1
+    assert saved_events[0].time_start == "15:00"
+
+
 def test_ingest_mail_candidates_saves_extractable_mail():
     candidates = [
         {

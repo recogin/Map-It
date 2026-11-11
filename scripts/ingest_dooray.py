@@ -35,6 +35,7 @@ from core.dedup import find_duplicate, load_existing_markers
 from core.extractor import extract_events
 from core.llm_ts import verify_duplicate
 from core.notify import notify_slack
+from core.ocr import ocr_image_bytes
 from core.r2_upload import upload_poster_image
 from core.regex_utils import is_map_worthy
 from core.telemetry import record_extraction
@@ -138,32 +139,39 @@ def clean_subject(subject: str) -> str:
 _MIN_POSTER_BYTES = 5_000  # 서명 로고·추적 픽셀 같은 작은 이미지 제외(2026-10-16)
 
 
-def _extract_poster_attachment(msg: Message) -> tuple[bytes, str] | None:
-    """
-    메일에 실린 이미지 중 가장 큰 것을 포스터로 간주한다 — 서명 로고 같은 작은
-    이미지가 같이 첨부되는 경우가 많아서, 크기로 가려낸다(2026-10-16, 사용자
-    요청). 인라인/일반 첨부 둘 다 봄(Gmail이 같은 이미지를 양쪽에 중복으로
-    넣는 경우가 있어서 한쪽만 보면 놓칠 수 있음 — 실제 메일로 확인됨).
-    """
-    best = None
+def _extract_all_images(msg: Message) -> list[tuple[bytes, str]]:
+    """메일에 실린 이미지 전부(작은 서명 로고 제외)를 돌려준다(2026-11-11,
+    사용자 제보 — 이미지 여러 장 중 "제일 큰 것만 포스터로" 고르던 기존
+    로직이 나머지 이미지의 정보를 통째로 버렸음: 건강달리기 대회 메일이
+    코스 지도 이미지와 일시·장소 정보 이미지 둘 다 첨부했는데 코스 지도만
+    남아서 time_start를 못 찾은 사례, #740). 인라인/일반 첨부 둘 다 보고,
+    Gmail이 같은 이미지를 양쪽에 중복으로 넣는 경우가 있어 payload로 dedup."""
+    seen: set[bytes] = set()
+    images: list[tuple[bytes, str]] = []
     for part in msg.walk():
         if part.is_multipart() or not part.get_content_type().startswith("image/"):
             continue
         payload = part.get_payload(decode=True)
-        if not payload or len(payload) < _MIN_POSTER_BYTES:
+        if not payload or len(payload) < _MIN_POSTER_BYTES or payload in seen:
             continue
-        if best is None or len(payload) > len(best[0]):
-            best = (payload, part.get_content_type())
-    return best
+        seen.add(payload)
+        images.append((payload, part.get_content_type()))
+    return images
 
 
 def parse_message(raw: bytes) -> dict:
-    """RFC822 원본 바이트를 {"subject", "body", "poster"}로 파싱한다.
-    "poster"는 (bytes, content_type) 또는 None. IMAP 없이 테스트 가능."""
+    """RFC822 원본 바이트를 {"subject", "body", "poster", "images"}로 파싱한다.
+    "poster"는 화면 표시용 대표 이미지 한 장(bytes, content_type, 제일 큰 것 —
+    2026-10-16 사용자 요청) 또는 None. "images"는 OCR 대상이 되는 이미지 전부
+    (대표 포스터 포함) 목록 — 장소·시간 등 구조화 필드 추출은 대표 한 장에만
+    의존하지 않고 이 목록 전체를 OCR해서 본문에 합친다(ingest_mail_candidates
+    참고, 2026-11-11). IMAP 없이 테스트 가능."""
     msg = email.message_from_bytes(raw)
     subject = clean_subject(_decode_header_value(msg.get("Subject", "")))
     body = clean_body(_extract_body(msg))
-    return {"subject": subject, "body": body, "poster": _extract_poster_attachment(msg)}
+    images = _extract_all_images(msg)
+    poster = max(images, key=lambda img: len(img[0])) if images else None
+    return {"subject": subject, "body": body, "poster": poster, "images": images}
 
 
 # 같은 행사의 후속 메일("동문초청워크숍 Q&A 질문 사전 접수 안내")이 별도 마커로
@@ -188,7 +196,13 @@ def ingest_mail_candidates(candidates: list[dict], existing: list[dict] | None =
 
     for item in candidates:
         subject = item.get("subject") or "제목 미상"
-        text = f"{subject}\n{item.get('body', '')}"
+        # 이미지 전부를 OCR해서 본문에 합침(2026-11-11, #740 — 코스 지도와
+        # 일시·장소 정보가 서로 다른 이미지에 나뉘어 있었는데 대표 포스터
+        # 한 장만 보면 정보가 빠짐). 이미지 1장뿐이어도 OCR은 그대로 돈다 —
+        # 본문 라벨이 "포스터 참고"뿐이고 실제 값은 이미지에만 있는 경우도 있음.
+        images = item.get("images") or ([item["poster"]] if item.get("poster") else [])
+        ocr_text = "\n".join(filter(None, (ocr_image_bytes(payload) for payload, _ in images)))
+        text = f"{subject}\n{item.get('body', '')}\n{ocr_text}".rstrip()
         # 공개 게시판 크롤러와 같은 1차 필터 — Gmail 필터를 통과한 뉴스레터·행정 공지 거름.
         if not is_map_worthy(text):
             failed.append((subject, "행사 공지로 안 보임(행정 공지/뉴스레터 필터)"))
