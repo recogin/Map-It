@@ -752,11 +752,11 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var sourcesHtml = '<div class="card"><div class="card-head"><h2 class="t-heading">유입 경로</h2><span class="t-caption muted">' +
       (sourcesTotal ? "총 " + sourcesTotal + "명(?ref= 있는 방문만)" : "") + "</span></div>" +
       (sources.length
-        ? '<table class="t-body" style="width:100%"><tbody>' + sources.map(function (s) {
-            return "<tr><td>" + esc(REF_LABEL[s.ref] || s.ref) + '</td><td class="muted" style="text-align:right">' +
-              s.visitors + "명 · 재방문 " + s.returning +
-              ' <button type="button" class="link danger" data-act="source-delete" data-v="' + esc(s.ref) + '" title="테스트 데이터 정리용">지우기</button></td></tr>';
-          }).join("") + "</tbody></table>"
+        ? '<div class="report-rows" style="padding-top:0;border-top:none">' + sources.map(function (s) {
+            return '<div class="report-row"><span><b>' + esc(REF_LABEL[s.ref] || s.ref) + '</b><span class="muted">' +
+              s.visitors + "명 · 재방문 " + s.returning + "</span></span>" +
+              '<button type="button" class="link danger" data-act="source-delete" data-v="' + esc(s.ref) + '" title="테스트 데이터 정리용">지우기</button></div>';
+          }).join("") + "</div>"
         : '<p class="empty">아직 ?ref= 방문 기록이 없어요.</p>') + "</div>";
     view.innerHTML = html + '<div class="columns">' + chart + todoHtml + "</div>" + sourcesHtml;
   }
@@ -1366,7 +1366,12 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   // 연구 발표 = 학술, 교육·커리어·대담 = 강연. 동아리 행사는 "행사"로 흡수. 학과 설명회는 11월 전공 배정 시즌용.
   var CATEGORIES = ["학술", "강연", "공연", "행사", "학과 설명회", "공사/통제"];
   var CATEGORY_TIPS = { "학술": "연구 발표·학회·콜로키움", "강연": "교육·커리어·대담(발표자가 교수여도 연구가 아니면 강연)", "공연": "공연·음악회·상영", "행사": "축제·전시·동아리 행사 등", "학과 설명회": "전공 배정 시즌 학과 설명회", "공사/통제": "공사·길 통제 구간" };
-  var REF_LABEL = { st1: "새터반 1", st2: "새터반 2", st3: "새터반 3", st4: "새터반 4", st5: "새터반 5", sh: "새내기학생회", et: "에브리타임", in: "인스타그램", fd: "지인 전달", other: "그 외(알 수 없는 링크)" };
+  var REF_LABEL = {
+    st1: "새터반 1", st2: "새터반 2", st3: "새터반 3", st4: "새터반 4", st5: "새터반 5",
+    st6: "새터반 6", st7: "새터반 7", st8: "새터반 8", st9: "새터반 9", st10: "새터반 10",
+    sh: "새내기학생회", et: "에브리타임", in: "인스타그램", fd: "지인 전달",
+    lt: "Lunatic", cc: "CCC", other: "그 외(알 수 없는 링크)",
+  };
   var ZONE_CAT = "공사/통제";
   var CR = null, crMap = null, crOverlays = [], kakaoReady = null;
 
