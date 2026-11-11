@@ -29,6 +29,7 @@
  *   DELETE /admin/survey/sus/:id      Bearer — 잘못 들어온 응답(테스트 등) 1건 삭제
  *   GET    /admin/active-users        Bearer — 최근 90초 내 GET /markers를 부른 client_hash 수(현재 접속자 근사치)
  *   GET    /admin/hourly-visits       Bearer — KST 시간대별 순방문자 수(그래프용)
+ *   GET    /admin/visit-sources      Bearer — 채널(?ref=)별 순방문자·재방문자 수(2026-11-11, 1학년 대상 배포)
  *   POST   /admin/purge-expired       Bearer — expires_at이 PURGE_GRACE_DAYS일 전보다 오래된 마커(+제보) 완전 삭제.
  *                                     수동 실행용 — 실제로는 scheduled()가 매일 자동 실행함(§PURGE_GRACE_DAYS)
  *   POST   /submissions               { text?, url?, email? } — 사용자 제출 큐(POST /analyze 복구,
@@ -188,7 +189,7 @@ export default {
         // 프론트가 이미 45초마다 이 엔드포인트를 폴링 중이라, 그 트래픽에 얹어서
         // "현재 접속자" 하트비트를 기록한다(§adminActiveUsers). 응답 지연 없이
         // 백그라운드로 — waitUntil이라 실패해도 /markers 응답엔 영향 없음.
-        ctx.waitUntil(recordHeartbeat(env, request));
+        ctx.waitUntil(recordHeartbeat(env, request, normalizeRef(url.searchParams.get("ref"))));
         return await listMarkers(env, cors, null, url.searchParams.get("environment"));
       }
       if (request.method === "GET" && pathname === "/admin/active-users") {
@@ -196,6 +197,9 @@ export default {
       }
       if (request.method === "GET" && pathname === "/admin/hourly-visits") {
         return await adminHourlyVisits(request, env, cors);
+      }
+      if (request.method === "GET" && pathname === "/admin/visit-sources") {
+        return await adminVisitSources(request, env, cors);
       }
       if (request.method === "POST" && pathname === "/admin/purge-expired") {
         return await adminPurgeExpired(request, env, cors);
@@ -380,10 +384,20 @@ function kstHourBucket(date) {
   return new Date(date.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 13);
 }
 
-async function recordHeartbeat(env, request) {
+// 1학년 대상 배포 채널 코드(2026-11-11) — 목록 밖 값은 "other"로 저장해 임의
+// 문자열이 DB에 쌓이지 않게 한다. docs/OPEN_ITEMS.md §11-1 참고.
+const REF_ALLOW = new Set(["st1", "st2", "sh", "et", "in", "fd"]);
+
+function normalizeRef(raw) {
+  if (!raw) return null;
+  const v = raw.trim().toLowerCase().slice(0, 32);
+  return REF_ALLOW.has(v) ? v : "other";
+}
+
+async function recordHeartbeat(env, request, ref) {
   const ch = await clientHash(request);
   const now = new Date();
-  await Promise.all([
+  const jobs = [
     env.DB
       .prepare(
         `INSERT INTO active_sessions (client_hash, last_seen) VALUES (?1, ?2)
@@ -398,7 +412,19 @@ async function recordHeartbeat(env, request) {
       )
       .bind(ch, kstHourBucket(now))
       .run(),
-  ]);
+  ];
+  if (ref) {
+    jobs.push(
+      env.DB
+        .prepare(
+          `INSERT INTO visit_source (client_hash, ref, first_seen) VALUES (?1, ?2, ?3)
+           ON CONFLICT(client_hash) DO NOTHING`,
+        )
+        .bind(ch, ref, now.toISOString())
+        .run(),
+    );
+  }
+  await Promise.all(jobs);
 }
 
 // 폴링 주기(45초)의 2배 — 한 번 놓쳐도 "아직 접속 중"으로 침.
@@ -420,6 +446,24 @@ async function adminHourlyVisits(request, env, cors) {
     .prepare(`SELECT hour_bucket, COUNT(*) AS n FROM visit_log GROUP BY hour_bucket ORDER BY hour_bucket`)
     .all();
   return json({ hours: results || [] }, 200, cors);
+}
+
+async function adminVisitSources(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const { results } = await env.DB
+    .prepare(
+      `SELECT s.ref,
+              COUNT(*) AS visitors,
+              SUM(CASE WHEN d.days > 1 THEN 1 ELSE 0 END) AS "returning"
+       FROM visit_source s
+       LEFT JOIN (
+         SELECT client_hash, COUNT(DISTINCT substr(hour_bucket, 1, 10)) AS days
+         FROM visit_log GROUP BY client_hash
+       ) d ON d.client_hash = s.client_hash
+       GROUP BY s.ref ORDER BY visitors DESC`,
+    )
+    .all();
+  return json({ sources: results || [] }, 200, cors);
 }
 
 function rowToEvent(r) {

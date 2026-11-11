@@ -116,6 +116,15 @@ CREATE TABLE IF NOT EXISTS visit_log (
   PRIMARY KEY (client_hash, hour_bucket)
 );
 
+-- 첫 유입 경로(first-touch, 2026-11-11 — 1학년 대상 배포 채널 비교용). client_hash당
+-- 1행, 처음 들어온 ?ref= 값만 남긴다. visit_log를 ALTER하지 않고 새 테이블로 둔 이유는
+-- visit_log가 (client_hash, hour_bucket) PK라 ref를 붙이면 시간마다 중복 저장되기 때문.
+CREATE TABLE IF NOT EXISTS visit_source (
+  client_hash TEXT PRIMARY KEY,
+  ref         TEXT NOT NULL,
+  first_seen  TEXT NOT NULL
+);
+
 -- 사용자 제출 큐(POST /analyze 복구, 2026-09-30 — docs/IMPLEMENTATION.md §4-10).
 -- 즉시 처리 안 하고 pending으로 쌓아두면 scripts/process_submissions.py가
 -- GitHub Actions에서 매시 가져가 추출·D1 반영까지 처리하고 상태를 되돌려 쓴다.
