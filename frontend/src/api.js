@@ -7,6 +7,34 @@
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
 
+// 유입 경로(first-touch, §11) — URL의 ref를 한 번만 저장하고 주소창에서 지운다.
+// 받은 사람이 링크를 다시 공유해도 원래 채널로 잘못 집계되지 않는다(다시 퍼진 건
+// ref 없음으로 남음). 모듈 로드 시 한 번 실행.
+const REF_KEY = 'mapit:ref'
+function captureRef() {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const ref = params.get('ref')
+    if (ref && /^[a-z0-9_-]{1,32}$/i.test(ref)) {
+      if (!localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, ref.toLowerCase())
+      params.delete('ref')
+      const qs = params.toString()
+      history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash)
+    }
+  } catch {
+    // 저장소 막힌 환경(사파리 프라이빗 등) — 무시
+  }
+}
+captureRef()
+
+function getRef() {
+  try {
+    return localStorage.getItem(REF_KEY)
+  } catch {
+    return null
+  }
+}
+
 async function handle(res) {
   if (!res.ok) {
     const body = await res.json().catch(() => null)
@@ -16,7 +44,9 @@ async function handle(res) {
 }
 
 export function getMarkers() {
-  return fetch(`${BASE}/markers`).then(handle)
+  const ref = getRef()
+  const qs = ref ? `?ref=${encodeURIComponent(ref)}` : ''
+  return fetch(`${BASE}/markers${qs}`).then(handle)
 }
 
 export function searchMarkers(q) {
