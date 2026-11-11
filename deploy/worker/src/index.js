@@ -390,7 +390,7 @@ function kstHourBucket(date) {
 
 // 1학년 대상 배포 채널 코드(2026-11-11) — 목록 밖 값은 "other"로 저장해 임의
 // 문자열이 DB에 쌓이지 않게 한다. docs/OPEN_ITEMS.md §11-1 참고.
-const REF_ALLOW = new Set(["st1", "st2", "sh", "et", "in", "fd"]);
+const REF_ALLOW = new Set(["st1", "st2", "st3", "st4", "st5", "sh", "et", "in", "fd"]);
 
 function normalizeRef(raw) {
   if (!raw) return null;
