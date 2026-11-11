@@ -439,7 +439,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게
   var SUMMARY_MAX = 2000;
 
-  var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null, buildings: null };
+  var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null, buildings: null, sources: [] };
   var U = { route: "overview", inboxTab: "field", evPeriod: "upcoming", evSearch: "", evFixOnly: false, evSelected: {}, evPage: 1, subOpen: {},
     evEditing: null, evDraft: "", drawerId: null, rawRowId: null };
 
@@ -620,9 +620,9 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     try {
       var r = await Promise.all([
         api("/admin/markers"), api("/admin/reports"), api("/admin/feedback"), api("/admin/submissions"),
-        api("/admin/survey/sus"), api("/admin/hourly-visits"), api("/admin/special-period"),
+        api("/admin/survey/sus"), api("/admin/hourly-visits"), api("/admin/special-period"), api("/admin/visit-sources"),
       ]);
-      S.markers = r[0]; S.reports = r[1]; S.feedback = r[2]; S.submissions = r[3]; S.sus = r[4]; S.hours = r[5].hours || []; S.special = r[6];
+      S.markers = r[0]; S.reports = r[1]; S.feedback = r[2]; S.submissions = r[3]; S.sus = r[4]; S.hours = r[5].hours || []; S.special = r[6]; S.sources = r[7].sources || [];
       var k = kstNow();
       $("loadedAt").textContent = String(k.getUTCHours()).padStart(2, "0") + ":" + String(k.getUTCMinutes()).padStart(2, "0") + "에 불러옴";
       // 지워진 행사는 선택에서도 뺀다
@@ -745,7 +745,17 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       (todos.length ? todos.map(function (t) {
         return '<a class="todo" href="' + t[2] + '"' + (t[2] === "#/events" ? ' data-act="fix-only"' : "") + '><div><p class="t-body-med">' + esc(t[0]) + '</p><p class="t-caption muted todo-sub">' + esc(t[1]) + '</p></div><span class="t-title muted">›</span></a>';
       }).join("") : '<p class="empty">지금 처리할 일이 없어요.</p>') + "</div>";
-    view.innerHTML = html + '<div class="columns">' + chart + todoHtml + "</div>";
+    var sources = S.sources.slice().sort(function (a, b) { return b.visitors - a.visitors; });
+    var sourcesTotal = sources.reduce(function (sum, s) { return sum + s.visitors; }, 0);
+    var sourcesHtml = '<div class="card"><div class="card-head"><h2 class="t-heading">유입 경로</h2><span class="t-caption muted">' +
+      (sourcesTotal ? "총 " + sourcesTotal + "명(?ref= 있는 방문만)" : "") + "</span></div>" +
+      (sources.length
+        ? '<table class="t-body" style="width:100%"><tbody>' + sources.map(function (s) {
+            return "<tr><td>" + esc(REF_LABEL[s.ref] || s.ref) + '</td><td class="muted" style="text-align:right">' +
+              s.visitors + "명 · 재방문 " + s.returning + "</td></tr>";
+          }).join("") + "</tbody></table>"
+        : '<p class="empty">아직 ?ref= 방문 기록이 없어요.</p>') + "</div>";
+    view.innerHTML = html + '<div class="columns">' + chart + todoHtml + "</div>" + sourcesHtml;
   }
 
   /* ---------- 02 행사 ---------- */
@@ -1331,6 +1341,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   // 연구 발표 = 학술, 교육·커리어·대담 = 강연. 동아리 행사는 "행사"로 흡수. 학과 설명회는 11월 전공 배정 시즌용.
   var CATEGORIES = ["학술", "강연", "공연", "행사", "학과 설명회", "공사/통제"];
   var CATEGORY_TIPS = { "학술": "연구 발표·학회·콜로키움", "강연": "교육·커리어·대담(발표자가 교수여도 연구가 아니면 강연)", "공연": "공연·음악회·상영", "행사": "축제·전시·동아리 행사 등", "학과 설명회": "전공 배정 시즌 학과 설명회", "공사/통제": "공사·길 통제 구간" };
+  var REF_LABEL = { st1: "새터반 1", st2: "새터반 2", sh: "새내기학생회", et: "에브리타임", in: "인스타그램", fd: "지인 전달", other: "그 외(알 수 없는 링크)" };
   var ZONE_CAT = "공사/통제";
   var CR = null, crMap = null, crOverlays = [], kakaoReady = null;
 
