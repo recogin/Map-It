@@ -439,7 +439,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   var TITLE_MAX = 120;   // 자동 추출기가 제목을 자르는 길이(core/regex_utils.py _TITLE_MAX_LEN)와 같게
   var SUMMARY_MAX = 2000;
 
-  var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null, buildings: null, sources: [] };
+  var S = { markers: [], reports: [], feedback: [], submissions: [], sus: null, hours: [], special: null, buildings: null, sources: [], refByClient: {} };
   var U = { route: "overview", inboxTab: "field", evPeriod: "upcoming", evSearch: "", evFixOnly: false, evSelected: {}, evPage: 1, subOpen: {},
     evEditing: null, evDraft: "", drawerId: null, rawRowId: null };
 
@@ -623,6 +623,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
         api("/admin/survey/sus"), api("/admin/hourly-visits"), api("/admin/special-period"), api("/admin/visit-sources"),
       ]);
       S.markers = r[0]; S.reports = r[1]; S.feedback = r[2]; S.submissions = r[3]; S.sus = r[4]; S.hours = r[5].hours || []; S.special = r[6]; S.sources = r[7].sources || [];
+      S.refByClient = {};
+      (r[7].by_client || []).forEach(function (row) { S.refByClient[row.client_hash] = row.ref; });
       var k = kstNow();
       $("loadedAt").textContent = String(k.getUTCHours()).padStart(2, "0") + ":" + String(k.getUTCMinutes()).padStart(2, "0") + "에 불러옴";
       // 지워진 행사는 선택에서도 뺀다
@@ -1178,13 +1180,35 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   }
 
   /* ---------- 04~06 제보함 ---------- */
+  // client_hash 하나가 몇 건이든(현장 제보는 g.items로 풀어서) 유입 채널별로 센다.
+  // visit_source에 기록이 없는 client_hash(ref 기능 전 방문·직접 접속)는 "출처 불명".
+  function channelCardHtml(items) {
+    var counts = {}, total = 0;
+    items.forEach(function (ch) {
+      var ref = (ch && S.refByClient[ch]) || "unknown";
+      counts[ref] = (counts[ref] || 0) + 1;
+      total++;
+    });
+    if (!total) return "";
+    var rows = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2 class="t-heading">유입 채널별</h2>' +
+      '<span class="t-caption muted">' + total + "건(client_hash 있는 것만)</span></div>" +
+      '<div class="labels">' + rows.map(function (ref) {
+        var label = ref === "unknown" ? "출처 불명" : (REF_LABEL[ref] || ref);
+        return '<span class="label label--neutral">' + esc(label) + " " + counts[ref] + "</span>";
+      }).join("") + "</div></div>";
+  }
   function renderInbox() {
     var c = inboxCounts();
     var tab = function (key, text, n) { return '<button type="button" data-act="inbox-tab" data-v="' + key + '" aria-pressed="' + (U.inboxTab === key) + '">' + text + ' <span class="count">' + n + "</span></button>"; };
     var html = titleHtml("제보함", "사용자가 보낸 제보를 확인하고 지도에 반영해요") +
       '<div class="tabs-row"><div class="segment">' + tab("field", "현장 제보", c.field) + tab("event", "행사 제보", c.event) + tab("issue", "오류 제보", c.issue) + "</div>" +
       (U.inboxTab === "event" ? '<span class="t-caption muted">매시 17분에 자동으로 처리돼요</span>' : "") + "</div>";
-    view.innerHTML = html + ({ field: inboxField, event: inboxEvent, issue: inboxIssue })[U.inboxTab]();
+    var channelItems = U.inboxTab === "field"
+      ? reportGroups().reduce(function (acc, g) { return acc.concat(g.items.map(function (r) { return r.client_hash; })); }, [])
+      : U.inboxTab === "event" ? S.submissions.map(function (s) { return s.client_hash; })
+      : S.feedback.map(function (f) { return f.client_hash; });
+    view.innerHTML = html + channelCardHtml(channelItems) + ({ field: inboxField, event: inboxEvent, issue: inboxIssue })[U.inboxTab]();
   }
   function inboxField() {
     var groups = reportGroups();

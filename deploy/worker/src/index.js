@@ -467,7 +467,10 @@ async function adminVisitSources(request, env, cors) {
        GROUP BY s.ref ORDER BY visitors DESC`,
     )
     .all();
-  return json({ sources: results || [] }, 200, cors);
+  // 제보함에서 client_hash로 채널을 역추적하려면 집계 전 원본 매핑이 필요하다
+  // (방문자는 적어서 통째로 내려도 괜찮음 — §11, 2026-11-12 제보 채널 분류).
+  const { results: raw } = await env.DB.prepare(`SELECT client_hash, ref FROM visit_source`).all();
+  return json({ sources: results || [], by_client: raw || [] }, 200, cors);
 }
 
 async function adminDeleteVisitSources(request, env, cors, ref) {
