@@ -752,7 +752,8 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       (sources.length
         ? '<table class="t-body" style="width:100%"><tbody>' + sources.map(function (s) {
             return "<tr><td>" + esc(REF_LABEL[s.ref] || s.ref) + '</td><td class="muted" style="text-align:right">' +
-              s.visitors + "명 · 재방문 " + s.returning + "</td></tr>";
+              s.visitors + "명 · 재방문 " + s.returning +
+              ' <button type="button" class="link danger" data-act="source-delete" data-v="' + esc(s.ref) + '" title="테스트 데이터 정리용">지우기</button></td></tr>';
           }).join("") + "</tbody></table>"
         : '<p class="empty">아직 ?ref= 방문 기록이 없어요.</p>') + "</div>";
     view.innerHTML = html + '<div class="columns">' + chart + todoHtml + "</div>" + sourcesHtml;
@@ -1694,6 +1695,14 @@ export const ADMIN_HTML = String.raw`<!doctype html>
       toast("구간을 삭제했어요.");
     } catch (e) { if (e.message !== "unauthorized") toast("삭제하지 못했어요.", true); }
   }
+  async function deleteVisitSource(ref, label) {
+    if (!(await ask("“" + label + "” 유입 기록을 지울까요?", "이 채널로 기록된 방문자 수가 전부 사라져요(테스트 데이터 정리용). 되돌릴 수 없어요.", "기록 삭제", true))) return;
+    try {
+      await api("/admin/visit-sources?ref=" + encodeURIComponent(ref), { method: "DELETE" });
+      await loadAll(true);
+      toast("“" + label + "” 유입 기록을 지웠어요.");
+    } catch (e) { if (e.message !== "unauthorized") toast("지우지 못했어요.", true); }
+  }
   // 직접 등록 화면의 클릭 — 처리했으면 true
   async function creatorClick(a, el) {
     if (!CR) return false;
@@ -1728,6 +1737,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var a = el.dataset.act, id = el.dataset.id, v = el.dataset.v;
     if (a.indexOf("cr-") === 0) { if (el.tagName === "A") e.preventDefault(); if (await creatorClick(a, el)) return; }
     if (a === "zone-delete") { var zr = zoneGroups()[v]; deleteZone(v, zr ? zr[0].title : ""); return; }
+    if (a === "source-delete") { deleteVisitSource(v, REF_LABEL[v] || v); return; }
     if (a === "reload") loadAll();
     else if (a === "logout") showGate();
     else if (a === "fix-only") { U.evFixOnly = true; U.evPeriod = "upcoming"; U.evSearch = ""; }

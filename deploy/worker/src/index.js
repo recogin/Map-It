@@ -30,6 +30,7 @@
  *   GET    /admin/active-users        Bearer — 최근 90초 내 GET /markers를 부른 client_hash 수(현재 접속자 근사치)
  *   GET    /admin/hourly-visits       Bearer — KST 시간대별 순방문자 수(그래프용)
  *   GET    /admin/visit-sources      Bearer — 채널(?ref=)별 순방문자·재방문자 수(2026-11-11, 1학년 대상 배포)
+ *   DELETE /admin/visit-sources?ref= Bearer — 그 채널의 visit_source 행 전부 삭제(테스트 데이터 정리용, ref 필수)
  *   POST   /admin/purge-expired       Bearer — expires_at이 PURGE_GRACE_DAYS일 전보다 오래된 마커(+제보) 완전 삭제.
  *                                     수동 실행용 — 실제로는 scheduled()가 매일 자동 실행함(§PURGE_GRACE_DAYS)
  *   POST   /submissions               { text?, url?, email? } — 사용자 제출 큐(POST /analyze 복구,
@@ -200,6 +201,9 @@ export default {
       }
       if (request.method === "GET" && pathname === "/admin/visit-sources") {
         return await adminVisitSources(request, env, cors);
+      }
+      if (request.method === "DELETE" && pathname === "/admin/visit-sources") {
+        return await adminDeleteVisitSources(request, env, cors, url.searchParams.get("ref"));
       }
       if (request.method === "POST" && pathname === "/admin/purge-expired") {
         return await adminPurgeExpired(request, env, cors);
@@ -464,6 +468,13 @@ async function adminVisitSources(request, env, cors) {
     )
     .all();
   return json({ sources: results || [] }, 200, cors);
+}
+
+async function adminDeleteVisitSources(request, env, cors, ref) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  if (!ref) return json({ detail: "ref 쿼리 파라미터가 필요합니다." }, 400, cors);
+  const { meta } = await env.DB.prepare(`DELETE FROM visit_source WHERE ref = ?1`).bind(ref).run();
+  return json({ deleted: meta.changes || 0 }, 200, cors);
 }
 
 function rowToEvent(r) {
