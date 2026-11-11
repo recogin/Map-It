@@ -372,3 +372,35 @@ def verify_location(
         f"추출값: building_name={building_name}, room={room}, location_raw={location_raw}"
     )
     return _chat(VERIFY_LOCATION_SYSTEM_PROMPT, user_content)
+
+
+# 시간 보완(2026-11-11, 사용자 제보 — "시간 정보 없는 행사들이 계속 나온다").
+# verify_datetime()과는 역할이 다름 — verify는 정규식 값이 "맞는지"만 판정하고
+# 교정은 안 하는데, 여긴 정규식이 애초에 time_start를 못 찾았을 때만(둘 다 null)
+# 불려서 값을 "채워서" 돌려준다. scripts/fill_missing_time.py가 이 함수의
+# 결과를 그대로 PATCH까지 보냄 — 사람 확인 없이 라이브로 나가므로, 원문에 없는
+# 시각은 절대 지어내지 말라고 프롬프트에 못박고, 호출부가 Slack으로 채운 내역을
+# 전부 알린다(사후 확인용, 사전 승인은 아님).
+FILL_MISSING_TIME_SYSTEM_PROMPT = """당신은 KAIST 캠퍼스 공지에서 행사 시작/종료 시각을 찾습니다. 정규식 기반
+추출기가 날짜는 찾았지만 시각은 하나도 못 찾았을 때만 호출됩니다.
+
+원문에 구체적인 시각이 명시돼 있으면(예: "16:00", "오후 2시", "14시부터", "오전
+10시~12시") time_start로 답하세요. 원문에 종료 시각도 명시돼 있으면 time_end도
+채우고, 없으면 time_end는 null입니다.
+
+원문에 "오전"·"종일"·"오후"처럼 구체적 시(時)·분(分)이 없는 막연한 표현만 있거나,
+시각 자체가 전혀 없으면 time_start를 null로 답하세요 — 짐작해서 만들어내면
+절대 안 됩니다. 모르면 null이 정답입니다.
+
+JSON 한 줄로만 답하세요: {"time_start": "HH:MM" 또는 null, "time_end": "HH:MM" 또는 null}
+(24시간제, 콜론 포함)"""
+
+
+def fill_missing_time(raw_text: str, date_start: str | None) -> dict:
+    """
+    정규식이 time_start/time_end를 둘 다 못 찾았을 때만 쓴다(호출부가 그 조건을
+    거름). {"time_start": "HH:MM"|None, "time_end": "HH:MM"|None}. 재시도 소진
+    후에도 실패하면 LlmTsError.
+    """
+    user_content = f"원문:\n{raw_text}\n\n이미 찾은 날짜: date_start={date_start}"
+    return _chat(FILL_MISSING_TIME_SYSTEM_PROMPT, user_content)

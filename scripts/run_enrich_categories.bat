@@ -28,3 +28,6 @@ rem piggybacks here for now, could move to GitHub Actions later.
 rem 2026-11-09: building_code resolved but lat/lng missing (pin never shows) -
 rem no LLM needed either, same reason as above.
 "%~dp0..\venv\Scripts\python.exe" -m scripts.verify_marker_geocode >> logs\verify_marker_geocode.log 2>&1
+rem 2026-11-11: regex found no time at all - LLM fills it in directly (PATCH),
+rem unlike verify_event_datetime.py which only flags, never writes.
+"%~dp0..\venv\Scripts\python.exe" -m scripts.fill_missing_time >> logs\fill_missing_time.log 2>&1
