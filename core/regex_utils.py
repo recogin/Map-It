@@ -573,6 +573,25 @@ def extract_location_raw(text: str) -> str | None:
     return value
 
 
+# 장소 라벨도 건물도 전혀 못 찾았을 때의 최후 수단 — "OO 앞/에서 집결·출발"처럼
+# 시작 지점만 적힌 공지(건강달리기 대회류, 2026-11-11 사용자 요청). 건물로 확정
+# 짓지 않고 "그 지점에서 모인다"는 문구 자체를 location_raw로만 쓴다 — 지어낸
+# 건물 좌표를 핀으로 찍으면 더 틀리므로, scripts/fill_missing_location.py가
+# 이 결과를 room/building_code 없이 location_raw 전용으로만 PATCH한다.
+_START_POINT_RE = re.compile(
+    r'([가-힣A-Za-z0-9]+(?:\([가-힣A-Za-z0-9\-]+\))?)\s*(?:앞에서|앞|에서)\s*(?:집결|출발|모임|모여)'
+)
+
+
+def extract_start_point(text: str) -> str | None:
+    """건물/장소를 하나도 못 찾았을 때만 호출하는 최후 수단. "OO 앞에서 출발"
+    같은 집결 지점 문구를 찾으면 그 구절 전체를 돌려주고, 없으면 None."""
+    m = _START_POINT_RE.search(text)
+    if not m:
+        return None
+    return m.group(0).strip()
+
+
 # "**기간**: 2026.04.15 00:00:00 ~ 2026.04.15 00:00:00" 처럼 라벨로 명시된 기간
 # 필드를 통째로 뽑는다. (장소 필드와 동일한 이유로 "□"에서도 끊음)
 _PERIOD_FIELD_RE = re.compile(r'[□\s]*기간\*{0,2}\s*[:：][ \t]*([^\n□]+)')

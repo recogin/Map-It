@@ -31,3 +31,9 @@ rem no LLM needed either, same reason as above.
 rem 2026-11-11: regex found no time at all - LLM fills it in directly (PATCH),
 rem unlike verify_event_datetime.py which only flags, never writes.
 "%~dp0..\venv\Scripts\python.exe" -m scripts.fill_missing_time >> logs\fill_missing_time.log 2>&1
+rem 2026-11-11: regex found no location at all but a poster image exists -
+rem OCR it and retry location extraction, then a "gather here" last resort.
+"%~dp0..\venv\Scripts\python.exe" -m scripts.fill_missing_location >> logs\fill_missing_location.log 2>&1
+rem 2026-11-11: markers located outside Daejeon (no building_code match
+rem possible by design) don't belong on this campus map - delete them.
+"%~dp0..\venv\Scripts\python.exe" -m scripts.purge_non_daejeon >> logs\purge_non_daejeon.log 2>&1
