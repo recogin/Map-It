@@ -1,0 +1,83 @@
+"""
+tests/test_dedup.py
+Map-It — core/dedup.py의 공용 중복 판정(find_duplicate) 테스트. LLM은
+가짜로 바꿔서 네트워크 없이 검증한다.
+"""
+
+from types import SimpleNamespace
+
+from core.dedup import find_duplicate
+
+
+def _event(**overrides):
+    base = dict(title="원래 제목", date_start="2026-11-11", time_start="16:00",
+                building_code="E6-2", location_raw=None)
+    base.update(overrides)
+    return SimpleNamespace(**base)
+
+
+def test_title_token_overlap_is_duplicate_without_llm():
+    """1단계 — 제목에 특징적인 단어가 겹치면 LLM 없이도 확정 중복."""
+    existing = [{"title": "동문초청워크숍 Q&A 사전 접수 안내", "date_start": "2026-11-11"}]
+    event = _event(title="동문초청워크숍 안내")
+    assert find_duplicate(event, "본문", existing) == existing[0]
+
+
+def test_different_title_different_date_is_not_duplicate():
+    existing = [{"title": "전혀 다른 행사", "date_start": "2026-11-10"}]
+    event = _event(title="원래 제목")
+    assert find_duplicate(event, "본문", existing) is None
+
+
+def test_same_time_and_location_different_title_asks_llm():
+    """2단계 — 제목은 안 겹치지만 날짜·시간·장소가 전부 같으면 LLM에 물어봄."""
+    existing = [{
+        "title": "AI 세미나", "date_start": "2026-11-11", "time_start": "16:00",
+        "building_code": "E6-2", "raw_text": "기존 본문",
+    }]
+    event = _event(title="인공지능 강연회")
+    result = find_duplicate(event, "새 본문", existing, verify_fn=lambda a, b: {"same_event": True})
+    assert result == existing[0]
+
+
+def test_same_time_and_location_but_llm_says_different_event():
+    existing = [{
+        "title": "AI 세미나", "date_start": "2026-11-11", "time_start": "16:00",
+        "building_code": "E6-2", "raw_text": "기존 본문",
+    }]
+    event = _event(title="인공지능 강연회")
+    result = find_duplicate(event, "새 본문", existing, verify_fn=lambda a, b: {"same_event": False})
+    assert result is None
+
+
+def test_same_time_location_without_verify_fn_is_not_checked():
+    """verify_fn을 안 넘기면(LLM 없는 호출부) 2단계는 건너뛰고 중복 아님으로."""
+    existing = [{
+        "title": "AI 세미나", "date_start": "2026-11-11", "time_start": "16:00",
+        "building_code": "E6-2", "raw_text": "기존 본문",
+    }]
+    event = _event(title="인공지능 강연회")
+    assert find_duplicate(event, "새 본문", existing) is None
+
+
+def test_llm_failure_is_conservative_not_duplicate():
+    existing = [{
+        "title": "AI 세미나", "date_start": "2026-11-11", "time_start": "16:00",
+        "building_code": "E6-2", "raw_text": "기존 본문",
+    }]
+    event = _event(title="인공지능 강연회")
+
+    def _always_fail(a, b):
+        raise RuntimeError("LLM 호출 실패")
+
+    assert find_duplicate(event, "새 본문", existing, verify_fn=_always_fail) is None
+
+
+def test_location_match_via_location_raw_when_no_building_code():
+    existing = [{
+        "title": "AI 세미나", "date_start": "2026-11-11", "time_start": "16:00",
+        "building_code": None, "location_raw": "N1 체육관", "raw_text": "기존 본문",
+    }]
+    event = _event(title="인공지능 강연회", building_code=None, location_raw="N1 체육관")
+    result = find_duplicate(event, "새 본문", existing, verify_fn=lambda a, b: {"same_event": True})
+    assert result == existing[0]

@@ -404,3 +404,26 @@ def fill_missing_time(raw_text: str, date_start: str | None) -> dict:
     """
     user_content = f"원문:\n{raw_text}\n\n이미 찾은 날짜: date_start={date_start}"
     return _chat(FILL_MISSING_TIME_SYSTEM_PROMPT, user_content)
+
+
+# 중복 판정(2026-11-11, 사용자 제보 — "출처 다양해서 핀이 겹쳐서 섬"). core/dedup.py
+# find_duplicate()가 날짜·시작시각·장소는 전부 같은데 제목이 안 겹치는(번역·표기
+# 차이) 애매한 경우에만 이 함수를 부른다 — 제목이 겹치는 확실한 경우는 LLM 없이
+# 바로 처리하므로 여기까지 안 옴.
+VERIFY_DUPLICATE_SYSTEM_PROMPT = """당신은 KAIST 캠퍼스 공지 두 건을 보고 같은 행사를 가리키는지 판정합니다.
+둘 다 날짜·시작 시각·장소가 이미 같다고 확인된 상태이고, 제목만 서로 다르게
+표기돼 있습니다(예: 한글/영문 번역 차이, 주최 측이 다르게 부르는 경우, 포털
+공지와 메일 공지가 같은 행사를 다르게 적은 경우). 연사·주제·주최·내용을 보고
+정말 같은 하나의 행사인지, 아니면 같은 시간·장소에서 열리는 완전히 다른
+두 행사인지 판단하세요.
+
+JSON 한 줄로만 답하세요: {"same_event": true 또는 false, "reason": "한 문장"}"""
+
+
+def verify_duplicate(raw_text_a: str, raw_text_b: str) -> dict:
+    """
+    {"same_event": bool, "reason"?: str}. 재시도 소진 후에도 실패하면
+    LlmTsError(호출부가 "중복 아님"으로 보수적으로 처리).
+    """
+    user_content = f"공지 A:\n{raw_text_a}\n\n공지 B:\n{raw_text_b}"
+    return _chat(VERIFY_DUPLICATE_SYSTEM_PROMPT, user_content)

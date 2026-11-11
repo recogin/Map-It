@@ -28,8 +28,10 @@ def _isolated_pipeline_log(monkeypatch, tmp_path):
     # (tests/test_telemetry.py처럼 명시적 path= 전달 대신, ingest_mail_candidates()가
     # record_extraction()을 내부에서 호출해 path를 노출하지 않으므로 모듈 상수를 바꾼다).
     monkeypatch.setattr(core.telemetry, "PIPELINE_LOG", tmp_path / "pipeline.jsonl")
-    # .env의 MAPIT_WORKER_URL로 실제 D1을 조회하지 않게 막음.
-    monkeypatch.setattr(scripts.ingest_dooray, "_load_existing_markers", lambda: [])
+    # .env의 MAPIT_WORKER_URL로 실제 D1을 조회하지 않게 막음(2026-11-11, core.dedup으로 이동 —
+    # scripts.ingest_dooray가 import한 이름을 패치해야 함, core.dedup 쪽을 패치하면 이미
+    # 바인딩된 참조엔 반영 안 됨).
+    monkeypatch.setattr(scripts.ingest_dooray, "load_existing_markers", lambda: [])
 
 
 _WORKSHOP_BODY = "□ 기간 : 2026.10.07 16:00:00\n□ 장소 : E11 1층 로비\n"

@@ -36,7 +36,9 @@ import requests
 from dotenv import load_dotenv
 
 from core.crawler import NoticeFetchError, fetch_notice_text
+from core.dedup import find_duplicate, load_existing_markers
 from core.extractor import extract_events
+from core.llm_ts import verify_duplicate
 from core.regex_utils import is_map_worthy
 from core.telemetry import record_extraction
 from core.ttl_manager import save_event
@@ -70,7 +72,7 @@ def _notify(email: str, status: str, result: str) -> None:
         smtp.send_message(msg)
 
 
-def process_pending_submissions(submissions: list[dict]) -> list[dict]:
+def process_pending_submissions(submissions: list[dict], existing: list[dict] | None = None) -> list[dict]:
     """
     대기 중인 제출 목록(Worker의 GET /admin/submissions/pending 응답)을 받아
     추출·저장까지 실행하고, Worker에 보고할 결과 목록을 반환한다.
@@ -78,8 +80,14 @@ def process_pending_submissions(submissions: list[dict]) -> list[dict]:
 
     네트워크(Worker 호출·메일 발송)와 분리해서 이 함수만 단위 테스트할 수
     있게 함 — ingest_dooray.ingest_mail_candidates()와 같은 패턴.
+
+    core.dedup.find_duplicate()로 기존 마커와 겹치는지 본다(2026-11-11) — 중복이면
+    status는 "done"으로 보고한다(Worker의 /admin/submissions/:id/result가
+    done|failed만 받음, docs/DEPLOYMENT.md) — 실패가 아니라 "이미 지도에 있다"는
+    뜻이라 제출자에게도 그렇게 안내한다.
     """
     outcomes = []
+    existing = list(existing or [])
 
     for sub in submissions:
         text = sub.get("text") or ""
@@ -115,10 +123,22 @@ def process_pending_submissions(submissions: list[dict]) -> list[dict]:
             record_extraction("process_submissions", text, [], error="no events extracted", meta={"url": url})
             continue
 
+        dup = next((d for e in events if (d := find_duplicate(e, text, existing, verify_fn=verify_duplicate))), None)
+        if dup:
+            record_extraction("process_submissions", text, events, error=f"duplicate of: {dup.get('title')}", meta={"url": url})
+            outcomes.append({
+                "id": sub["id"],
+                "status": "done",
+                "result": f"이미 지도에 등록된 행사와 같아 보여 따로 추가하지 않았습니다({dup.get('title')}).",
+                "email": sub.get("email"),
+            })
+            continue
+
         titles = []
         for event in events:
             event.id = save_event(event)
             titles.append(event.title)
+            existing.append(event.model_dump())
         record_extraction("process_submissions", text, events, saved_ids=[e.id for e in events], meta={"url": url})
         outcomes.append({"id": sub["id"], "status": "done", "result": ", ".join(titles), "email": sub.get("email")})
 
@@ -136,7 +156,7 @@ def main() -> None:
         return
 
     print(f"제출 {len(pending)}건을 처리합니다...")
-    outcomes = process_pending_submissions(pending)
+    outcomes = process_pending_submissions(pending, load_existing_markers())
 
     # save_event()로 로컬 임시 DB에 쌓인 마커를 D1으로 반영 — push_to_d1.py를
     # 그대로 재사용한다(natural_key 계산·직렬화를 새로 만들지 않음). 이 호출이

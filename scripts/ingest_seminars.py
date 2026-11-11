@@ -42,7 +42,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from core.crawler import crawl_portal_seminars, login_and_get_driver
+from core.dedup import find_duplicate, load_existing_markers
 from core.extractor import extract_events
+from core.llm_ts import verify_duplicate
 from core.telemetry import record_extraction
 from core.ttl_manager import save_event
 
@@ -78,16 +80,23 @@ def _compose_notice_text(info: dict, *, use_calendar_date: bool = False) -> str:
     return "\n".join(lines)
 
 
-def ingest_seminar_results(results: list[dict]) -> dict:
+def ingest_seminar_results(results: list[dict], existing: list[dict] | None = None) -> dict:
     """
     crawl_portal_seminars()의 결과 리스트를 받아 추출 → 저장까지 실행하고,
-    {"total": N, "saved": N, "failed": [title, ...]} 요약을 반환한다.
+    {"total": N, "saved": N, "failed": [title, ...], "duplicates": [...]} 요약을
+    반환한다.
 
     Selenium/로그인 없이도 이 함수만 따로 단위 테스트할 수 있게 main()에서 분리함
     (테스트는 crawl_portal_seminars()가 반환할 법한 dict를 직접 만들어서 검증).
+
+    source_url이 없어 save_event()가 title+date_start로만 매칭하는 경로라(모듈
+    docstring), 포털 세미나가 Dooray로도 똑같이 전달되는 경우 중복이 생기기
+    쉬움 — core.dedup.find_duplicate()로 저장 전에 한 번 더 거른다(2026-11-11).
     """
     saved_ids = []
     failed = []
+    duplicates = []
+    existing = list(existing or [])
 
     for info in results:
         title = info.get("title") or "제목 미상"
@@ -106,14 +115,21 @@ def ingest_seminar_results(results: list[dict]) -> dict:
             record_extraction("ingest_seminars", text, [], error="no events extracted")
             continue
 
+        dup = next((d for e in events if (d := find_duplicate(e, text, existing, verify_fn=verify_duplicate))), None)
+        if dup:
+            duplicates.append((title, dup.get("title")))
+            record_extraction("ingest_seminars", text, events, error=f"duplicate of: {dup.get('title')}")
+            continue
+
         item_ids = []
         for event in events:
             event.id = save_event(event)
             item_ids.append(event.id)
+            existing.append(event.model_dump())
         saved_ids.extend(item_ids)
         record_extraction("ingest_seminars", text, events, saved_ids=item_ids)
 
-    return {"total": len(results), "saved": len(saved_ids), "failed": failed}
+    return {"total": len(results), "saved": len(saved_ids), "failed": failed, "duplicates": duplicates}
 
 
 DIAG_DIR = Path("logs/portal_failure")
@@ -153,11 +169,15 @@ def main() -> None:
             _dump_failure(driver)
             raise
         print(f"캘린더에서 {len(results)}건의 행사를 찾았습니다. 마커로 변환 중...")
-        summary = ingest_seminar_results(results)
+        summary = ingest_seminar_results(results, load_existing_markers() if results else [])
     finally:
         driver.quit()
 
     print(f"\n완료: {summary['saved']}/{summary['total']}건 저장됨.")
+    if summary["duplicates"]:
+        print(f"중복으로 건너뜀 ({len(summary['duplicates'])}건):")
+        for title, existing_title in summary["duplicates"]:
+            print(f"  - {title} (기존: {existing_title})")
     if summary["failed"]:
         print(f"추출 실패 ({len(summary['failed'])}건, 마커가 만들어지지 않음):")
         for title in summary["failed"]:
