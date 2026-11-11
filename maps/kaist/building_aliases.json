@@ -1,5 +1,16 @@
 {
-  "N3": {
+  "N13": {
+    "manual": true,
+    "category": "amenity",
+    "name": "북측 운동장 (N13)",
+    "name_en": "North Field (N13)",
+    "osm_way_id": 78058685,
+    "lat": 36.3723904,
+    "lng": 127.3603639,
+    "aliases": ["북측운동장"],
+    "note": "2026-11-11 — 건강달리기 대회(#740) 핀을 N3(스포츠컴플렉스 건물) 대신 여기로 찍어달라는 사용자 요청으로 추가. OSM엔 leisure=sports_centre 운동장이라 building=yes 전용인 fetch_all_buildings()가 안 모아서 빠져있었음 — Overpass로 직접 조회(way 78058685)해서 manual로 넣음"
+  }
+,"N3": {
     "aliases": ["스포츠컴플렉스"]
   }
 ,"W6": {

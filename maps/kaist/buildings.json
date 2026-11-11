@@ -2745,5 +2745,21 @@
     "aliases": [],
     "category": "building",
     "source": "manual_override"
+  },
+  "N13": {
+    "name": "북측 운동장 (N13)",
+    "alt_name": null,
+    "name_en": "North Field (N13)",
+    "osm_way_id": 78058685,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3723904,
+      "lon": 127.3603639
+    },
+    "aliases": [
+      "북측운동장"
+    ],
+    "category": "amenity",
+    "source": "manual_override"
   }
 }
