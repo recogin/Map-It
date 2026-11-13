@@ -427,3 +427,33 @@ def verify_duplicate(raw_text_a: str, raw_text_b: str) -> dict:
     """
     user_content = f"공지 A:\n{raw_text_a}\n\n공지 B:\n{raw_text_b}"
     return _chat(VERIFY_DUPLICATE_SYSTEM_PROMPT, user_content)
+
+
+# 대전 캠퍼스 판정(2026-11-14, 사용자 제보 — "'대강당' 같은 범용 명칭은 다른
+# 캠퍼스에도 있을 수 있어서 building_code 있으면 무조건 대전이라는 기존 판정이
+# 위험함"). scripts/purge_non_daejeon.py가 location_raw에 비대전 지명 키워드가
+# 걸린 후보에 대해서만 이 함수를 부른다 — building_code가 있어도 더 이상 자동
+# 면제하지 않고 LLM이 원문 전체를 보고 최종 판단한다.
+VERIFY_DAEJEON_SYSTEM_PROMPT = """당신은 KAIST 캠퍼스 공지를 보고 그 행사가 실제로 대전(유성구 KAIST 본원
+캠퍼스)에서 열리는지 판정합니다. 정규식으로 뽑은 장소 필드에 서울·경기·포항
+같은 비대전 지명이 섞여 있어서 호출된 것이므로, 아래를 구분하세요:
+
+- 행사 자체가 대전이 아닌 곳(서울캠퍼스·홍릉캠퍼스·성남연구센터·타 대학·
+  외부 기관 등)에서 열리면 in_daejeon: false.
+- 행사 장소 자체는 대전 KAIST 본원인데, 연사 소속·주최 기관·내용 설명 등
+  장소와 무관한 문맥에서 다른 지역 지명이 같이 언급된 것뿐이면(예: 서울예술의
+  전당 사장이 대전 KAIST에 와서 강연) in_daejeon: true.
+- 건물 이름이 "대강당"·"학생회관"처럼 여러 캠퍼스가 같이 쓸 법한 범용 명칭이면,
+  문맥(캠퍼스 명시, 주최 학과, 접근 방법 안내 등)으로 어느 캠퍼스인지 판단하고,
+  판단 근거가 전혀 없으면 in_daejeon: true로 두세요(지우는 쪽이 비가역적이라
+  애매하면 남기는 쪽이 안전).
+
+JSON 한 줄로만 답하세요: {"in_daejeon": true 또는 false, "reason": "한 문장"}"""
+
+
+def verify_daejeon_location(raw_text: str) -> dict:
+    """
+    {"in_daejeon": bool, "reason"?: str}. 재시도 소진 후에도 실패하면
+    LlmTsError(호출부가 "대전으로" 보수적으로 처리 — 지우지 않음).
+    """
+    return _chat(VERIFY_DAEJEON_SYSTEM_PROMPT, f"원문:\n{raw_text}")
