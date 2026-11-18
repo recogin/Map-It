@@ -2,12 +2,12 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $python = Join-Path $repoRoot 'venv\Scripts\python.exe'
-$pythonw = Join-Path $repoRoot 'venv\Scripts\pythonw.exe'
+$wrapper = Join-Path $PSScriptRoot 'run_submission_watcher.bat'
 $taskName = 'MapIt-SubmissionWatcher'
 $user = "$env:USERDOMAIN\$env:USERNAME"
 
-if (-not (Test-Path $python) -or -not (Test-Path $pythonw)) {
-    throw 'The repository venv must contain Scripts\python.exe and pythonw.exe.'
+if (-not (Test-Path $python) -or -not (Test-Path $wrapper)) {
+    throw 'The repository venv and scripts\run_submission_watcher.bat are required.'
 }
 if (-not (Test-Path (Join-Path $repoRoot '.env'))) {
     throw '.env is required to configure the Worker URL and ingest secret.'
@@ -29,8 +29,7 @@ finally {
 }
 
 $action = New-ScheduledTaskAction `
-    -Execute $pythonw `
-    -Argument '-m scripts.submission_watcher' `
+    -Execute $wrapper `
     -WorkingDirectory $repoRoot
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
@@ -38,6 +37,7 @@ $settings = New-ScheduledTaskSettingsSet `
     -StartWhenAvailable `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
+    -DontStopOnIdleEnd `
     -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit ([TimeSpan]::Zero) `
     -RestartCount 3 `
