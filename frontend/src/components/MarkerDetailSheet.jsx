@@ -59,6 +59,7 @@ function clearReportedLocally(id, kind) {
 function EventPhoto({ src, alt, onBack, posterLightboxOpenRef }) {
   const [orientation, setOrientation] = useState(null) // null(로딩중) | 'landscape' | 'portrait'
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const triggerRef = useRef(null)
 
   useEffect(() => {
     if (posterLightboxOpenRef) posterLightboxOpenRef.current = lightboxOpen
@@ -69,9 +70,16 @@ function EventPhoto({ src, alt, onBack, posterLightboxOpenRef }) {
     setOrientation(naturalHeight > naturalWidth ? 'portrait' : 'landscape')
   }
 
+  // 닫으면 포스터 버튼으로 포커스 복귀(Figma 445:2432 접근성 규칙).
+  function closeLightbox() {
+    setLightboxOpen(false)
+    triggerRef.current?.focus()
+  }
+
   return (
     <div className="sheet-photo-wrap">
       <button
+        ref={triggerRef}
         type="button"
         className="sheet-photo-trigger"
         onClick={() => setLightboxOpen(true)}
@@ -101,7 +109,7 @@ function EventPhoto({ src, alt, onBack, posterLightboxOpenRef }) {
           ←
         </button>
       )}
-      {lightboxOpen && <PosterLightbox src={src} alt={alt} onClose={() => setLightboxOpen(false)} />}
+      {lightboxOpen && <PosterLightbox src={src} alt={alt} onClose={closeLightbox} />}
     </div>
   )
 }
@@ -133,6 +141,10 @@ function PosterLightbox({ src, alt, onClose }) {
     }
     window.addEventListener('popstate', onPop)
     document.addEventListener('keydown', onKey)
+    // 열려 있는 동안 뒤 시트·지도가 안 움직이게(Figma 규칙) — 지도는 이 층이 화면
+    // 전체를 덮어서 이미 입력을 못 받지만, body 스크롤은 별도로 막아야 한다.
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     let hintTimer = null
     try {
       if (!localStorage.getItem(POSTER_HINT_KEY)) {
@@ -146,6 +158,7 @@ function PosterLightbox({ src, alt, onClose }) {
     return () => {
       window.removeEventListener('popstate', onPop)
       document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
       clearTimeout(hintTimer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -243,7 +256,7 @@ function PosterLightbox({ src, alt, onClose }) {
   }
 
   return createPortal(
-    <div className="poster-lightbox" onClick={handleBackdropClick}>
+    <div className="poster-lightbox" onClick={handleBackdropClick} onWheel={handleWheel}>
       <button type="button" className="poster-lightbox-close" onClick={requestClose} aria-label="닫기" ref={closeBtnRef}>
         ✕
       </button>
@@ -257,7 +270,6 @@ function PosterLightbox({ src, alt, onClose }) {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
       />
       {showHint && <div className="poster-lightbox-hint t-caption">두 손가락으로 벌려 확대 · 두 번 눌러 확대</div>}
     </div>,
