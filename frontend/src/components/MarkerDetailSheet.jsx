@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   formatLocation,
   formatWhen,
@@ -51,8 +52,17 @@ function clearReportedLocally(id, kind) {
 // 방향 확정). 서버가 방향을 안 내려주므로 로드된 실제 이미지 크기로 판단:
 // 세로가 더 길면 포스터로 보고 꽉 안 채우고(contain, 높이 캡) 레터박스 허용,
 // 가로면 Figma photo 칸(350×188)에 맞춰 크롭(cover)한다.
-function EventPhoto({ src, alt, onBack }) {
+// 포스터 크게 보기(F28, 2026-11-18, Cowork Figma 445:2332 확정) — posterLightboxOpenRef는
+// 열려 있는 동안 바깥의 Esc·바깥클릭(PC) 핸들러가 상세 시트 전체를 같이 닫아버리지
+// 않게 막는 용도(라이트박스는 이 컴포넌트 안에서 포털로 뜨는 별개 레이어라 시트의
+// sheetRef DOM 바깥으로 나간다 — useOutsideClick은 순수 DOM 기준이라 ref로 걸러야 함).
+function EventPhoto({ src, alt, onBack, posterLightboxOpenRef }) {
   const [orientation, setOrientation] = useState(null) // null(로딩중) | 'landscape' | 'portrait'
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+
+  useEffect(() => {
+    if (posterLightboxOpenRef) posterLightboxOpenRef.current = lightboxOpen
+  }, [lightboxOpen, posterLightboxOpenRef])
 
   function handleLoad(e) {
     const { naturalWidth, naturalHeight } = e.target
@@ -61,19 +71,197 @@ function EventPhoto({ src, alt, onBack }) {
 
   return (
     <div className="sheet-photo-wrap">
-      <img
-        className={`sheet-photo${orientation ? ` sheet-photo--${orientation}` : ''}`}
-        src={src}
-        alt={alt}
-        loading="lazy"
-        onLoad={handleLoad}
-      />
+      <button
+        type="button"
+        className="sheet-photo-trigger"
+        onClick={() => setLightboxOpen(true)}
+        aria-label="포스터 크게 보기"
+      >
+        <img
+          className={`sheet-photo${orientation ? ` sheet-photo--${orientation}` : ''}`}
+          src={src}
+          alt={alt}
+          loading="lazy"
+          onLoad={handleLoad}
+        />
+        <span className="sheet-photo-expand" aria-hidden="true">
+          ⤢
+        </span>
+      </button>
       {onBack && (
-        <button className="detail-back detail-back--overlay" type="button" onClick={onBack} aria-label="목록으로">
+        <button
+          className="detail-back detail-back--overlay"
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onBack()
+          }}
+          aria-label="목록으로"
+        >
           ←
         </button>
       )}
+      {lightboxOpen && <PosterLightbox src={src} alt={alt} onClose={() => setLightboxOpen(false)} />}
     </div>
+  )
+}
+
+const POSTER_HINT_KEY = 'mapit:poster-hint-seen'
+const clampZoom = (s) => Math.min(4, Math.max(1, s))
+const pointerDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+
+// 손가락 벌리기·두 번 눌러 확대(최대 4배, 두 번 누르면 2.5배 ↔ 원래), PC는 휠로
+// 확대. 확대 중엔 끌어서 이동, 원래 크기일 때만 바깥 누름·아래로 밀기로 닫힘.
+// ✕·Esc·뒤로가기는 확대 여부와 무관하게 항상 닫는다 — 뒤로가기는 열 때 history를
+// 한 칸 쌓아서 구현(popstate가 오면 onClose만 부르고 또 back()하지 않는다).
+function PosterLightbox({ src, alt, onClose }) {
+  const [scale, setScale] = useState(1)
+  const [pos, setPos] = useState({ x: 0, y: 0 })
+  const [showHint, setShowHint] = useState(false)
+  const closeBtnRef = useRef(null)
+  const pointersRef = useRef(new Map())
+  const pinchRef = useRef(null) // { dist, scale }
+  const dragRef = useRef(null) // { x, y, posX, posY }
+  const lastTapRef = useRef(0)
+
+  useEffect(() => {
+    closeBtnRef.current?.focus()
+    history.pushState({ mapitPosterLightbox: true }, '')
+    const onPop = () => onClose()
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('popstate', onPop)
+    document.addEventListener('keydown', onKey)
+    let hintTimer = null
+    try {
+      if (!localStorage.getItem(POSTER_HINT_KEY)) {
+        setShowHint(true)
+        localStorage.setItem(POSTER_HINT_KEY, '1')
+        hintTimer = setTimeout(() => setShowHint(false), 2000)
+      }
+    } catch {
+      // 저장소 막힌 환경 — 안내는 그냥 생략(다음에도 매번 뜨는 게 더 거슬림)
+    }
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      document.removeEventListener('keydown', onKey)
+      clearTimeout(hintTimer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function requestClose() {
+    history.back() // popstate 핸들러가 실제 onClose를 부른다
+  }
+
+  function toggleZoom() {
+    if (scale > 1) {
+      setScale(1)
+      setPos({ x: 0, y: 0 })
+    } else {
+      setScale(2.5)
+    }
+  }
+
+  function handlePointerDown(e) {
+    // 일부 환경(오래된 Android WebView 등)에서 포인터가 이미 끝난 뒤면
+    // NotFoundError를 던진다 — 캡처 실패해도 핀치·두 번 누름 로직은 계속 돼야 함.
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+    } catch {
+      // no-op
+    }
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()]
+      pinchRef.current = { dist: pointerDist(a, b), scale }
+      dragRef.current = null
+      return
+    }
+    const now = Date.now()
+    if (now - lastTapRef.current < 300) {
+      lastTapRef.current = 0
+      toggleZoom()
+    } else {
+      lastTapRef.current = now
+    }
+    dragRef.current = { x: e.clientX, y: e.clientY, posX: pos.x, posY: pos.y }
+  }
+
+  function handlePointerMove(e) {
+    if (!pointersRef.current.has(e.pointerId)) return
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointersRef.current.size === 2 && pinchRef.current) {
+      const [a, b] = [...pointersRef.current.values()]
+      setScale(clampZoom(pinchRef.current.scale * (pointerDist(a, b) / pinchRef.current.dist)))
+      return
+    }
+    if (pointersRef.current.size === 1 && dragRef.current && scale > 1) {
+      setPos({
+        x: dragRef.current.posX + (e.clientX - dragRef.current.x),
+        y: dragRef.current.posY + (e.clientY - dragRef.current.y),
+      })
+    }
+  }
+
+  function handlePointerUp(e) {
+    const drag = dragRef.current
+    pointersRef.current.delete(e.pointerId)
+    if (pointersRef.current.size < 2) pinchRef.current = null
+    if (pointersRef.current.size === 0) {
+      // 원래 크기일 때만: 아래로 충분히 끌면 닫기(가로로 많이 번지면 의도한 스와이프가 아님)
+      if (scale === 1 && drag) {
+        const dy = e.clientY - drag.y
+        const dx = e.clientX - drag.x
+        if (dy > 80 && Math.abs(dx) < 60) {
+          dragRef.current = null
+          requestClose()
+          return
+        }
+      }
+      dragRef.current = null
+      if (scale <= 1) {
+        setScale(1)
+        setPos({ x: 0, y: 0 })
+      }
+    }
+  }
+
+  function handleWheel(e) {
+    e.preventDefault()
+    const next = clampZoom(scale - e.deltaY * 0.01)
+    setScale(next)
+    if (next <= 1) setPos({ x: 0, y: 0 })
+  }
+
+  // 바깥(배경) 클릭만 닫기 대상 — 포스터 자체 클릭은 이미지 쪽 핸들러(두 번 눌러 확대)가 맡는다.
+  // 시트 바깥 onClick={onClose}까지 안 번지게 항상 stopPropagation(모바일 sheet-backdrop 대비).
+  function handleBackdropClick(e) {
+    e.stopPropagation()
+    if (e.target === e.currentTarget && scale === 1) requestClose()
+  }
+
+  return createPortal(
+    <div className="poster-lightbox" onClick={handleBackdropClick}>
+      <button type="button" className="poster-lightbox-close" onClick={requestClose} aria-label="닫기" ref={closeBtnRef}>
+        ✕
+      </button>
+      <img
+        src={src}
+        alt={alt}
+        className="poster-lightbox-img"
+        draggable={false}
+        style={{ transform: `translate(${pos.x}px, ${pos.y}px) scale(${scale})` }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onWheel={handleWheel}
+      />
+      {showHint && <div className="poster-lightbox-hint t-caption">두 손가락으로 벌려 확대 · 두 번 눌러 확대</div>}
+    </div>,
+    document.body,
   )
 }
 
@@ -98,9 +286,18 @@ export default function MarkerDetailSheet({
   onRefreshMarkers,
 }) {
   const sheetRef = useRef(null)
+  // 포스터 라이트박스(F28)는 포털로 document.body에 뜨는 별개 레이어라 sheetRef
+  // DOM 바깥에 있음 — 열려 있는 동안은 PC 바깥클릭으로 시트 전체가 같이 닫히면 안 됨.
+  const posterLightboxOpenRef = useRef(false)
   // PC는 배경 딤 없이 지도 위에 떠서(계속 조작 가능하게) backdrop onClick이 안
   // 먹는다 — 바깥 클릭 시 닫히게 별도로 감지(§useOutsideClick, 2026-09-16).
-  useOutsideClick(sheetRef, onClose, Boolean(group && group.length > 0))
+  useOutsideClick(
+    sheetRef,
+    () => {
+      if (!posterLightboxOpenRef.current) onClose()
+    },
+    Boolean(group && group.length > 0),
+  )
 
   // subIndex는 MapView가 들고 있음(F24 — 지도 쪽이 "어느 핀을 또렷하게 둘지"
   // 알아야 해서 끌어올림). 다른 위치를 열면 목록 화면으로 리셋은 MapView의
@@ -136,7 +333,7 @@ export default function MarkerDetailSheet({
   useEffect(() => {
     if (!isOpen) return undefined
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !posterLightboxOpenRef.current) onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -186,6 +383,7 @@ export default function MarkerDetailSheet({
             onReportSuccess={onReportSuccess}
             onReportError={onReportError}
             onRefreshMarkers={onRefreshMarkers}
+            posterLightboxOpenRef={posterLightboxOpenRef}
           />
         )}
       </div>
@@ -408,6 +606,7 @@ function SheetDetail({
   onReportSuccess,
   onReportError,
   onRefreshMarkers,
+  posterLightboxOpenRef,
 }) {
   // 제보 성공 시 배지·버튼 상태를 즉시 반영하기 위한 로컬 사본(낙관적 업데이트).
   // 서버 재조회 없이도 같은 시트를 계속 보고 있는 동안 상태가 맞게 보인다.
@@ -739,7 +938,12 @@ function SheetDetail({
     <>
       <div className="detail-scroll">
         {localEvent.image_url ? (
-          <EventPhoto src={localEvent.image_url} alt={localEvent.title} onBack={onBack} />
+          <EventPhoto
+            src={localEvent.image_url}
+            alt={localEvent.title}
+            onBack={onBack}
+            posterLightboxOpenRef={posterLightboxOpenRef}
+          />
         ) : (
           onBack && (
             <button className="detail-back" type="button" onClick={onBack}>

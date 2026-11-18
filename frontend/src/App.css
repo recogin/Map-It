@@ -1478,6 +1478,90 @@
   box-sizing: border-box;
 }
 
+/* 포스터 크게 보기 진입 버튼(F28) — 사진 전체가 눌리는 영역, 네이티브 button
+   기본 스타일만 지운다(Figma 445:2332 "포스터 어디를 눌러도 열림"). */
+.sheet-photo-trigger {
+  all: unset;
+  display: block;
+  width: 100%;
+  position: relative;
+  cursor: pointer;
+}
+
+.sheet-photo-expand {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-text-primary);
+  font-size: 16px;
+  box-shadow: 0 1px 4px rgba(18, 20, 23, 0.25);
+}
+
+/* 포스터 크게 보기 — 앱 안 라이트박스(F28, 2026-11-18, Figma 445:2332). document.body에
+   포털로 뜨고(상세 시트의 transform/overflow 영향을 안 받으려고), z-index는 시트·탭바·
+   토스트보다 확실히 위. */
+.poster-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.94);
+  touch-action: none;
+}
+
+.poster-lightbox-img {
+  max-width: calc(100% - 32px);
+  max-height: 100%;
+  object-fit: contain;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .poster-lightbox-img {
+    transition: transform 0.1s ease-out;
+  }
+}
+
+.poster-lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-text-primary);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.poster-lightbox-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
 .sheet-summary-line + .sheet-summary-line {
   margin-top: 4px;
 }
