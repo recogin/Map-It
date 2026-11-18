@@ -114,3 +114,113 @@ def test_extract_poster_image_url_keeps_absolute_url_as_is():
 def test_extract_poster_image_url_returns_none_when_no_image():
     assert crawler.extract_poster_image_url("<p>이미지 없는 공지</p>") is None
     assert crawler.extract_poster_image_url("") is None
+
+
+# ── 인스타그램 게시글 fetch (2026-11-18, 사용자 요청) ───────────────────────
+
+
+def test_fetch_notice_text_routes_instagram_urls_to_instagram_fetcher(monkeypatch):
+    called = {}
+
+    def fake_fetch(url, timeout):
+        called["url"] = url
+        return "ok"
+
+    monkeypatch.setattr(crawler, "_fetch_instagram_text", fake_fetch)
+    assert crawler.fetch_notice_text("https://www.instagram.com/p/DfybHSyEora/?img_index=3") == "ok"
+    assert called["url"] == "https://www.instagram.com/p/DfybHSyEora/?img_index=3"
+
+
+class _FakeImg:
+    def __init__(self, width, alt, src):
+        self.size = {"width": width}
+        self._alt = alt
+        self._src = src
+
+    def get_attribute(self, name):
+        return {"alt": self._alt, "src": self._src}.get(name)
+
+
+class _FakeElement:
+    def __init__(self, text):
+        self.text = text
+
+
+class _FakeDriver:
+    def __init__(self, body_text, imgs):
+        self._body_text = body_text
+        self._imgs = imgs
+
+    def find_element(self, by, value):
+        assert (by, value) == ("tag name", "body")
+        return _FakeElement(self._body_text)
+
+    def find_elements(self, by, value):
+        assert (by, value) == ("tag name", "img")
+        return self._imgs
+
+
+def test_extract_instagram_body_and_images_filters_small_and_profile_images():
+    """2026-11-18 실측 — 게시물 이미지는 ~3260px, 프로필 사진 150px, 피드
+    썸네일 ~480~512px. 폭 1000 미만이거나 프로필 사진이면 제외."""
+    driver = _FakeDriver(
+        body_text="캡션 본문",
+        imgs=[
+            _FakeImg(3260, "Photo by KAIST ... 포스터", "https://cdn/post1.jpg"),
+            _FakeImg(3260, "Photo by KAIST ... 포스터", "https://cdn/post2.jpg"),
+            _FakeImg(150, "imgeffect.kaist님의 프로필 사진", "https://cdn/profile.jpg"),
+            _FakeImg(480, "Photo by KAIST ... on Nov 16", "https://cdn/thumbnail.jpg"),
+        ],
+    )
+    body_text, image_urls = crawler._extract_instagram_body_and_images(driver)
+    assert body_text == "캡션 본문"
+    assert image_urls == ["https://cdn/post1.jpg", "https://cdn/post2.jpg"]
+
+
+def test_build_instagram_text_combines_body_and_ocr(monkeypatch):
+    def fake_get(url, **kwargs):
+        class _Resp:
+            content = b"fake-bytes-" + url.encode()
+
+            def raise_for_status(self):
+                pass
+
+        return _Resp()
+
+    monkeypatch.setattr(crawler.requests, "get", fake_get)
+    monkeypatch.setattr("core.ocr.ocr_image_bytes", lambda data: f"OCR:{data.decode()}")
+
+    text = crawler._build_instagram_text(
+        "https://www.instagram.com/p/x/", "캡션 본문", ["https://cdn/a.jpg", "https://cdn/b.jpg"], timeout=10
+    )
+    assert "캡션 본문" in text
+    assert "OCR:fake-bytes-https://cdn/a.jpg" in text
+    assert "OCR:fake-bytes-https://cdn/b.jpg" in text
+
+
+def test_build_instagram_text_continues_when_one_image_fails(monkeypatch):
+    def fake_get(url, **kwargs):
+        if "bad" in url:
+            raise crawler.requests.exceptions.RequestException("다운로드 실패")
+
+        class _Resp:
+            content = b"ok-bytes"
+
+            def raise_for_status(self):
+                pass
+
+        return _Resp()
+
+    monkeypatch.setattr(crawler.requests, "get", fake_get)
+    monkeypatch.setattr("core.ocr.ocr_image_bytes", lambda data: "OCR 텍스트")
+
+    text = crawler._build_instagram_text(
+        "https://www.instagram.com/p/x/", "캡션", ["https://cdn/bad.jpg", "https://cdn/good.jpg"], timeout=10
+    )
+    assert "캡션" in text
+    assert "OCR 텍스트" in text
+
+
+def test_build_instagram_text_raises_when_nothing_extracted(monkeypatch):
+    with pytest.raises(crawler.NoticeFetchError):
+        crawler._build_instagram_text("https://www.instagram.com/p/x/", "   ", [], timeout=10)

@@ -57,6 +57,94 @@ class NoticeFetchError(Exception):
 _NOISE_TAGS = ["script", "style", "nav", "header", "footer", "noscript", "iframe", "svg"]
 
 
+_INSTAGRAM_POST_RE = re.compile(r"instagram\.com/(?:p|reel)/")
+
+
+def _fetch_instagram_text(url: str, timeout: int) -> str:
+    """
+    인스타그램 게시글 URL을 로그인 없이 Selenium으로 열어서 캡션 텍스트 +
+    게시물 이미지(포스터) OCR 텍스트를 합쳐 반환한다(2026-11-18, 사용자 요청 —
+    "자동 크롤링 말고 제보 들어왔을 때만 그때그때 처리"). requests.get()으로는
+    로그인 유도 SPA 껍데기만 받아지는 걸 확인했고(2026-11-18 실측), 실제
+    렌더링된 DOM에는 비로그인 상태에서도 캡션·게시물 이미지가 전부 있음.
+
+    **로그인은 절대 안 함** — 매 호출마다 새 headless Chrome을 띄우고 끝나면
+    바로 닫아서, 세션·쿠키가 하나도 안 남는다. 계정 자격증명 자체를 안 쓰므로
+    계정 정지/잠김 리스크가 없음(로그인 자동화였다면 생겼을 리스크, 사용자와
+    상의 후 이 방식으로 확정).
+
+    이미지 판별: 게시물 본문 이미지는 naturalWidth가 커서(실측 ~3260px) 프로필
+    사진(150px)·피드 썸네일(~480~512px)과 폭으로 구분된다 — alt 텍스트에
+    "프로필 사진"이 있으면 추가로 제외.
+    """
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service
+    from webdriver_manager.chrome import ChromeDriverManager
+
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--window-size=1920,1080")
+
+    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
+    try:
+        driver.get(url)
+        time.sleep(3)  # 이미지·로그인 유도 모달 로딩 대기
+        body_text, image_urls = _extract_instagram_body_and_images(driver)
+    finally:
+        driver.quit()
+
+    return _build_instagram_text(url, body_text, image_urls, timeout)
+
+
+def _extract_instagram_body_and_images(driver) -> tuple[str, list[str]]:
+    """렌더링된 driver에서 본문 텍스트와 게시물 이미지(포스터) URL 목록을 뽑는다.
+    driver 생성·정리와 분리해서 가짜 driver로 단위 테스트할 수 있게 함.
+
+    이미지 판별: 게시물 본문 이미지는 naturalWidth가 커서(실측 ~3260px) 프로필
+    사진(150px)·피드 썸네일(~480~512px)과 폭으로 구분된다 — alt 텍스트에
+    "프로필" 사진이 있으면 추가로 제외.
+    """
+    body_text = driver.find_element("tag name", "body").text
+
+    image_urls = []
+    for img in driver.find_elements("tag name", "img"):
+        try:
+            if img.size.get("width", 0) < 1000:
+                continue
+            alt = img.get_attribute("alt") or ""
+            if "프로필" in alt or "profile" in alt.lower():
+                continue
+            src = img.get_attribute("src")
+            if src:
+                image_urls.append(src)
+        except Exception:  # noqa: BLE001 — 개별 이미지 하나 실패로 전체를 죽이지 않음
+            continue
+    return body_text, image_urls
+
+
+def _build_instagram_text(url: str, body_text: str, image_urls: list[str], timeout: int) -> str:
+    """본문 텍스트 + 이미지들의 OCR 텍스트를 합친다. 이미지 다운로드·OCR 호출
+    부분만 분리해서 테스트에서 requests.get/ocr_image_bytes를 가짜로 바꿀 수
+    있게 함."""
+    from .ocr import ocr_image_bytes
+
+    ocr_chunks = []
+    for src in image_urls:
+        try:
+            resp = requests.get(src, headers={"User-Agent": "Mozilla/5.0"}, timeout=timeout)
+            resp.raise_for_status()
+            ocr_chunks.append(ocr_image_bytes(resp.content))
+        except Exception as e:  # noqa: BLE001 — 이미지 하나 실패해도 나머지는 계속
+            print(f"[crawler] 인스타 이미지 다운로드/OCR 실패: {e}")
+
+    text = body_text + "\n" + "\n".join(filter(None, ocr_chunks))
+    if not text.strip():
+        raise NoticeFetchError(f"{url} 에서 텍스트를 추출하지 못했습니다 (빈 본문).")
+    return text
+
+
 def fetch_notice_text(url: str, timeout: int = 10) -> str:
     """
     공지 상세 페이지 URL 하나를 fetch해서 본문으로 추정되는 텍스트를 반환한다.
@@ -71,7 +159,13 @@ def fetch_notice_text(url: str, timeout: int = 10) -> str:
     라벨 필드 추출이 같은 줄 안에서만 값을 캡처하도록 설계되어 있어서(extract_period_raw,
     extract_location_raw), 줄바꿈이 뭉개지면 다음 필드 내용까지 한 줄로 이어붙여져
     엉뚱한 값을 캡처할 위험이 있다.
+
+    인스타그램 게시글 URL은 일반 requests.get()으로 안 되는 걸 확인해서(로그인
+    유도 SPA 껍데기만 받아짐) _fetch_instagram_text()로 분기한다.
     """
+    if _INSTAGRAM_POST_RE.search(url):
+        return _fetch_instagram_text(url, timeout)
+
     try:
         resp = requests.get(
             url,
