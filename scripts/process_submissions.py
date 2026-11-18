@@ -11,9 +11,8 @@ SMTP, `ingest_dooray.py`와 같은 계정 재사용 — OAuth 불필요, 앱 비
 IMAP·SMTP 둘 다에서 동작함).
 
 반영 확인 전에 "완료" 메일이 나가지 않도록, D1 push가 끝난 뒤에만 Worker에
-결과를 보고하고 메일을 보낸다 — push가 실패하면(네트워크 등) 이 실행에서는
-보고도 메일도 안 나가고, 제출은 Worker 쪽에 pending으로 남아 다음 실행에서
-다시 시도된다.
+결과를 보고하고 메일을 보낸다. Worker는 처리기를 15분간 점유하고, 실행이
+중단되면 점유 만료 후 다시 처리할 수 있다.
 
 ingest_dooray.py/ingest_public_boards.py와 같은 패턴 — Worker 호출(네트워크)과
 처리 로직(process_pending_submissions)을 분리해서 단위 테스트 가능하게 함.
@@ -135,46 +134,65 @@ def process_pending_submissions(submissions: list[dict], existing: list[dict] | 
             continue
 
         titles = []
+        marker_ids = []
         for event in events:
             event.id = save_event(event)
+            marker_ids.append(event.id)
             titles.append(event.title)
             existing.append(event.model_dump())
         record_extraction("process_submissions", text, events, saved_ids=[e.id for e in events], meta={"url": url})
-        outcomes.append({"id": sub["id"], "status": "done", "result": ", ".join(titles), "email": sub.get("email")})
+        outcomes.append({
+            "id": sub["id"],
+            "status": "done",
+            "result": ", ".join(titles),
+            "email": sub.get("email"),
+            "marker_ids": marker_ids,
+        })
 
     return outcomes
 
 
-def main() -> None:
-    worker_url = os.environ["MAPIT_WORKER_URL"].rstrip("/")
-    secret = os.environ["MAPIT_INGEST_SECRET"]
+def process_once(worker_url: str | None = None, secret: str | None = None) -> int:
+    worker_url = (worker_url or os.environ["MAPIT_WORKER_URL"]).rstrip("/")
+    secret = secret or os.environ["MAPIT_INGEST_SECRET"]
     headers = {"Authorization": f"Bearer {secret}"}
 
-    pending = requests.get(f"{worker_url}/admin/submissions/pending", headers=headers, timeout=20).json()
+    claim_response = requests.post(
+        f"{worker_url}/admin/submissions/claim",
+        headers=headers,
+        timeout=20,
+    )
+    claim_response.raise_for_status()
+    claim = claim_response.json()
+    pending = claim.get("submissions")
+    claim_token = claim.get("claim_token")
+    if not isinstance(pending, list) or not isinstance(claim_token, str) or not claim_token:
+        raise RuntimeError("제출 점유 응답 형식이 올바르지 않습니다.")
     if not pending:
-        print("대기 중인 제출이 없습니다.")
-        return
+        return 0
 
     print(f"제출 {len(pending)}건을 처리합니다...")
     outcomes = process_pending_submissions(pending, load_existing_markers())
 
-    # save_event()로 로컬 임시 DB에 쌓인 마커를 D1으로 반영 — push_to_d1.py를
-    # 그대로 재사용한다(natural_key 계산·직렬화를 새로 만들지 않음). 이 호출이
-    # 끝난 뒤에만 아래에서 Worker에 결과를 보고하고 메일을 보낸다 — 실패하면
-    # (sys.exit) 이번 실행은 보고 없이 끝나고, 제출은 pending으로 남아 다음
-    # 실행에서 재시도된다.
-    done_count = sum(1 for o in outcomes if o["status"] == "done")
-    if done_count:
+    # 노트북 DB의 다른 수집 데이터가 제보 처리에 섞여 배포되지 않도록,
+    # 이번 제보에서 새로 만든 마커만 D1으로 올린다.
+    marker_ids = sorted({marker_id for outcome in outcomes for marker_id in outcome.get("marker_ids", [])})
+    if marker_ids:
         from scripts.push_to_d1 import main as push_to_d1_main
-        push_to_d1_main()
+        push_to_d1_main(marker_ids=marker_ids)
 
     for outcome in outcomes:
-        requests.post(
+        result_response = requests.post(
             f"{worker_url}/admin/submissions/{outcome['id']}/result",
-            json={"status": outcome["status"], "result": outcome["result"]},
+            json={
+                "claim_token": claim_token,
+                "status": outcome["status"],
+                "result": outcome["result"],
+            },
             headers=headers,
             timeout=20,
         )
+        result_response.raise_for_status()
         if outcome["email"]:
             try:
                 _notify(outcome["email"], outcome["status"], outcome["result"])
@@ -182,11 +200,17 @@ def main() -> None:
                 print(f"  메일 발송 실패({outcome['email']}): {e}")
 
     failed = [o for o in outcomes if o["status"] == "failed"]
+    done_count = sum(1 for o in outcomes if o["status"] == "done")
     print(f"\n완료: {done_count}/{len(outcomes)}건 반영됨.")
     if failed:
         print(f"추출 실패 ({len(failed)}건):")
         for o in failed:
             print(f"  - #{o['id']}: {o['result']}")
+    return len(outcomes)
+
+
+def main() -> None:
+    process_once()
 
 
 if __name__ == "__main__":

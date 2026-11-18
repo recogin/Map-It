@@ -23,9 +23,11 @@ def test_process_pending_submissions_marks_successful_extraction_as_done():
 
     outcomes = process_pending_submissions(submissions)
 
-    assert outcomes == [
-        {"id": 1, "status": "done", "result": "학술 컨퍼런스", "email": "a@example.com"}
-    ]
+    assert outcomes[0]["id"] == 1
+    assert outcomes[0]["status"] == "done"
+    assert outcomes[0]["result"] == "학술 컨퍼런스"
+    assert outcomes[0]["email"] == "a@example.com"
+    assert len(outcomes[0]["marker_ids"]) == 1
 
 
 def test_process_pending_submissions_marks_failed_extraction_as_failed():
@@ -70,3 +72,50 @@ def test_process_pending_submissions_rejects_non_map_worthy_text():
     outcomes = process_pending_submissions([{"id": 5, "text": text, "url": None, "email": None}])
     assert outcomes[0]["status"] == "failed"
     assert "지도에 올리지 않았습니다" in outcomes[0]["result"]
+
+
+def test_process_once_claims_and_pushes_only_markers_created_from_submissions(monkeypatch):
+    import scripts.process_submissions as mod
+    import scripts.push_to_d1 as push_to_d1
+
+    calls = []
+
+    class Response:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def json(self):
+            return self.payload
+
+        def raise_for_status(self):
+            pass
+
+    def post(url, **kwargs):
+        calls.append((url, kwargs))
+        if url.endswith("/claim"):
+            return Response({
+                "claim_token": "claim-123",
+                "submissions": [{"id": 12, "text": "event", "url": None, "email": None}],
+            })
+        return Response({"ok": True})
+
+    pushed = []
+    monkeypatch.setattr(mod.requests, "post", post)
+    monkeypatch.setattr(mod, "load_existing_markers", lambda: [])
+    monkeypatch.setattr(
+        mod,
+        "process_pending_submissions",
+        lambda submissions, existing: [{
+            "id": 12,
+            "status": "done",
+            "result": "행사",
+            "email": None,
+            "marker_ids": [71, 72],
+        }],
+    )
+    monkeypatch.setattr(push_to_d1, "main", lambda marker_ids: pushed.extend(marker_ids))
+
+    assert mod.process_once("https://worker.example", "secret") == 1
+    assert pushed == [71, 72]
+    assert calls[0][0] == "https://worker.example/admin/submissions/claim"
+    assert calls[1][1]["json"]["claim_token"] == "claim-123"

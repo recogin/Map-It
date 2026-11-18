@@ -41,6 +41,7 @@
 | 의견 | `POST /feedback` | 공개 |
 | 설문(SUS+Raw TLX) | `POST /survey/sus` | 공개 |
 | 사용자 제출 큐 | `POST /submissions`, `GET /submissions/:token` | 공개(토큰은 랜덤이라 추측 불가) |
+| 제출 점유·처리 | `POST /admin/submissions/claim`, `POST /admin/submissions/:id/result` | Bearer `INGEST_SECRET`, 15분 lease로 중복 처리 방지 |
 | 특별 기간 배너/마커색 | `GET /special-period` | 공개 |
 | 관리(마커·제보·의견·설문·방문자·제출·특별기간 CRUD) | `GET/POST/DELETE /admin/...` | Bearer `INGEST_SECRET`(또는 기한부 임시 키, 아래 참고) |
 | 관리 웹 페이지 | `GET /admin` | 데이터 호출은 위 Bearer 엔드포인트로, 페이지 자체는 로그인 폼 셸만 |
@@ -64,6 +65,12 @@ GitHub Actions의 `ingest.yml`과 `ingest-portal-seminars.yml`은
 TS 서버 경로는 KVPN에 의존합니다. 작업은 배터리 잔량이 40% 미만인 경우에만
 건너뛰며, 로그는 `logs/enrich_categories.log`, `logs/verify_event_datetime.log`,
 `logs/verify_marker_expiry.log`에 기록됩니다.
+
+**사용자 제보 빠른 처리.** `MapIt-SubmissionWatcher`는 Windows 로그인 중
+10초 간격으로 D1 제출 큐를 확인합니다. 로그인 시 자동 시작 작업을 설치·시작하려면
+레포 루트에서 `.\scripts\install_submission_watcher.ps1`을 실행합니다.
+기존 매시 GitHub Actions 처리는 노트북이 꺼져 있을 때의 예비 경로로 유지됩니다.
+로그는 `logs/submission_watcher.log`에서 확인합니다.
 
 **포털 로그인 상태.** 2026-10-16부터 이메일 OTP 자동 입력을 사용하고 승인 job은
 비활성화했습니다. 최근 실행은 성공했지만 Selenium/포털 오류가 간헐적으로 발생할
@@ -164,7 +171,8 @@ npx wrangler deploy                     # deploy/worker/에서
 재검증.
 
 **스키마 변경 시:** `deploy/schema.sql` 수정 → 로컬 D1(`--local`)에 먼저
-적용해 검증 → 원격 D1(`--remote`)에 적용 → Worker 배포. 자동화 쪽
+적용해 검증 → 기존 원격 DB는 해당 `deploy/migrations/` 파일을 `--remote`로
+적용 → Worker 배포. 자동화 쪽
 (`scripts/push_to_d1.py`, `scripts/process_submissions.py`)이 같은 스키마에
 의존하므로 바뀌면 `docs/PROJECT_LOG.md`에 공지(`api/CLAUDE.md`,
 `scripts/CLAUDE.md` 참고).

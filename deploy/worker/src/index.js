@@ -36,9 +36,10 @@
  *   POST   /submissions               { text?, url?, email? } — 사용자 제출 큐(POST /analyze 복구,
  *                                     docs/IMPLEMENTATION.md §4-10). 인증 불필요. { token } 반환
  *   GET    /submissions/:token        공개 — 그 제출의 { status, result, created_at } 조회
- *   GET    /admin/submissions/pending Bearer — 대기 중(pending) 제출 목록(scripts/process_submissions.py 전용)
+ *   POST   /admin/submissions/claim   Bearer — pending 제출을 원자적으로 점유해 반환
+ *   GET    /admin/submissions/pending Bearer — lease가 없는 대기 중 제출 목록(구버전 처리기 호환)
  *   GET    /admin/submissions         Bearer — 최근 제출 전체(상태 무관, admin 페이지 모니터링용)
- *   POST   /admin/submissions/:id/result Bearer — { status: done|failed, result? } 처리 결과 반영
+ *   POST   /admin/submissions/:id/result Bearer — { claim_token?, status: done|failed, result? } 처리 결과 반영
  *   DELETE /admin/submissions/:id     Bearer — 제출 1건 삭제(스팸/테스트 정리용)
  *   GET    /admin/buildings           Bearer — 건물 코드·이름·좌표(첫 입구, 없으면 중심) 목록. 직접 등록 화면용(B12)
  *   POST   /admin/markers             Bearer — { marker: {...}, submission_id? } 한 곳 직접 등록. submission_id
@@ -214,6 +215,9 @@ export default {
       const submissionTokenMatch = pathname.match(/^\/submissions\/([^/]+)$/);
       if (request.method === "GET" && submissionTokenMatch) {
         return await getSubmission(request, env, cors, submissionTokenMatch[1]);
+      }
+      if (request.method === "POST" && pathname === "/admin/submissions/claim") {
+        return await adminClaimSubmissions(request, env, cors);
       }
       if (request.method === "GET" && pathname === "/admin/submissions/pending") {
         return await adminSubmissionsPending(request, env, cors);
@@ -575,8 +579,8 @@ async function postReport(request, env, cors, markerId) {
 }
 
 // 사용자 제출 큐(POST /analyze 복구, docs/IMPLEMENTATION.md §4-10) — 즉시
-// 추출하지 않고 D1에 pending으로 쌓아두면 scripts/process_submissions.py가
-// GitHub Actions에서 매시 가져가 처리한다. 공개 엔드포인트라 입력 자체는
+// 추출하지 않고 D1에 pending으로 쌓아두면 로컬 watcher 또는 GitHub Actions가
+// Worker lease를 점유해 처리한다. 공개 엔드포인트라 입력 자체는
 // 아주 느슨하게만 검증(최종 품질은 추출기가 실패/성공으로 걸러줌).
 // "YYYY-MM-DD" — KST 기준 오늘 날짜. 관리자가 축제 시작/종료일을 KST 달력
 // 기준으로 입력할 거라, kstHourBucket과 같은 +9시간 트릭으로 맞춘다.
@@ -670,13 +674,37 @@ async function getSubmission(request, env, cors, token) {
 
 async function adminSubmissionsPending(request, env, cors) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+  const now = new Date().toISOString();
   const { results } = await env.DB
     .prepare(
       `SELECT id, text, url, email, created_at FROM submissions
-       WHERE status = 'pending' ORDER BY created_at ASC LIMIT 50`,
+       WHERE status = 'pending' AND (claim_until IS NULL OR claim_until <= ?1)
+       ORDER BY created_at ASC LIMIT 50`,
     )
+    .bind(now)
     .all();
   return json(results || [], 200, cors);
+}
+
+async function adminClaimSubmissions(request, env, cors) {
+  if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const claimUntil = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
+  const claimToken = crypto.randomUUID();
+  const { results } = await env.DB.prepare(
+    `UPDATE submissions
+     SET claim_token = ?1, claim_until = ?2
+     WHERE id IN (
+       SELECT id FROM submissions
+       WHERE status = 'pending' AND (claim_until IS NULL OR claim_until <= ?3)
+       ORDER BY created_at ASC LIMIT 50
+     )
+     RETURNING id, text, url, email, created_at`,
+  ).bind(claimToken, claimUntil, nowIso).all();
+
+  return json({ claim_token: claimToken, submissions: results || [] }, 200, cors);
 }
 
 async function adminSubmissionsAll(request, env, cors) {
@@ -692,11 +720,22 @@ async function adminSubmissionResult(request, env, cors, id) {
   const body = await request.json().catch(() => ({}));
   const status = body.status === "done" || body.status === "failed" ? body.status : null;
   if (!status) return json({ detail: "status는 done 또는 failed여야 합니다." }, 400, cors);
+  const claimToken = typeof body.claim_token === "string" ? body.claim_token : null;
   const result = body.result ? String(body.result).trim().slice(0, 500) : null;
-  await env.DB
-    .prepare(`UPDATE submissions SET status = ?2, result = ?3, processed_at = ?4 WHERE id = ?1`)
-    .bind(id, status, result, new Date().toISOString())
-    .run();
+  const now = new Date().toISOString();
+  const query = claimToken
+    ? env.DB.prepare(
+      `UPDATE submissions
+       SET status = ?2, result = ?3, processed_at = ?4, claim_token = NULL, claim_until = NULL
+       WHERE id = ?1 AND status = 'pending' AND claim_token = ?5`,
+    ).bind(id, status, result, now, claimToken)
+    : env.DB.prepare(
+      `UPDATE submissions
+       SET status = ?2, result = ?3, processed_at = ?4, claim_token = NULL, claim_until = NULL
+       WHERE id = ?1 AND status = 'pending' AND (claim_token IS NULL OR claim_until <= ?5)`,
+    ).bind(id, status, result, now, now);
+  const { meta } = await query.run();
+  if (!meta.changes) return json({ detail: "제출 점유가 만료됐거나 이미 처리됐습니다." }, 409, cors);
   return json({ ok: true }, 200, cors);
 }
 
@@ -1221,7 +1260,11 @@ async function adminCreateMarker(request, env, cors) {
   const row = await env.DB.prepare(`SELECT * FROM markers WHERE natural_key = ?1`).bind(naturalKey).first();
 
   if (body.submission_id) {
-    await env.DB.prepare(`UPDATE submissions SET status = ?2, result = ?3, processed_at = ?4 WHERE id = ?1`)
+    await env.DB.prepare(
+      `UPDATE submissions
+       SET status = ?2, result = ?3, processed_at = ?4, claim_token = NULL, claim_until = NULL
+       WHERE id = ?1`,
+    )
       .bind(body.submission_id, "done", title.slice(0, 500), now).run();
   }
 

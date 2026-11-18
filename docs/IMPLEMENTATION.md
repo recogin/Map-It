@@ -705,14 +705,23 @@ Dooray 링크, 없으면 `Message-ID` 기반 값을 써서 upsert 키로 삼습�
 `InputScreen.jsx` 전용이며 라이브 행사 제보 화면을 비활성화하지 않습니다.
 제품 결정의 배경은 `Map-It_PRD.md` §4.2를 참고합니다.
 
+**노트북 빠른 처리(2026-11-18).** Windows 작업 스케줄러의
+`MapIt-SubmissionWatcher`가 로그인 중 10초 간격으로 같은 제출 큐를 확인합니다.
+Worker가 제출을 15분 lease로 원자적으로 점유하므로 노트북과 매시 GitHub Actions가
+같은 제출을 동시에 처리하지 않습니다. 노트북이 꺼져 있거나 watcher가 멈춘 경우에는
+기존 매시 GitHub Actions 경로가 처리합니다. 점유 중 프로세스가 중단되면 lease 만료
+후 재처리됩니다. 예약 작업은 `scripts/install_submission_watcher.ps1`로 설치하며,
+실행 로그는 `logs/submission_watcher.log`에 기록됩니다.
+
 ```text
 사용자(프론트 폼) ─(text/url/email)─▶ POST /submissions ─▶ D1 submissions(pending)
-                                                                        │
-                      scripts/process_submissions.py (Worker cron → GitHub Actions)
-                                                                        │
-    GET /admin/submissions/pending → extract_events() → markers.db(임시) → push_to_d1.py ─▶ D1 ─▶ 지도
-                                                                        │
-                          POST /admin/submissions/:id/result (done/failed) + 이메일(있으면) 발송
+                                                      ├─ 노트북 watcher(10초) ─┐
+                                                      └─ Worker cron(매시) ───┤
+                       POST /admin/submissions/claim (15분 lease) ◀───────────┘
+                                        │
+        extract_events() → markers.db(임시) → push_to_d1.py(이번 제보 마커만) ─▶ D1 ─▶ 지도
+                                        │
+        POST /admin/submissions/:id/result (claim_token 포함) + 이메일(있으면) 발송
 ```
 
 **D1 스키마 — `submissions` 테이블.**
@@ -728,7 +737,9 @@ CREATE TABLE submissions (
   result       TEXT,       -- done이면 반영된 제목(들), failed면 실패 사유
   client_hash  TEXT,
   created_at   TEXT NOT NULL,
-  processed_at TEXT
+  processed_at TEXT,
+  claim_token  TEXT,        -- 현재 처리기의 소유권 토큰
+  claim_until  TEXT         -- 점유 만료 시각(중단 후 자동 재시도)
 );
 ```
 
@@ -739,19 +750,23 @@ CREATE TABLE submissions (
 - `GET /submissions/:token` — 공개. `{ status, result, created_at }` 반환.
   토큰이 32자리 랜덤 hex라 추측으로 남의 제출을 들여다볼 수 없음(기존
   `client_hash` 익명 패턴과 동일 사상).
+- `POST /admin/submissions/claim` — Bearer. 대기 중 제출을 최대 50건 원자적으로
+  점유하고 `claim_token`과 함께 반환. 점유는 15분 후 자동 만료.
 - `GET /admin/submissions/pending` — Bearer. 대기 중인 제출 목록(오래된
   순, 최대 50건).
 - `GET /admin/submissions` — Bearer. 최근 제출 전체(상태 무관) — admin
   페이지에서 큐 상태 모니터링용.
-- `POST /admin/submissions/:id/result` — Bearer. `{ status, result }`로
-  처리 결과 반영.
+- `POST /admin/submissions/:id/result` — Bearer. `{ claim_token, status, result }`로
+  점유 소유자만 처리 결과를 반영. 호환을 위해 token 없는 구버전 처리기는 점유되지
+  않은 제출에만 결과를 쓸 수 있습니다.
 
 **`scripts/process_submissions.py` — `ingest_dooray.py`와 같은
-패턴.** 대기 중인 제출을 가져와 `core.extractor.extract_events()`로
+패턴.** 점유된 제출을 가져와 `core.extractor.extract_events()`로
 처리(URL만 있으면 `core.crawler.fetch_notice_text()`로 먼저 본문 확보),
 성공하면 `core.ttl_manager.save_event()`로 로컬 임시 DB에 저장 후
-`scripts/push_to_d1.py`를 그대로 재사용해 D1에 반영합니다 — natural_key
-계산·직렬화 로직을 새로 만들지 않고 기존 걸 그대로 씁니다. 처리 결과를
+`scripts/push_to_d1.py`를 재사용해 이번 제보에서 생성한 마커만 D1에 반영합니다 —
+노트북의 다른 로컬 수집 데이터를 함께 올리지 않습니다. natural_key 계산·직렬화
+로직은 기존 걸 그대로 씁니다. 처리 결과를
 Worker에 보고하고, 이메일이 있으면 Gmail SMTP(앱 비밀번호, `ingest_dooray.py`
 와 같은 계정 재사용 — OAuth 불필요)로 완료/실패 메일을 보냅니다.
 

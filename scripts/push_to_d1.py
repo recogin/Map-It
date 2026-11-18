@@ -87,7 +87,7 @@ def _serialize(m: MarkerRecord) -> dict:
     return {k: d[k] for k in _COLS}
 
 
-def main() -> None:
+def main(marker_ids: list[int] | None = None) -> None:
     worker_url = os.getenv("MAPIT_WORKER_URL", "").rstrip("/")
     secret = os.getenv("MAPIT_INGEST_SECRET", "")
     if not worker_url or not secret:
@@ -98,6 +98,10 @@ def main() -> None:
     init_db()
     with SessionLocal() as session:
         q = session.query(MarkerRecord)
+        if marker_ids is not None:
+            if not marker_ids:
+                return
+            q = q.filter(MarkerRecord.id.in_(marker_ids))
         if not push_all:
             q = q.filter(MarkerRecord.expires_at > datetime.utcnow())
         markers = [_serialize(m) for m in q.all()]
