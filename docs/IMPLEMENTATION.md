@@ -712,6 +712,8 @@ Worker가 제출을 15분 lease로 원자적으로 점유하므로 노트북과 
 기존 매시 GitHub Actions 경로가 처리합니다. 점유 중 프로세스가 중단되면 lease 만료
 후 재처리됩니다. 예약 작업은 `scripts/install_submission_watcher.ps1`로 설치하며,
 실행 로그는 `logs/submission_watcher.log`에 기록됩니다.
+관리자 백오피스의 행사 제보 탭은 열려 있는 동안 10초마다 제출 목록을 다시 읽으며,
+관리자 API 응답은 브라우저 캐시에 저장하지 않습니다.
 
 ```text
 사용자(프론트 폼) ─(text/url/email)─▶ POST /submissions ─▶ D1 submissions(pending)

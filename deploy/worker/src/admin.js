@@ -460,7 +460,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
   async function api(path, opts) {
     opts = opts || {};
     var headers = authHeaders(opts.body ? { "Content-Type": "application/json" } : null);
-    var res = await fetch(path, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    var res = await fetch(path, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: "no-store" });
     if (res.status === 401) { showGate("시크릿이 맞지 않아요. 다시 입력해 주세요."); throw new Error("unauthorized"); }
     if (!res.ok) throw new Error("요청 실패 (" + res.status + ")");
     return res.json();
@@ -653,6 +653,31 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     } catch (e) { /* 다음 주기에 다시 */ }
   }
   setInterval(function () { if (localStorage.getItem(LS_KEY) && !$("app").hidden) loadActiveUsers(); }, 20000);
+  var refreshingSubmissions = false;
+  var submissionsRefreshFailed = false;
+  async function refreshEventSubmissions() {
+    if (refreshingSubmissions || loading || !localStorage.getItem(LS_KEY) || $("app").hidden || document.hidden ||
+        U.route !== "inbox" || U.inboxTab !== "event") return;
+    refreshingSubmissions = true;
+    try {
+      var submissions = await api("/admin/submissions");
+      if (loading || $("app").hidden || document.hidden || U.route !== "inbox" || U.inboxTab !== "event") return;
+      if (JSON.stringify(submissions) !== JSON.stringify(S.submissions)) {
+        S.submissions = submissions;
+        render();
+      }
+      submissionsRefreshFailed = false;
+    } catch (e) {
+      if (e.message !== "unauthorized" && !submissionsRefreshFailed) {
+        console.error("행사 제보 목록 자동 갱신 실패:", e);
+        toast("행사 제보를 자동으로 불러오지 못했어요.", true);
+      }
+      submissionsRefreshFailed = true;
+    } finally {
+      refreshingSubmissions = false;
+    }
+  }
+  setInterval(refreshEventSubmissions, 10000);
 
   /* ---------- 화면 전환 ---------- */
   function showGate(error) {
@@ -740,7 +765,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var failed = S.submissions.filter(function (s) { return s.status === "failed"; }).length;
     var pending = S.submissions.filter(function (s) { return s.status === "pending"; }).length;
     if (failed) todos.push(["실패한 행사 제보 " + failed + "건", "원문을 보고 직접 올리거나 지워 주세요", "#/inbox/event"]);
-    if (pending) todos.push(["처리를 기다리는 행사 제보 " + pending + "건", "매시 17분에 자동으로 처리돼요", "#/inbox/event"]);
+    if (pending) todos.push(["처리를 기다리는 행사 제보 " + pending + "건", "노트북이 켜져 있으면 10초마다 확인하고, 오프라인이면 매시 처리돼요", "#/inbox/event"]);
     if (noGeo) todos.push(["좌표 없는 행사 " + noGeo + "건", "지도에 안 보이는 상태예요", "#/events"]);
     if (S.feedback.length) todos.push(["오류 제보 " + S.feedback.length + "건", "가장 오래된 것: " + fmtAgo(S.feedback[S.feedback.length - 1].created_at), "#/inbox/issue"]);
     var todoHtml = '<div class="card"><h2 class="t-heading" style="margin-bottom:8px">지금 처리할 일</h2>' +
@@ -1203,7 +1228,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
     var tab = function (key, text, n) { return '<button type="button" data-act="inbox-tab" data-v="' + key + '" aria-pressed="' + (U.inboxTab === key) + '">' + text + ' <span class="count">' + n + "</span></button>"; };
     var html = titleHtml("제보함", "사용자가 보낸 제보를 확인하고 지도에 반영해요") +
       '<div class="tabs-row"><div class="segment">' + tab("field", "현장 제보", c.field) + tab("event", "행사 제보", c.event) + tab("issue", "오류 제보", c.issue) + "</div>" +
-      (U.inboxTab === "event" ? '<span class="t-caption muted">매시 17분에 자동으로 처리돼요</span>' : "") + "</div>";
+      (U.inboxTab === "event" ? '<span class="t-caption muted">노트북이 켜져 있으면 10초마다 확인하고, 오프라인이면 매시 처리돼요</span>' : "") + "</div>";
     var channelItems = U.inboxTab === "field"
       ? reportGroups().reduce(function (acc, g) { return acc.concat(g.items.map(function (r) { return r.client_hash; })); }, [])
       : U.inboxTab === "event" ? S.submissions.map(function (s) { return s.client_hash; })
