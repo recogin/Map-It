@@ -711,7 +711,13 @@ Worker가 제출을 15분 lease로 원자적으로 점유하므로 노트북과 
 같은 제출을 동시에 처리하지 않습니다. 노트북이 꺼져 있거나 watcher가 멈춘 경우에는
 기존 매시 GitHub Actions 경로가 처리합니다. 점유 중 프로세스가 중단되면 lease 만료
 후 재처리됩니다. 예약 작업은 `scripts/install_submission_watcher.ps1`로 설치하며,
-실행 로그는 `logs/submission_watcher.log`에 기록됩니다.
+실행 로그는 `logs/submission_watcher.log`에 기록됩니다. 시간별 보강 작업과 같은
+배터리 조건을 적용해, 전원 연결이 끊겼고 잔량이 40% 미만이면 제보 처리를 멈추며
+전원 연결 또는 40% 이상으로 회복되면 자동 재개합니다. 절전 중에는 실행되지 않습니다.
+노트북 watcher 경로는 이번 제보로 생성된 마커만 기존 LLM 분류기로 바로 보강합니다.
+날짜·시간·장소는 정규식 결과를 유지하며, LLM 실패 시 추출 결과를 보존하고 시간별
+보강 작업에 재시도를 맡깁니다. 즉시 경로는 마커 삭제 판정도 보류하며, 기존 시간별 작업이
+처리합니다. GitHub Actions 예비 경로는 기존처럼 정규식 처리만 합니다.
 관리자 백오피스의 행사 제보 탭은 열려 있는 동안 10초마다 제출 목록을 다시 읽으며,
 관리자 API 응답은 브라우저 캐시에 저장하지 않습니다.
 
@@ -724,6 +730,8 @@ Worker가 제출을 15분 lease로 원자적으로 점유하므로 노트북과 
         extract_events() → markers.db(임시) → push_to_d1.py(이번 제보 마커만) ─▶ D1 ─▶ 지도
                                         │
         POST /admin/submissions/:id/result (claim_token 포함) + 이메일(있으면) 발송
+                                        │
+        노트북 watcher만: 이번 마커의 LLM title/category/summary 보강
 ```
 
 **D1 스키마 — `submissions` 테이블.**
@@ -752,8 +760,9 @@ CREATE TABLE submissions (
 - `GET /submissions/:token` — 공개. `{ status, result, created_at }` 반환.
   토큰이 32자리 랜덤 hex라 추측으로 남의 제출을 들여다볼 수 없음(기존
   `client_hash` 익명 패턴과 동일 사상).
-- `POST /admin/submissions/claim` — Bearer. 대기 중 제출을 최대 50건 원자적으로
-  점유하고 `claim_token`과 함께 반환. 점유는 15분 후 자동 만료.
+- `POST /admin/submissions/claim` — Bearer. 대기 중 제출을 원자적으로 점유하고
+  `claim_token`과 함께 반환. 기본·최대 50건이며 `?limit=1..50`으로 조정 가능
+  (노트북 watcher는 1건씩 처리). 점유는 15분 후 자동 만료.
 - `GET /admin/submissions/pending` — Bearer. 대기 중인 제출 목록(오래된
   순, 최대 50건).
 - `GET /admin/submissions` — Bearer. 최근 제출 전체(상태 무관) — admin
@@ -794,8 +803,15 @@ Worker에 보고하고, 이메일이 있으면 Gmail SMTP(앱 비밀번호, `ing
 | Dooray/Gmail + 제출 큐 | `ingest.yml`: 메일 수집 → 정규식 추출 → D1 업로드 및 pending 제출 처리 | Worker cron이 매시 정각 dispatch |
 | 공개 게시판 + 포털 세미나 | `crawl_public_boards()`와 `crawl_portal_seminars()` | Worker cron이 매일 10:00 KST dispatch |
 | 식사·간식 태그 | `enrich_food.py`의 정규식 보강 | 포털 workflow 종료 뒤 매일 실행 |
-| 카테고리·제목·요약 보강 + 사후 검증 | `MapIt-EnrichCategories`가 `enrich_categories.py`, `verify_event_datetime.py`, `verify_marker_expiry.py` 실행 | 로컬 Windows 작업 스케줄러에서 매시간. Gemini 선택 시 KVPN 불필요, TS 서버 선택 시 KVPN 필요 |
+| 카테고리·제목·요약 보강 + 사후 검증 | `MapIt-EnrichCategories`가 `enrich_categories.py`, `verify_event_datetime.py`, `verify_marker_expiry.py` 실행 | 로컬 Windows 작업 스케줄러에서 매시간. 전원 미연결 + 배터리 40% 미만이면 건너뜀. Gemini 선택 시 KVPN 불필요, TS 서버 선택 시 KVPN 필요 |
 | 만료 데이터 정리 | Worker cron `0 18 * * *` (UTC) | 매일 03:00 KST, D1 만료 마커·오래된 제출 정리 |
+
+노트북 watcher가 직접 처리한 사용자 제보는 매시간 작업을 기다리지 않고 생성 직후
+같은 LLM으로 제목·분류·요약을 보강합니다. 전원 미연결 상태에서 배터리 40% 미만이면
+제보 처리와 즉시 보강을 모두 멈춰 시간별 작업과 전원 조건을 맞춥니다.
+실패·유효하지 않은 응답은 정규식 결과를 유지하고 기존 매시간 작업이 다시 시도합니다.
+즉시 경로는 비행사 판정에 따른 삭제도 보류합니다. 날짜·시간·건물·호실 추출은
+두 경로 모두 정규식으로 유지합니다.
 
 포털 세미나 캘린더 수집(`crawl_portal_seminars()`)은 Selenium으로 KAIST 포털에
 로그인하는 구조라 간헐적으로 chromedriver 응답 없음(`localhost:* Read timed out`)이

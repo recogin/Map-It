@@ -79,6 +79,7 @@ def test_process_once_claims_and_pushes_only_markers_created_from_submissions(mo
     import scripts.push_to_d1 as push_to_d1
 
     calls = []
+    sequence = []
 
     class Response:
         def __init__(self, payload):
@@ -92,11 +93,13 @@ def test_process_once_claims_and_pushes_only_markers_created_from_submissions(mo
 
     def post(url, **kwargs):
         calls.append((url, kwargs))
-        if url.endswith("/claim"):
+        if "/claim?" in url:
+            sequence.append("claim")
             return Response({
                 "claim_token": "claim-123",
                 "submissions": [{"id": 12, "text": "event", "url": None, "email": None}],
             })
+        sequence.append("result")
         return Response({"ok": True})
 
     pushed = []
@@ -113,9 +116,146 @@ def test_process_once_claims_and_pushes_only_markers_created_from_submissions(mo
             "marker_ids": [71, 72],
         }],
     )
-    monkeypatch.setattr(push_to_d1, "main", lambda marker_ids: pushed.extend(marker_ids))
+    def push(marker_ids):
+        sequence.append("push")
+        pushed.extend(marker_ids)
 
-    assert mod.process_once("https://worker.example", "secret") == 1
+    monkeypatch.setattr(push_to_d1, "main", push)
+    monkeypatch.setattr(
+        mod,
+        "enrich_submission_markers",
+        lambda worker_url, secret, marker_ids: sequence.append(("enrich", marker_ids)),
+    )
+
+    assert mod.process_once("https://worker.example", "secret", claim_limit=1, enrich=True) == 1
     assert pushed == [71, 72]
-    assert calls[0][0] == "https://worker.example/admin/submissions/claim"
+    assert calls[0][0] == "https://worker.example/admin/submissions/claim?limit=1"
     assert calls[1][1]["json"]["claim_token"] == "claim-123"
+    assert sequence == ["claim", "push", "result", ("enrich", [71, 72])]
+
+
+def test_enrich_submission_markers_patches_only_allowed_unedited_fields(monkeypatch):
+    import scripts.process_submissions as mod
+
+    marker = {
+        "id": 71,
+        "title": "정규식 제목",
+        "date_start": "2026-10-01",
+        "time_start": "15:00",
+        "raw_text": "공개 행사 공지",
+        "category": None,
+        "hand_edited_fields": ["title"],
+    }
+
+    class Response:
+        def __init__(self, payload=None):
+            self.payload = payload
+
+        def json(self):
+            return self.payload
+
+        def raise_for_status(self):
+            pass
+
+    get_calls = []
+    patch_calls = []
+
+    def get(url, **kwargs):
+        get_calls.append(url)
+        return Response([marker])
+
+    def patch(url, **kwargs):
+        patch_calls.append((url, kwargs))
+        return Response()
+
+    monkeypatch.setattr(mod.requests, "get", get)
+    monkeypatch.setattr(
+        mod,
+        "decide_action",
+        lambda actual: {
+            "action": "patch",
+            "body": {"title": "다듬은 제목", "category": "공연", "summary": "행사 설명"},
+        },
+    )
+    monkeypatch.setattr(mod.requests, "patch", patch)
+
+    mod.enrich_submission_markers("https://worker.example", "secret", [71])
+
+    assert get_calls == ["https://worker.example/admin/markers"]
+    assert patch_calls == [(
+        "https://worker.example/admin/markers/71",
+        {
+            "json": {"category": "공연", "summary": "행사 설명"},
+            "headers": {"Authorization": "Bearer secret"},
+            "timeout": 20,
+        },
+    )]
+
+
+def test_enrich_submission_markers_keeps_regex_result_when_llm_skips(monkeypatch, capsys):
+    import scripts.process_submissions as mod
+
+    class Response:
+        def json(self):
+            return [{
+                "id": 71,
+                "title": "정규식 제목",
+                "raw_text": "공개 행사 공지",
+                "category": None,
+            }]
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(mod.requests, "get", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(
+        mod,
+        "decide_action",
+        lambda marker: {"action": "skip", "reason": "LLM timeout"},
+    )
+    monkeypatch.setattr(
+        mod.requests,
+        "patch",
+        lambda *args, **kwargs: pytest.fail("LLM skip must not overwrite extracted data"),
+    )
+
+    mod.enrich_submission_markers("https://worker.example", "secret", [71])
+
+    assert "정규식 추출값 유지" in capsys.readouterr().out
+
+
+def test_enrich_submission_markers_defers_llm_deletion_to_hourly_job(monkeypatch, capsys):
+    import scripts.process_submissions as mod
+
+    class Response:
+        def json(self):
+            return [{
+                "id": 71,
+                "title": "정규식 제목",
+                "raw_text": "공개 행사 공지",
+                "category": None,
+            }]
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(mod.requests, "get", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(
+        mod,
+        "decide_action",
+        lambda marker: {"action": "delete"},
+    )
+    monkeypatch.setattr(
+        mod.requests,
+        "delete",
+        lambda *args, **kwargs: pytest.fail("Immediate enrichment must not delete user reports"),
+    )
+    monkeypatch.setattr(
+        mod.requests,
+        "patch",
+        lambda *args, **kwargs: pytest.fail("A delete decision must not patch the marker"),
+    )
+
+    mod.enrich_submission_markers("https://worker.example", "secret", [71])
+
+    assert "비행사 판정 보류" in capsys.readouterr().out

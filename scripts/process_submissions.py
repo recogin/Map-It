@@ -29,6 +29,7 @@ ingest_dooray.py/ingest_public_boards.py와 같은 패턴 — Worker 호출(네�
 
 import os
 import smtplib
+import time
 from email.message import EmailMessage
 
 import requests
@@ -41,6 +42,7 @@ from core.llm_ts import verify_duplicate
 from core.regex_utils import is_map_worthy
 from core.telemetry import record_extraction
 from core.ttl_manager import save_event
+from scripts.enrich_categories import REQUEST_INTERVAL_SEC, decide_action
 
 load_dotenv()
 
@@ -152,13 +154,21 @@ def process_pending_submissions(submissions: list[dict], existing: list[dict] | 
     return outcomes
 
 
-def process_once(worker_url: str | None = None, secret: str | None = None) -> int:
+def process_once(
+    worker_url: str | None = None,
+    secret: str | None = None,
+    *,
+    claim_limit: int = 50,
+    enrich: bool = False,
+) -> int:
     worker_url = (worker_url or os.environ["MAPIT_WORKER_URL"]).rstrip("/")
     secret = secret or os.environ["MAPIT_INGEST_SECRET"]
+    if not isinstance(claim_limit, int) or not 1 <= claim_limit <= 50:
+        raise ValueError("claim_limit must be between 1 and 50")
     headers = {"Authorization": f"Bearer {secret}"}
 
     claim_response = requests.post(
-        f"{worker_url}/admin/submissions/claim",
+        f"{worker_url}/admin/submissions/claim?limit={claim_limit}",
         headers=headers,
         timeout=20,
     )
@@ -199,6 +209,9 @@ def process_once(worker_url: str | None = None, secret: str | None = None) -> in
             except Exception as e:  # noqa: BLE001 — 메일 발송 실패로 전체를 죽이지 않는다
                 print(f"  메일 발송 실패({outcome['email']}): {e}")
 
+    if enrich and marker_ids:
+        enrich_submission_markers(worker_url, secret, marker_ids)
+
     failed = [o for o in outcomes if o["status"] == "failed"]
     done_count = sum(1 for o in outcomes if o["status"] == "done")
     print(f"\n완료: {done_count}/{len(outcomes)}건 반영됨.")
@@ -207,6 +220,52 @@ def process_once(worker_url: str | None = None, secret: str | None = None) -> in
         for o in failed:
             print(f"  - #{o['id']}: {o['result']}")
     return len(outcomes)
+
+
+def enrich_submission_markers(worker_url: str, secret: str, marker_ids: list[int]) -> None:
+    """Run the existing title/category/summary LLM only for markers from this submission."""
+    headers = {"Authorization": f"Bearer {secret}"}
+    try:
+        response = requests.get(f"{worker_url}/admin/markers", headers=headers, timeout=20)
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        print(f"LLM 보강 대상 조회 실패; 시간별 보강에 맡깁니다: {e}")
+        return
+
+    marker_ids_set = set(marker_ids)
+    markers = {marker["id"]: marker for marker in response.json() if marker.get("id") in marker_ids_set}
+    for index, marker_id in enumerate(marker_ids):
+        if index:
+            time.sleep(REQUEST_INTERVAL_SEC)
+        marker = markers.get(marker_id)
+        if not marker or marker.get("category") or not marker.get("raw_text"):
+            continue
+
+        decision = decide_action(marker)
+        if decision["action"] == "skip":
+            print(f"LLM 보강 건너뜀(정규식 추출값 유지) #{marker_id}: {decision['reason']}")
+            continue
+
+        if decision["action"] == "delete":
+            print(f"LLM 즉시 보강에서 비행사 판정 보류(시간별 작업에 위임) #{marker_id}")
+            continue
+
+        hand_edited = set(marker.get("hand_edited_fields") or [])
+        body = {key: value for key, value in decision["body"].items() if key not in hand_edited}
+        if not body:
+            continue
+        try:
+            patch_response = requests.patch(
+                f"{worker_url}/admin/markers/{marker_id}",
+                json=body,
+                headers=headers,
+                timeout=20,
+            )
+            patch_response.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            print(f"LLM 보강 저장 실패 #{marker_id}; 시간별 재시도에 맡깁니다: {e}")
+        else:
+            print(f"LLM 보강 완료 #{marker_id}: {body.get('title', marker['title'])}")
 
 
 def main() -> None:

@@ -36,7 +36,7 @@
  *   POST   /submissions               { text?, url?, email? } — 사용자 제출 큐(POST /analyze 복구,
  *                                     docs/IMPLEMENTATION.md §4-10). 인증 불필요. { token } 반환
  *   GET    /submissions/:token        공개 — 그 제출의 { status, result, created_at } 조회
- *   POST   /admin/submissions/claim   Bearer — pending 제출을 원자적으로 점유해 반환
+ *   POST   /admin/submissions/claim   Bearer — pending 제출을 원자적으로 점유해 반환(?limit=1..50, 기본 50)
  *   GET    /admin/submissions/pending Bearer — lease가 없는 대기 중 제출 목록(구버전 처리기 호환)
  *   GET    /admin/submissions         Bearer — 최근 제출 전체(상태 무관, admin 페이지 모니터링용)
  *   POST   /admin/submissions/:id/result Bearer — { claim_token?, status: done|failed, result? } 처리 결과 반영
@@ -689,6 +689,12 @@ async function adminSubmissionsPending(request, env, cors) {
 async function adminClaimSubmissions(request, env, cors) {
   if (!isAdmin(request, env)) return json({ detail: "unauthorized" }, 401, cors);
 
+  const limitParam = new URL(request.url).searchParams.get("limit");
+  const limit = limitParam === null ? 50 : Number(limitParam);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    return json({ detail: "limit은 1부터 50 사이의 정수여야 합니다." }, 400, cors);
+  }
+
   const now = new Date();
   const nowIso = now.toISOString();
   const claimUntil = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
@@ -699,10 +705,10 @@ async function adminClaimSubmissions(request, env, cors) {
      WHERE id IN (
        SELECT id FROM submissions
        WHERE status = 'pending' AND (claim_until IS NULL OR claim_until <= ?3)
-       ORDER BY created_at ASC LIMIT 50
+       ORDER BY created_at ASC LIMIT ?4
      )
      RETURNING id, text, url, email, created_at`,
-  ).bind(claimToken, claimUntil, nowIso).all();
+  ).bind(claimToken, claimUntil, nowIso, limit).all();
 
   return json({ claim_token: claimToken, submissions: results || [] }, 200, cors);
 }
