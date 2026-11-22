@@ -1,0 +1,21 @@
+{
+  "id": "2026-11-dooray-seminar-001",
+  "source": "dooray_mail",
+  "raw_text": "[바이오및뇌공학과 정기 세미나 안내]: 11월 25일(수) 오후 4시\n안녕하세요,\n2026년 바이오및뇌공학과 가을학기 정기세미나 11월 25일 강연을 안내드립니다.\n\nㅇ Title: Molecular Nanocomplexes for Image-Guided Phototherapy of Solid Tumors\nㅇ Speaker: 백민준 교수 (Prof. Min-Jun Baek)\nㅇ Affiliation: KAIST 바이오및뇌공학과 (Dept of Bio & Brain Engineering, KAIST)\n\nㅇ Date & Time: 2026년 11월 25일, 4:00PM\nㅇ Venue: #207, YBS Building (E16-1)\n\nABSTRACT:\nComplete surgical removal of solid tumors remains challenging because microscopic residual disease at the tumor margin can lead to local recurrence.\n\nKeywords: Cyclodextrin, Molecular Nanocomplex, Solid Tumor, Tumor-Targeted Therapy\n\n* 본 강연은 한국어로 진행됩니다.(This talk will be given in Korean.)\n* zoom link :\nhttps://kaist.zoom.us/j/81517997538\n\n34141 대전광역시 유성구 대학로 291 한국과학기술원(KAIST)",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "Molecular Nanocomplexes for Image-Guided Phototherapy of Solid Tumors",
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "building_code": "E16-1",
+        "room": "#207",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "production(id=777)과 전필드 일치. 깨끗한 베이스라인 케이스."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "2026-11-dooray-performance-001",
+  "source": "dooray_mail",
+  "raw_text": "[Program Details]🎭 2026 KAIST's Got Talent: Winter Masquerade | Nov. 27\n※ Please scroll down for the Korean translation:\n\nDear KAIST Community,\n\n2026 KAIST's Got Talent (Theme: Winter Masquerade) is just around the corner! 🎭✨\n\nFive talented teams have made it through the preliminary auditions and are ready to compete in the grand finale!\n\n🎭 Event Details\nDate: Friday, November 27, 2026\nVenue: KAIST Auditorium (E15)\n4:00 PM: Cultural Booths Open - Make your own mask and Snack booth!\n5:00 PM: Main Show Begins\nAfter the show, Dinner Buffet!\n\nBest regards, International Scholar & Student Services Team (ISSS)\n\n---------------------------------------------------\n\nKAIST 구성원 여러분께,\n\n2026 KAIST's Got Talent (테마: Winter Masquerade) 행사가 곧 개최됩니다!\n\n🎭 행사 정보:\n일시: 2026년 11월 27일(금)\n장소: KAIST 대강당(E15)\n16:00 - 문화 체험 부스 운영 - 마스크 만들기 & 다과 부스\n17:00 - 본 공연 시작\n\n국제교원 및 학생지원팀(ISSS)",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "2026 KAIST's Got Talent: Winter Masquerade",
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "building_code": "E15",
+        "room": "대강당",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "시각 모호 케이스: 부스 오픈 16시 vs 본공연 17시 — 체험행사가 16시에 이미 시작하므로 16시를 정답으로 둠(라벨링 지침: '물리적 위치로 가야 하는' 시점 기준). '대강당'은 건물 별칭이자 공연장 명칭이라 room/building_name 경계가 애매 — production도 동일하게 room으로 취급."
+}
