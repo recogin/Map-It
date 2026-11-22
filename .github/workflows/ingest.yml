@@ -23,6 +23,14 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements.txt
+      - name: Tesseract OCR 설치 (한글+영어) — 메일 첨부 이미지 전부 OCR용
+        # 2026-11-22 발견 — core/ocr.py가 pytesseract로 tesseract 바이너리를
+        # 호출하는데, 이 러너엔 바이너리 자체가 없어서 11/11(이미지 전부 OCR
+        # 추가) 이후로 ingest_dooray.py의 OCR이 전부 조용히 빈 문자열만
+        # 반환하고 있었음(ocr_image_bytes()의 넓은 except가 삼켜서 에러도 안
+        # 남았음 — 품질 재확인 작업 중 발견). 로컬 PC(run_enrich_categories.bat
+        # 경로)는 Tesseract가 이미 깔려 있어서 영향 없었음.
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-kor
       - name: Ingest Dooray mail → local db → D1
         env:
           PYTHONUNBUFFERED: "1" # 안 주면 print()가 프로세스 종료 시점까지 버퍼링돼서

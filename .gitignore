@@ -299,3 +299,7 @@ desktop.ini
 
 # scripts/backup_local.sh output (contains .env)
 mapit-backup-*.zip
+
+# IRB(기관윤리심의) 신청 서류 — 개인정보·연구계획 초안이라 공개 레포에 안 올림
+# (2026-11-18).
+docs/IRB_*
