@@ -457,3 +457,90 @@ def verify_daejeon_location(raw_text: str) -> dict:
     LlmTsError(호출부가 "대전으로" 보수적으로 처리 — 지우지 않음).
     """
     return _chat(VERIFY_DAEJEON_SYSTEM_PROMPT, f"원문:\n{raw_text}")
+
+
+# 블라인드 추출(2026-11-22, eval 하니스 교차검증 실험용). verify_datetime/
+# verify_location은 정규식 값을 먼저 보여주고 "맞아?"만 물어서 앵커링(이미 준
+# 답에 끌려가는 편향)이 걸림 — 이 함수는 정규식 값을 전혀 안 보여주고 원문만으로
+# 독립적으로 추출시킨다. 아직 운영 스크립트가 쓰지 않음 — eval/run.py에서
+# regex 결과와 diff해서 어느 쪽이 맞는지 먼저 실측하는 중.
+#
+# v1(2026-11-22) 첫 비교에서 실패 3건 발견, 전부 여기서 고침(2026-11-24):
+#   1. 연도 환각 — 원문에 "11.20.(금)"처럼 연도가 없으면 모델이 임의로 연도를
+#      찍었음(2026년 공지를 2025년으로). "오늘 날짜" 기준점을 안 줘서 생긴 문제라
+#      user_content에 KST 기준 오늘 날짜를 박아준다.
+#   2. room/건물코드 자리 바뀜 — "KAIST 대강당(E15)"에서 "E15"를 room에, "KAIST
+#      대강당"을 건물명에 넣는 식으로 뒤섞었음. 괄호 안 알파벳+숫자 코드는
+#      건물코드라고 명시.
+#   3. 건물명 자유생성 — "YBS Building"(영문 약칭), "강의동"(캠퍼스 이름 빠짐)처럼
+#      building_aliases.json에 없는 표현을 그대로 뽑아서 resolve_building()이
+#      전혀 못 찾았음. 자유 텍스트 대신 Building Dictionary 목록을 프롬프트에
+#      직접 주고 거기서 code를 고르게 해서, 느슨한 의미 매칭을 모델이 하게 함
+#      (문자열 매칭보다 영문 약칭·부분 표기에 강함).
+def _building_dictionary_listing() -> str:
+    """maps/<env>/buildings.json을 "코드: 이름 | 영문명 | 별칭" 한 줄씩으로 압축.
+    resolve_building()의 사후 문자열 매칭 대신, 모델이 직접 코드를 고르게 해서
+    영문 약칭·부분 표기 같은 사전에 없는 변형도 의미로 맞출 수 있게 한다."""
+    from core.geocoder import _load_buildings_db
+
+    lines = []
+    for code, b in sorted(_load_buildings_db().items()):
+        parts = [b.get("name") or ""]
+        if b.get("name_en"):
+            parts.append(b["name_en"])
+        if b.get("aliases"):
+            parts.append("/".join(b["aliases"]))
+        lines.append(f"{code}: {' | '.join(parts)}")
+    return "\n".join(lines)
+
+
+EXTRACT_DATETIME_LOCATION_SYSTEM_PROMPT = """당신은 KAIST 캠퍼스 공지 원문에서 행사 날짜/시간/장소를 뽑습니다. 다른 추출
+결과는 참고하지 말고, 원문만 보고 처음부터 직접 판단하세요.
+
+날짜는 YYYY-MM-DD, 시각은 HH:MM(24시간)입니다. 원문에 명시 안 된 값은 절대
+추측하지 말고 null로 답하세요. 연도가 원문에 없으면("11.20.(금)"처럼 월일만
+있는 경우) 사용자 메시지의 "오늘 날짜" 기준으로 가장 가까운 미래 날짜로
+계산하세요 — 임의로 다른 연도를 찍지 마세요.
+
+date_end는 행사가 date_start와 다른 날까지 이어질 때만 채우세요. 행사가
+하루짜리면(날짜가 하나뿐이면) date_end는 null입니다 — date_start와 같은 날짜를
+또 넣지 마세요(date_end=null은 "date_start와 같은 날"을 뜻하는 값입니다).
+
+건물 이름 뒤에 괄호로 코드가 붙어 있으면(예: "학술문화관(E9)", "KAIST
+대강당(E15)") 그 괄호 안 값은 building_code이고, room이 아닙니다. room은
+건물코드와는 별개로, 호실 번호나 세부 공간 이름(예: "#207", "2층 양승택
+오디토리움")만 넣습니다.
+
+building_code는 사용자 메시지의 "Building Dictionary" 목록에서만 고르세요 —
+목록의 이름·영문명·별칭 중 하나라도 원문과 뜻이 통하면 그 코드를 쓰고,
+목록에 없는 건물이거나 장소 정보가 전혀 없으면 null입니다. 목록에 없는
+이름을 지어내지 마세요.
+
+JSON 한 줄로만 답하세요:
+{"date_start": "YYYY-MM-DD" 또는 null, "date_end": "YYYY-MM-DD" 또는 null,
+"time_start": "HH:MM" 또는 null, "time_end": "HH:MM" 또는 null,
+"building_code": "Building Dictionary의 코드" 또는 null,
+"room": "원문에 쓰인 호실/세부 장소 표현 그대로" 또는 null,
+"is_multiday": true 또는 false}"""
+
+
+def extract_datetime_location(raw_text: str, today: str | None = None) -> dict:
+    """
+    정규식 값과 무관하게 원문만 보고 독립적으로 날짜/시간/장소를 추출한다.
+    today(YYYY-MM-DD)를 안 주면 KST 기준 오늘로 계산 — 연도 없는 날짜 표현의
+    기준점. {"date_start", "date_end", "time_start", "time_end",
+    "building_code", "room", "is_multiday"}. 재시도 소진 후에도 실패하면
+    LlmTsError.
+    """
+    if today is None:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        today = datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y-%m-%d")
+
+    user_content = (
+        f"오늘 날짜: {today}\n\n"
+        f"Building Dictionary:\n{_building_dictionary_listing()}\n\n"
+        f"원문:\n{raw_text}"
+    )
+    return _chat(EXTRACT_DATETIME_LOCATION_SYSTEM_PROMPT, user_content)

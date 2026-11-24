@@ -11,11 +11,11 @@
         "date_end": null,
         "time_start": "16:00",
         "time_end": "18:00",
-        "building_code": "MJ-MAIN",
+        "building_code": "MJ-LECTURE",
         "room": "L507호",
         "is_multiday": false
       }
     ]
   },
-  "notes": "room 원문은 'L507호'인데 production(id=762)은 'L' 떼고 '507호'로 정규화해 저장돼 있음 — room 정규화 과정에서 건물 내부 동 구분자(L=강의동)를 지워버리는 손실. building_code는 원문엔 코드가 없고 '문지캠퍼스 강의동'만 있어 Building Dictionary 해석값(MJ-MAIN)을 정답으로 둠(라벨링 지침 §2-3)."
+  "notes": "room 원문은 'L507호'인데 production(id=762)은 'L' 떼고 '507호'로 정규화해 저장돼 있음 — room 정규화 과정에서 건물 내부 동 구분자(L=강의동)를 지워버리는 손실. building_code: 처음엔 일반 MJ-MAIN으로 라벨링했으나(라벨링 지침 §2-3, '이름만 있으면 해석 가능한 정식 코드') LLM 블라인드 추출 비교 중 더 구체적인 MJ-LECTURE('KAIST 문지캠퍼스 강의동')가 Building Dictionary에 따로 있다는 걸 발견 — 원문의 '강의동'과 정확히 일치해서 정답을 MJ-LECTURE로 정정(2026-11-24). regex 추출기(production #762)는 여전히 MJ-MAIN을 냄 — 이게 regex가 더 구체적인 동 코드를 못 찾는다는 실제 격차."
 }

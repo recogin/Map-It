@@ -5,12 +5,19 @@ python -m eval.run — docs/EVALUATION.md §3 필드별 정확도 표 출력.
 미구현이라 아직 분리 측정할 대상이 없음).
 """
 
+import argparse
 import json
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from core.extractor_regex import extract_events_regex
+from core.llm_ts import LlmTsError, extract_datetime_location
 from core.regex_utils import is_map_worthy
+from core.schema import Event
 from eval.scoring import (
     ConfusionMatrix,
     EXACT_MATCH_FIELDS,
@@ -30,38 +37,56 @@ def load_gold_files() -> list[dict]:
     return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(GOLD_DIR.glob("*.json"))]
 
 
-def main() -> None:
-    cases = load_gold_files()
-    if not cases:
-        print(f"골드셋이 없습니다: {GOLD_DIR}")
-        sys.exit(1)
+def predict_with_regex(raw_text: str) -> tuple[bool, list[Event]]:
+    worthy = is_map_worthy(raw_text)
+    return worthy, (extract_events_regex(raw_text) if worthy else [])
 
+
+def predict_with_llm(raw_text: str) -> tuple[bool, list[Event]]:
+    """블라인드 추출(core.llm_ts.extract_datetime_location) 결과를 Event로 감싼다.
+    building_code는 이제 LLM이 Building Dictionary 목록에서 직접 고른 값이라
+    별도 resolve_building() 변환이 필요 없다(2026-11-24, v1 비교에서 영문
+    약칭/부분표기가 사후 문자열 매칭을 못 통과한 문제를 프롬프트 쪽에서 고침)."""
+    try:
+        result = extract_datetime_location(raw_text)
+    except LlmTsError as e:
+        print(f"  [LLM 호출 실패, 이 건 건너뜀: {e}]")
+        return True, []
+    event = Event(
+        title="",
+        date_start=result.get("date_start") or "",
+        date_end=result.get("date_end"),
+        time_start=result.get("time_start"),
+        time_end=result.get("time_end"),
+        building_code=result.get("building_code"),
+        room=result.get("room"),
+        is_multiday=bool(result.get("is_multiday", False)),
+    )
+    return True, ([event] if event.date_start else [])
+
+
+def run_pass(cases: list[dict], predict_fn) -> dict:
     all_pairs = []
     confusion = ConfusionMatrix()
-    title_exact = 0
-    title_f1_sum = 0.0
-    title_n = 0
 
     for case in cases:
         raw_text = case["raw_text"]
         gold = case["gold"]
 
-        predicted_worthy = is_map_worthy(raw_text)
+        predicted_worthy, predicted_events = predict_fn(raw_text)
         outcome = score_is_map_worthy(predicted_worthy, gold["is_map_worthy"])
         setattr(confusion, outcome, getattr(confusion, outcome) + 1)
 
-        predicted_events = extract_events_regex(raw_text) if predicted_worthy else []
         pairs = match_events(predicted_events, gold["events"])
         all_pairs.extend(pairs)
 
-        for pred, gold_event in pairs:
-            if gold_event is None:
-                continue
-            title_n += 1
-            result = score_title(pred.title if pred else None, gold_event["title"])
-            title_exact += int(result["exact_match"])
-            title_f1_sum += result["token_f1"]
+    return {"pairs": all_pairs, "confusion": confusion}
 
+
+def print_report(label: str, result: dict, cases: list[dict], score_title_field: bool) -> None:
+    all_pairs, confusion = result["pairs"], result["confusion"]
+
+    print(f"\n{'=' * 10} {label} {'=' * 10}")
     print(f"골드셋 {len(cases)}건, 매칭된 행사 {len(all_pairs)}건\n")
 
     print("== is_map_worthy (confusion matrix) ==")
@@ -82,18 +107,47 @@ def main() -> None:
     multiday_stats = score_is_multiday(all_pairs)
     print(f"  {'is_multiday':15s} {fmt(multiday_stats.exact_match_ratio())} ({multiday_stats.exact_match}/{multiday_stats.total})")
 
-    print("\n== 제목 (regex 추출기 title 필드 기준 — §1: 실제 제목 정제는 LLM 보강")
-    print("   경로(core/llm_ts.py)에서 하므로 낮게 나오는 게 정상. 자동 채점분만 —")
-    print("   3단계 사람 평가는 별도) ==")
-    if title_n:
-        print(f"  정규화 exact-match: {fmt(title_exact / title_n)} ({title_exact}/{title_n})")
-        print(f"  토큰 F1 평균: {fmt(title_f1_sum / title_n)}")
-    else:
-        print("  매칭된 행사 없음")
+    if score_title_field:
+        title_exact, title_f1_sum, title_n = 0, 0.0, 0
+        for pred, gold_event in all_pairs:
+            if gold_event is None:
+                continue
+            title_n += 1
+            result = score_title(pred.title if pred else None, gold_event["title"])
+            title_exact += int(result["exact_match"])
+            title_f1_sum += result["token_f1"]
+        print("\n== 제목 (regex 추출기 title 필드 기준 — §1: 실제 제목 정제는 LLM 보강")
+        print("   경로(core/llm_ts.py)에서 하므로 낮게 나오는 게 정상. 자동 채점분만 —")
+        print("   3단계 사람 평가는 별도) ==")
+        if title_n:
+            print(f"  정규화 exact-match: {fmt(title_exact / title_n)} ({title_exact}/{title_n})")
+            print(f"  토큰 F1 평균: {fmt(title_f1_sum / title_n)}")
+        else:
+            print("  매칭된 행사 없음")
 
 
 def fmt(x: float | None) -> str:
     return "N/A" if x is None else f"{x:.0%}"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--compare-llm",
+        action="store_true",
+        help="regex 결과와 함께 core.llm_ts.extract_datetime_location() 블라인드 추출 결과도 같은 골드셋으로 채점(실제 API 호출 발생)",
+    )
+    args = parser.parse_args()
+
+    cases = load_gold_files()
+    if not cases:
+        print(f"골드셋이 없습니다: {GOLD_DIR}")
+        sys.exit(1)
+
+    print_report("REGEX", run_pass(cases, predict_with_regex), cases, score_title_field=True)
+
+    if args.compare_llm:
+        print_report("LLM 블라인드 추출", run_pass(cases, predict_with_llm), cases, score_title_field=False)
 
 
 if __name__ == "__main__":
