@@ -59,6 +59,18 @@ _NOISE_TAGS = ["script", "style", "nav", "header", "footer", "noscript", "iframe
 
 _INSTAGRAM_POST_RE = re.compile(r"instagram\.com/(?:p|reel)/")
 
+# 비공개 계정·로그인 유도 벽에 걸리면 인스타그램이 돌려주는 안내문 — 실측(2026-11-18)
+# 기준 공개 게시글에는 안 나오는 문구라 이거로 "읽을 수 없는 글"을 바로 구분한다.
+# 비공개 계정 자체를 열 방법은 없음(사용자 결정, 2026-11-26) — 명확한 사유만 알려준다.
+_INSTAGRAM_LOGIN_WALL_MARKERS = (
+    "이 계정은 비공개", "This Account is Private",
+    "로그인해야 사진과 동영상을 볼 수 있어요", "Log in to see photos and videos",
+)
+
+
+def _is_instagram_login_wall(body_text: str) -> bool:
+    return any(marker in body_text for marker in _INSTAGRAM_LOGIN_WALL_MARKERS)
+
 
 def _fetch_instagram_text(url: str, timeout: int) -> str:
     """
@@ -94,6 +106,9 @@ def _fetch_instagram_text(url: str, timeout: int) -> str:
         body_text, image_urls = _extract_instagram_body_and_images(driver)
     finally:
         driver.quit()
+
+    if _is_instagram_login_wall(body_text):
+        raise NoticeFetchError(f"{url} 은 비공개 계정이거나 로그인이 필요해 읽을 수 없습니다.")
 
     return _build_instagram_text(url, body_text, image_urls, timeout)
 

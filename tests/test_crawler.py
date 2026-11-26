@@ -224,3 +224,38 @@ def test_build_instagram_text_continues_when_one_image_fails(monkeypatch):
 def test_build_instagram_text_raises_when_nothing_extracted(monkeypatch):
     with pytest.raises(crawler.NoticeFetchError):
         crawler._build_instagram_text("https://www.instagram.com/p/x/", "   ", [], timeout=10)
+
+
+def test_is_instagram_login_wall_detects_known_markers():
+    assert crawler._is_instagram_login_wall("이 계정은 비공개 계정입니다")
+    assert crawler._is_instagram_login_wall("Log in to see photos and videos.")
+    assert not crawler._is_instagram_login_wall("정상 캡션 본문")
+
+
+def test_fetch_instagram_text_raises_with_clear_reason_on_login_wall(monkeypatch):
+    """비공개 계정은 수집 안 함(사용자 결정, 2026-11-26) — 대신 사유를 정확히 알림."""
+    driver = _FakeDriver(body_text="이 계정은 비공개 계정입니다", imgs=[])
+
+    class _FakeChrome:
+        def __init__(self, *a, **kw):
+            pass
+
+        def get(self, url):
+            pass
+
+        def quit(self):
+            pass
+
+    monkeypatch.setattr(crawler.time, "sleep", lambda s: None)
+    monkeypatch.setattr(
+        crawler, "_extract_instagram_body_and_images", lambda d: (driver._body_text, [])
+    )
+
+    import selenium.webdriver as webdriver_module
+    monkeypatch.setattr(webdriver_module, "Chrome", _FakeChrome)
+    monkeypatch.setattr(
+        "webdriver_manager.chrome.ChromeDriverManager.install", lambda self: "fake-path"
+    )
+
+    with pytest.raises(crawler.NoticeFetchError, match="비공개 계정이거나 로그인이 필요"):
+        crawler._fetch_instagram_text("https://www.instagram.com/p/x/", timeout=10)
