@@ -1,0 +1,17 @@
+{
+  "id": "daejeon-tram-zone1",
+  "source": "daejeon_tram_const_info",
+  "raw_text": "1공구\n공사위치 : (지선) 대덕구 연축지구~대덕경찰서 / L=2.3㎞ (대덕구 법동, 연축동)\n공사기간 : ΄24. 12. 06. ~ ΄27. 03. 07. (27개월)\n\n공사현황(통제구간·통제기간)\n① 동부여성가족원~영진로얄아파트\n통제기간 : 2025. 9. 1.(월)~2026. 12. 31.(목) (약 16개월)\n중리네거리 방향: 3차로 중 1차로 부분통제\n\n② 영진로얄아파트~읍내삼거리(~2026. 12. 31.)\n③ 읍내삼거리~성우보육원(~2027. 3. 7.)\n\n담당부서 :트램건설과\n문의전화 :042-270-0482",
+  "gold": {
+    "project_name": "1공구",
+    "location_description": "(지선) 대덕구 연축지구~대덕경찰서 / L=2.3㎞ (대덕구 법동, 연축동)",
+    "date_start": "2024-12-06",
+    "date_end": "2027-03-07",
+    "segments": [
+      {"location_description": "동부여성가족원~영진로얄아파트", "date_start": "2025-09-01", "date_end": "2026-12-31"},
+      {"location_description": "영진로얄아파트~읍내삼거리", "date_start": null, "date_end": "2026-12-31"},
+      {"location_description": "읍내삼거리~성우보육원", "date_start": null, "date_end": "2027-03-07"}
+    ]
+  },
+  "notes": "WebFetch로 확인한 실제 공고(daejeon.go.kr/djTram/getConstInfo.do?zone=1) 텍스트 그대로. extract_construction_info() 1차 실험에서 이미 전부 정답으로 확인된 케이스 — 골드셋 1호로 고정."
+}
