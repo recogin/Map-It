@@ -2747,9 +2747,26 @@
     "source": "manual_override"
   },
   "N13": {
-    "name": "북측 운동장 (N13)",
+    "name": "태울관 (N13)",
     "alt_name": null,
     "name_en": "North Field (N13)",
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3730010446638,
+      "lon": 127.35983785259
+    },
+    "aliases": [
+      "북측운동장",
+      "태울관"
+    ],
+    "category": "amenity",
+    "source": "manual_override"
+  },
+  "POI-NORTH-FIELD": {
+    "name": "북측 운동장",
+    "alt_name": null,
+    "name_en": "North Field",
     "osm_way_id": 78058685,
     "entrances": [],
     "centroid": {

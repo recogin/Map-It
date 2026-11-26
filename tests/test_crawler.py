@@ -147,11 +147,16 @@ class _FakeElement:
 
 
 class _FakeDriver:
-    def __init__(self, body_text, imgs):
+    def __init__(self, body_text, imgs, article_text=None):
         self._body_text = body_text
         self._imgs = imgs
+        self._article_text = article_text
 
     def find_element(self, by, value):
+        if (by, value) == ("tag name", "article"):
+            if self._article_text is None:
+                raise Exception("no such element: article")  # Selenium NoSuchElementException 흉내
+            return _FakeElement(self._article_text)
         assert (by, value) == ("tag name", "body")
         return _FakeElement(self._body_text)
 
@@ -175,6 +180,20 @@ def test_extract_instagram_body_and_images_filters_small_and_profile_images():
     body_text, image_urls = crawler._extract_instagram_body_and_images(driver)
     assert body_text == "캡션 본문"
     assert image_urls == ["https://cdn/post1.jpg", "https://cdn/post2.jpg"]
+
+
+def test_extract_instagram_body_and_images_prefers_article_over_body():
+    """2026-11-26 F29 실제 테스트 제보 재현 — body 전체를 쓰면 로그인 유도
+    네비게이션 바("Log In")가 캡션보다 먼저 와서 제목으로 잘못 잡혔음.
+    <article>이 있으면 그 안의 캡션만 쓰고, 로그인 유도 문구가 섞인 body
+    전체는 무시해야 한다."""
+    driver = _FakeDriver(
+        body_text="Log In\nSign up\n실제 캡션 내용",
+        imgs=[],
+        article_text="실제 캡션 내용",
+    )
+    body_text, _ = crawler._extract_instagram_body_and_images(driver)
+    assert body_text == "실제 캡션 내용"
 
 
 def test_build_instagram_text_combines_body_and_ocr(monkeypatch):

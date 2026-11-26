@@ -1,14 +1,14 @@
 {
   "N13": {
     "manual": true,
-    "category": "amenity",
-    "name": "북측 운동장 (N13)",
-    "name_en": "North Field (N13)",
-    "osm_way_id": 78058685,
-    "lat": 36.3723904,
-    "lng": 127.3603639,
-    "aliases": ["북측운동장"],
-    "note": "2026-11-11 — 건강달리기 대회(#740) 핀을 N3(스포츠컴플렉스 건물) 대신 여기로 찍어달라는 사용자 요청으로 추가. OSM엔 leisure=sports_centre 운동장이라 building=yes 전용인 fetch_all_buildings()가 안 모아서 빠져있었음 — Overpass로 직접 조회(way 78058685)해서 manual로 넣음"
+    "category": "building",
+    "name": "태울관 (N13)",
+    "name_en": "Tae Wul Gwan (N13)",
+    "osm_way_id": null,
+    "lat": 36.3730010446638,
+    "lng": 127.35983785259,
+    "aliases": ["태울관"],
+    "note": "2026-11-26 — F29 실제 제보(muse 가을 정기공연, #794, '태울관 1층 미래홀')로 건물코드 공백 발견, 사용자 확인 + 카카오 로컬 검색 API(쿼리 'KAIST 태울관' → '카이스트 태울관(N13) 문화회관')로 좌표 확정. 이 코드엔 2026-11-11에 '북측 운동장'이 잘못 들어가 있었음 — 그건 건물이 아니라 원래 코드가 없다고 사용자가 확인해서 POI-NORTH-FIELD로 옮김."
   }
 ,"N3": {
     "aliases": ["스포츠컴플렉스"]
@@ -307,6 +307,17 @@
     "lng": 127.364751736,
     "aliases": [],
     "note": "2026-11-09 — E3-1과 같은 이유로 선제 추가(같은 단지, 코드 패턴 동일해서 언젠가 같은 문제 재현될 가능성 높음). E3 centroid 임시값, Overpass 복구되면 교체"
+  }
+,"POI-NORTH-FIELD": {
+    "manual": true,
+    "category": "amenity",
+    "name": "북측 운동장",
+    "name_en": "North Field",
+    "osm_way_id": 78058685,
+    "lat": 36.3723904,
+    "lng": 127.3603639,
+    "aliases": ["북측운동장"],
+    "note": "2026-11-11에 N13으로 잘못 들어가 있던 항목을 2026-11-26 N13이 실제로는 태울관임을 확인하고 옮김 — 건물이 아니라 원래 공식 코드가 없다(사용자 확인). OSM엔 leisure=sports_centre라 building=yes 전용 fetch_all_buildings()가 안 모아서 Overpass 직접 조회(way 78058685)로 manual 유지."
   }
 ,"MJ-DINING": {
     "manual": true,

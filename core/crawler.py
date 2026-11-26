@@ -121,7 +121,15 @@ def _extract_instagram_body_and_images(driver) -> tuple[str, list[str]]:
     사진(150px)·피드 썸네일(~480~512px)과 폭으로 구분된다 — alt 텍스트에
     "프로필" 사진이 있으면 추가로 제외.
     """
-    body_text = driver.find_element("tag name", "body").text
+    # body 전체를 쓰면 로그인 유도 네비게이션 바("Log In" 등)가 캡션보다 먼저
+    # DOM에 나와서 extract_title()이 그걸 제목으로 집었음(2026-11-26, F29 실제
+    # 테스트 제보 — 날짜·시간·장소는 정상 추출됐지만 제목만 "Log In"으로 나옴).
+    # 게시물 캡션은 <article> 안에 있어서 그쪽을 먼저 시도하고, 레이아웃이
+    # 바뀌어 못 찾으면 기존처럼 body 전체로 안전하게 되돌아간다.
+    try:
+        body_text = driver.find_element("tag name", "article").text
+    except Exception:  # noqa: BLE001 — Selenium NoSuchElementException 등, 레이아웃 변경 대비
+        body_text = driver.find_element("tag name", "body").text
 
     image_urls = []
     for img in driver.find_elements("tag name", "img"):
