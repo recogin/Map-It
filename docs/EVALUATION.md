@@ -176,11 +176,13 @@ precision 0.80 / recall 0.60 — 이 둘을 나눠 봐야 "안 내놓는 게 문
 없습니다. 상세는 `docs/PROJECT_LOG.md` #66.
 
 **OCR 엔진 비교(실험적, docs/EXPERIMENTS_JEV_DOCLING.md §3).** Tesseract vs
-Docling(+EasyOCR/+RapidOCR) 19장 비교에서, 세 엔진 모두 regex보다 블라인드 LLM
-추출이 크게 나았고(OCR 노이즈에 라벨 기반 정규식이 약함), Docling 계열이
-Tesseract보다 전반적으로 조금 나았습니다. RapidOCR이 EasyOCR과 정확도는 비슷하면서
-메모리를 덜 써 더 실용적이었습니다. 운영 OCR 엔진 교체는 사용자 결정 전까지 보류
-(문서 §3-5 체크포인트). 상세 수치는 `docs/PROJECT_LOG.md` #68.
+Docling(+EasyOCR/+RapidOCR) 27장 비교(랩탑 메모리 제약으로 일회성 GitHub Actions
+워크플로 `ocr-compare-experiment.yml`에서 실행)에서, 세 엔진 모두 regex보다
+블라인드 LLM 추출이 크게 나았고(OCR 노이즈에 라벨 기반 정규식이 약함),
+Docling+RapidOCR 조합이 regex·LLM 양쪽에서 가장 안정적으로 최고 또는 동률이었습니다.
+RapidOCR이 EasyOCR과 정확도는 비슷하면서 메모리를 덜 써 더 실용적입니다. 운영 OCR
+엔진 교체는 사용자 결정 전까지 보류(문서 §3-5 체크포인트). 상세 수치는
+`docs/PROJECT_LOG.md` #68.
 
 ---
 
