@@ -1,0 +1,106 @@
+[
+  {
+    "image": "portal-17942082366540-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공지] 강당 전면 주차장 도색공사에 따른 이용 통제 안내",
+      "date_start": "2026-11-10",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "17:00",
+      "location_text": "강당(대강당) 전면 주차장"
+    },
+    "notes": "하루짜리+시간대 명시."
+  },
+  {
+    "image": "portal-17936961267910-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 생명과학과 및 바이오 관련 교육연구동 증축공사 도로포장에 따른 통행 제한 안내",
+      "date_start": "2026-11-06",
+      "date_end": null,
+      "time_start": null,
+      "time_end": null,
+      "location_text": "자연과학동 인근 생명과학과 증축 현장 도로(교직원회관 옆)"
+    },
+    "notes": "하루짜리, 시간 없음. 같은 제목의 이전 발생(10/27)과 템플릿 동일, 날짜만 다름."
+  },
+  {
+    "image": "portal-17929781179900-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 생명과학과 및 바이오 관련 교육연구동 증축공사 도로포장에 따른 통행 제한 안내",
+      "date_start": "2026-10-27",
+      "date_end": null,
+      "time_start": null,
+      "time_end": null,
+      "location_text": "자연과학동 인근 생명과학과 증축 현장 도로(교직원회관 옆)"
+    },
+    "notes": "같은 템플릿의 더 이른 발생(11/6과 날짜만 다름) — 반복 공지 템플릿의 날짜 변주 테스트용."
+  },
+  {
+    "image": "portal-17917870483840-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 혁신 디지털 의과학원 신축공사 콘크리트 타설 작업 안내",
+      "date_start": "2026-10-15",
+      "date_end": null,
+      "time_start": "08:00",
+      "time_end": "18:00",
+      "location_text": "혁신 디지털 의과학원 신축공사 현장(문지캠퍼스, 대학본관·동물실험동 인근)"
+    },
+    "notes": "'혁신 디지털 의과학원' 템플릿의 더 이른 발생(11/12과 날짜만 다름, 제목 끝에 '(일정 변경)' 없음)."
+  },
+  {
+    "image": "portal-17912486290460-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 양자팹 연구동 신축공사 콘크리트 타설로 인한 미래융합소자동 주차장 일부 통제",
+      "date_start": "2026-10-08",
+      "date_end": null,
+      "time_start": "08:00",
+      "time_end": "18:00",
+      "location_text": "미래융합소자동 주차장(양자팹 연구동 신축공사 현장, 나노종합기술원 인근)"
+    },
+    "notes": "'양자팹 연구동' 템플릿의 더 이른 발생(11/25와 날짜만 다름, 완전히 같은 문구)."
+  },
+  {
+    "image": "portal-17907288402950-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] KAIST 장영신학생회관 가설울타리 및 비계 설치 안내",
+      "date_start": "2026-10-02",
+      "date_end": "2026-10-06",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "장영신학생회관"
+    },
+    "notes": "다른 템플릿(컬러 인포그래픽, 표 형식 아님) — 레이아웃 다양성용. 날짜 표기가 'YYYY. MM. DD.(요일) ~ YYYY. MM. DD.(요일)'로 양쪽 다 연도 반복(흔한 축약형과 다름)."
+  },
+  {
+    "image": "portal-17905549310500-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 국제교류관(영빈관) 빗물저류조 설치 공사",
+      "date_start": "2026-10-03",
+      "date_end": "2026-10-05",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "국제교류관(영빈관)"
+    },
+    "notes": "core/regex_utils.py의 '대상공간' 버그 주석(2026-10-30, 행정동 1·2층 일부 공간 냉방 중단 목록이 room으로 오인됐던 사례)의 실제 원본 공지. 본문에 '중단일시: 2026년 10월 2일(금) 16:00부터 공사 완료 시까지'라는 별도 하위 일정이 있어 — 이게 메인 공사 기간(10/3~10/5)과 다른 날짜/시각으로 섞여 뽑히는지 보는 교란 케이스."
+  },
+  {
+    "image": "portal-17901250580810-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] KAIST 장영신학생회관 증축공사 관련 출입구 및 보행동선 안내",
+      "date_start": null,
+      "date_end": null,
+      "time_start": null,
+      "time_end": null,
+      "location_text": "장영신학생회관(N13-1동)"
+    },
+    "notes": "날짜 자체가 없는 공지(출입구/보행동선 안내만, 기간 언급 없음) — date_start/date_end 둘 다 null이 정답인 케이스. 날짜 추출기가 본문 다른 숫자(평수 '5,385㎡', '1,629평' 등)를 날짜로 오인하는지 보는 음성(negative) 테스트."
+  }
+]

@@ -1,0 +1,56 @@
+name: OCR 실험 — Tesseract vs Docling(일회성)
+
+# docs/EXPERIMENTS_JEV_DOCLING.md §3 실험 C를 랩탑 메모리 제약 없이 돌리기 위한
+# 일회성 워크플로(2026-11-26). workflow_dispatch 전용 — 운영 ingest.yml 크론과
+# 무관하고, 평소엔 전혀 안 돈다. 메인 requirements.txt는 그대로 두고
+# eval/experiments/requirements-exp.txt(docling/easyocr/rapidocr/onnxruntime)만
+# 추가 설치한다. CI 러너는 단일 환경이라 로컬처럼 venv-docling을 따로 안 두고
+# MAPIT_DOCLING_PYTHON=같은 인터프리터로 오버라이드한다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_easyocr:
+        description: "EasyOCR 조합도 포함(torch라 더 느리고 메모리 더 씀)"
+        type: boolean
+        default: true
+      limit:
+        description: "골드 이미지 중 앞에서 N장만(비우면 전체)"
+        type: string
+        default: ""
+
+jobs:
+  ocr-compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Tesseract OCR 설치 (한글+영어) — 비교 대상 T 조합용
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-kor
+      - name: 의존성 설치 (메인 + 실험용, 같은 인터프리터)
+        run: |
+          pip install -r requirements.txt
+          pip install -r eval/experiments/requirements-exp.txt
+      - name: 실행
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          MAPIT_DOCLING_PYTHON: python
+        run: |
+          ARGS=""
+          if [ "${{ inputs.include_easyocr }}" = "true" ]; then
+            ARGS="$ARGS --include-easyocr"
+          fi
+          if [ -n "${{ inputs.limit }}" ]; then
+            ARGS="$ARGS --limit ${{ inputs.limit }}"
+          fi
+          python -m eval.experiments.ocr_compare $ARGS
+      - name: 리포트 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocr-compare-report-${{ github.run_id }}
+          path: eval/experiments/reports/
+          retention-days: 30
+          if-no-files-found: warn

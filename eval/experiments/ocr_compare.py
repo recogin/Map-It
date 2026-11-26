@@ -50,11 +50,11 @@ FIELDS = ["date_start", "date_end", "time_start", "time_end"]
 
 
 def load_gold_cases() -> list[dict]:
+    """ocr_gold/ 바로 아래 *_labels*.json 전부를 모은다 — 배치를 늘릴 때마다
+    이 함수를 또 고치지 않도록 파일명을 하드코딩하지 않는다."""
     cases = []
-    for name in ("dooray_labels.json", "portal_labels.json"):
-        path = GOLD_DIR / name
-        if path.exists():
-            cases.extend(json.loads(path.read_text(encoding="utf-8")))
+    for path in sorted(GOLD_DIR.glob("*_labels*.json")):
+        cases.extend(json.loads(path.read_text(encoding="utf-8")))
     return cases
 
 
