@@ -1,0 +1,21 @@
+{
+  "id": "2026-11-dooray-symposium-001",
+  "source": "dooray_mail",
+  "raw_text": "[KAIST AI철학 연구센터] 국제 심포지엄 「지능 너머」 안내 | Beyond Intelligence (11.24–25)\nKAIST 구성원 여러분께,\nKAIST AI철학 연구센터에서 AI 시대 인간의 조건과 지혜를 탐구하는 국제 심포지엄 「지능 너머(Beyond Intelligence)」를 개최합니다.\n일시: 2026년 11월 24일(화) 종일–25일(수) 오전장소: KAIST 학술문화관(E9) 문화관 2층 양승택 오디토리움진행 언어: 영어자세한 내용은 아래 웹자보와 행사 안내 페이지 https://aiphil.kaist.ac.kr/ko/beyond-intelligence-2026/를 참고해 주십시오. 관심 있는 구성원 여러분의 많은 참여를 바랍니다.\nKAIST AI철학 연구센터 드림문의: aiphilosophy@kaist.ac.kr",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "국제 심포지엄 「지능 너머」 | Beyond Intelligence",
+        "date_start": "2026-11-24",
+        "date_end": "2026-11-25",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "E9",
+        "room": "2층 양승택 오디토리움",
+        "is_multiday": true
+      }
+    ]
+  },
+  "notes": "현재 regex 실제 버그 사례(2026-11-26 직접 재현·확인, 아직 미수정) — '24일(화) 종일–25일(수) 오전'처럼 날짜·요일·시간대 표현이 붙어서 한 줄에 섞이면 date_end/is_multiday를 둘 다 못 뽑고 date_start=2026-11-24만 남김(date_end=None, is_multiday=False). time_start/time_end는 원문에 구체적 시각('종일'/'오전'만 있고 HH:MM 없음)이 없어 null이 정답 — 이 부분은 production도 맞음. docs/OPEN_ITEMS.md §2 '날짜 범위 오염' 항목과 연결."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "2026-11-dooray-english-001",
+  "source": "dooray_mail",
+  "raw_text": "[KAI-X Medical Science] November 23, 2026 (Monday), 09:30-11:30, Munji Campus, Room L104\n기간: 2026.11.23 09:30:00 ~ 2026.11.23 11:30:00\n장소: Munji Campus, Room L104\nGreetings!\nLecture title: Anti-PLA2R Autoantibodies Induce Complement Activation\nTime & Venue: November 23, 2026 (Monday), 09:30-10:30, Munji Campus, Room L104",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "Anti-PLA2R Autoantibodies Induce Complement Activation",
+        "date_start": "2026-11-23",
+        "date_end": null,
+        "time_start": "09:30",
+        "time_end": "11:30",
+        "building_code": null,
+        "room": "Room L104",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "완전 영문 공지. building_code는 원문에 특정 건물명이 아예 없이 'Munji Campus'(캠퍼스 레벨)만 있어서 null이 정답 — production(id=779)도 null로 정확함. room 'Room L104'는 2026-11-26 발견·수정한 버그 사례(letter-prefix 호실 번호를 Room\\\\s*#?\\\\d+가 못 읽던 것 — core/regex_utils.py _ROOM_RE 패턴에 [A-Z]? 추가해 고침, L507호 버그와 같은 계열)."
+}

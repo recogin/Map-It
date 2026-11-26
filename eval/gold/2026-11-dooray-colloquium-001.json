@@ -1,0 +1,21 @@
+{
+  "id": "2026-11-dooray-colloquium-001",
+  "source": "dooray_mail",
+  "raw_text": "[KAIST SoC Colloquium] 11/23 (Mon) 4:00 pm, Byungseok Roh (Kakao Corporation)\n기간: 2026.11.23 16:00:00 ~ 2026.11.23 18:00:00\n장소: (Offline) E3-1 #1501\nSpeaker: Byungseok Roh | Executive Leader at Kakao Corporation\nTitle: From Pretraining to Production: Building AI Models for Millions of Users\nLocation: E3-1, #1501 (Offline)\nLanguage: Korean",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "From Pretraining to Production: Building AI Models for Millions of Users",
+        "date_start": "2026-11-23",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": "18:00",
+        "building_code": "E3-1",
+        "room": "#1501",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "production(id=780)과 전필드 일치. '(Offline)' 접두어가 room 패턴에 안 섞여 들어간 것도 확인함."
+}

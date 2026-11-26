@@ -46,7 +46,14 @@ def predict_with_llm(raw_text: str) -> tuple[bool, list[Event]]:
     """블라인드 추출(core.llm_ts.extract_datetime_location) 결과를 Event로 감싼다.
     building_code는 이제 LLM이 Building Dictionary 목록에서 직접 고른 값이라
     별도 resolve_building() 변환이 필요 없다(2026-11-24, v1 비교에서 영문
-    약칭/부분표기가 사후 문자열 매칭을 못 통과한 문제를 프롬프트 쪽에서 고침)."""
+    약칭/부분표기가 사후 문자열 매칭을 못 통과한 문제를 프롬프트 쪽에서 고침).
+
+    주의(2026-11-26): is_map_worthy 자리에 항상 True를 반환한다 —
+    extract_datetime_location()은 "행사인지 아닌지" 판단 자체를 안 하고 날짜/
+    시간/장소만 뽑으므로, LLM 쪽 is_map_worthy confusion matrix는 TN/FN이
+    구조적으로 절대 안 나온다(비행사 골드 케이스를 넣어도 이 함수가 항상
+    "True"로 답해서 FP만 쌓임). 이 비교에서 LLM의 is_map_worthy 판정 능력
+    자체를 재려면 별도 판정 함수가 있어야 한다 — 아직 없음."""
     try:
         result = extract_datetime_location(raw_text)
     except LlmTsError as e:

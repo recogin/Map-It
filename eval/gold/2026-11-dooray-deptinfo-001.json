@@ -1,0 +1,21 @@
+{
+  "id": "2026-11-dooray-deptinfo-001",
+  "source": "dooray_mail",
+  "raw_text": "[원자력및양자공학과] 학과 설명회\n일시: 2026.11.23 18:00~19:30\n장소: 기계공학동(N7) 1501호\n비고: 초밥도시락 및 기념품, 경품 제공",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "학과 설명회",
+        "date_start": "2026-11-23",
+        "date_end": null,
+        "time_start": "18:00",
+        "time_end": "19:30",
+        "building_code": "N7",
+        "room": "1501호",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "production(id=603)과 전필드 일치. 학과 설명회 공통 템플릿(일시/장소/비고 세 줄짜리 극도로 짧은 공지) 첫 사례 — 11월 한 주에 같은 형식으로 여러 학과가 반복 발송함."
+}
