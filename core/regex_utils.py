@@ -218,6 +218,30 @@ def extract_event_dates(text: str) -> list[date]:
 
     remaining = range_full_re.sub(_consume_range_full, text)
 
+    # ── 1단계-a2: 날짜 사이에 "종일"/"오전"/"오후" 같은 짧은 수식어가 끼어
+    # 구분자 바로 앞에 붙는 범위 — "2026년 11월 24일(화) 종일–25일(수) 오전"
+    # (2026-11-26 재현, AI철학연구센터 심포지엄 공지 — range_full_re는 구분자
+    # 앞에 공백만 허용해서 "종일" 때문에 아예 안 걸렸고, 뒤쪽 날짜도 월 없이
+    # "25일"만 있어서 range_full_re의 필수 월 그룹과도 안 맞았음. 뒤쪽 날짜는
+    # 앞쪽 월을 이어받는다.)
+    month_carry_range_re = re.compile(
+        r'(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일'
+        + _WEEKDAY_PAREN +
+        r'\s*[가-힣]{0,4}\s*[~\-–]\s*(\d{1,2})\s*일'
+        + _WEEKDAY_PAREN
+    )
+
+    def _consume_month_carry_range(m: re.Match) -> str:
+        y, mo, d1, d2 = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
+        for d in (d1, d2):
+            try:
+                found.add(date(y, mo, d))
+            except ValueError:
+                pass
+        return "__DATE_RANGE__"
+
+    remaining = month_carry_range_re.sub(_consume_month_carry_range, remaining)
+
     # ── 1단계-b: 연도 포함 단일 날짜 (범위가 아닌 것들) ───────────
     full_re = re.compile(
         r'(\d{4})\s*[년.\-/]\s*(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?'
@@ -534,7 +558,7 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
 # location_raw가 None으로 남는 반쪽 수정이 될 뻔했음("KAI-X ... Distinguished
 # Lecture Series"의 "◎ Venue: L104, KAIST Munji Campus"로 재현).
 _LOCATION_FIELD_RE = re.compile(
-    r'[□\s]*(?:장소|venue|location|place)\*{0,2}\s*[:：][ \t]*([^\n□]+)',
+    r'[□\s]*(?:(?<!상담)장소|venue|location|place)\*{0,2}\s*[:：][ \t]*([^\n□]+)',
     re.IGNORECASE,
 )
 
@@ -812,6 +836,18 @@ def strip_affected_space_fields(text: str) -> str:
 # 무관하게 바로 제외한다.
 _NEWSLETTER_SUBJECT_RE = re.compile(r"뉴스레터|newsletter", re.IGNORECASE)
 
+# 행사 자체는 온라인인데, 본문에 세미나 종료 뒤 신청자만 가는 별도 1:1 상담
+# 장소("상담장소: ...") 같은 후속 활동의 건물명이 섞여 있어서 이게 행사 장소로
+# 오인되는 경우(2026-11-26 재현, ITVC 지식재산 세미나 공지). "운영방식:
+# 온라인"처럼 행사 진행 방식 자체가 온라인으로 명시돼 있고, 하이브리드/현장
+# 신호가 전혀 없으면 건물 언급과 무관하게 비행사로 본다. 하이브리드 행사(예:
+# "하이브리드 포맷"이라고 밝힌 심포지엄)는 _HYBRID_SIGNAL_RE에 걸려 제외되지
+# 않는다.
+_ONLINE_MODE_LABEL_RE = re.compile(
+    r"(?:운영방식|진행방식|참여방식)\s*[:：]\s*(?:온라인|zoom|비대면)", re.IGNORECASE
+)
+_HYBRID_SIGNAL_RE = re.compile(r"오프라인|하이브리드|현장\s*참석|현장\s*진행", re.IGNORECASE)
+
 
 def is_map_worthy(combined: str) -> bool:
     """행사 신호가 있고, 건물이나 장소 신호가 같이 있어야 함. 예전엔 건물 언급만
@@ -821,6 +857,8 @@ def is_map_worthy(combined: str) -> bool:
         return False
     combined = strip_contact_fields(combined)
     if not _EVENT_RE.search(combined):
+        return False
+    if _ONLINE_MODE_LABEL_RE.search(combined) and not _HYBRID_SIGNAL_RE.search(combined):
         return False
     return bool(_BUILDING_RE.search(combined) or _LOCATION_RE.search(combined))
 

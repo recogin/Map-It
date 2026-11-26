@@ -17,5 +17,5 @@
       }
     ]
   },
-  "notes": "현재 regex 실제 버그 사례(2026-11-26 직접 재현·확인, 아직 미수정) — '24일(화) 종일–25일(수) 오전'처럼 날짜·요일·시간대 표현이 붙어서 한 줄에 섞이면 date_end/is_multiday를 둘 다 못 뽑고 date_start=2026-11-24만 남김(date_end=None, is_multiday=False). time_start/time_end는 원문에 구체적 시각('종일'/'오전'만 있고 HH:MM 없음)이 없어 null이 정답 — 이 부분은 production도 맞음. docs/OPEN_ITEMS.md §2 '날짜 범위 오염' 항목과 연결."
+  "notes": "2026-11-26 발견한 regex 버그 사례 — '24일(화) 종일–25일(수) 오전'처럼 날짜 사이에 짧은 수식어가 끼고 뒤쪽 날짜가 월 없이 '일'만 있는 범위 표현을 range_full_re가 못 읽어 date_end/is_multiday가 둘 다 비었었음. core/regex_utils.py에 month_carry_range_re를 추가해 같은 날 수정, 지금은 전부 정답. time_start/time_end는 원문에 구체적 시각('종일'/'오전'만 있고 HH:MM 없음)이 없어 null이 정답."
 }

@@ -6,5 +6,5 @@
     "is_map_worthy": false,
     "events": []
   },
-  "notes": "온라인 실시간 세미나(운영방식: 온라인) — 특정 물리적 장소로 가는 행사가 아님(라벨링 지침 §2-3 is_map_worthy 기준: '온라인 신청·행정 절차는 false'). 본문의 'KAIST 우정연구동(W7)'은 세미나 종료 후 신청한 사람만 가는 별도 1:1 상담 장소이지 세미나 자체 장소가 아님 — production(id=787)은 이걸 세미나 장소로 착각해 is_map_worthy=true·building_code=W7로 잘못 저장함. 비행사(false) 판정 골드셋 첫 사례로 일부러 선정."
+  "notes": "온라인 실시간 세미나(운영방식: 온라인) — 특정 물리적 장소로 가는 행사가 아님(라벨링 지침 §2-3 is_map_worthy 기준: '온라인 신청·행정 절차는 false'). 본문의 'KAIST 우정연구동(W7)'은 세미나 종료 후 신청한 사람만 가는 별도 1:1 상담 장소이지 세미나 자체 장소가 아님 — production(id=787)은 이걸 세미나 장소로 착각해 is_map_worthy=true·building_code=W7로 잘못 저장했었음. 2026-11-26 두 군데 고침: (1) core/regex_utils.py에 _ONLINE_MODE_LABEL_RE/_HYBRID_SIGNAL_RE 추가 — '운영방식: 온라인'이 있고 하이브리드/현장 신호가 없으면 is_map_worthy가 바로 false. (2) _LOCATION_FIELD_RE에 (?<!상담) 추가 — '상담장소:'가 '장소:'로 오인돼 location_raw를 채우던 것도 막음. 지금은 is_map_worthy=false로 정답."
 }
