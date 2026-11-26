@@ -1,0 +1,145 @@
+[
+  {
+    "image": "713.png",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[AI철학 연구센터] 지능 너머",
+      "date_start": "2026-11-24",
+      "date_end": null,
+      "time_start": null,
+      "time_end": null,
+      "location_text": "2층 양승택 오디토리움"
+    },
+    "notes": "D1 production 구조화 필드 재사용 — 이메일 본문에 이미 같은 정보가 있어 포스터는 중복 확인용(라벨링 지침: docs/EXPERIMENTS_JEV_DOCLING.md §3-3)."
+  },
+  {
+    "image": "739.jpg",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[바이오및뇌공학과] Cognitive Reserve and Resilience in Dementia",
+      "date_start": "2026-11-24",
+      "date_end": null,
+      "time_start": "14:30",
+      "time_end": "18:30",
+      "location_text": "219호"
+    },
+    "notes": "D1 production 구조화 필드 재사용 — 이메일 본문에 이미 같은 정보가 있어 포스터는 중복 확인용(라벨링 지침: docs/EXPERIMENTS_JEV_DOCLING.md §3-3)."
+  },
+  {
+    "image": "754.jpg",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[바이오혁신경영전문대학원] Regenerative Medicine for Retinal Degenerative Diseases",
+      "date_start": "2026-11-26",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "13:10",
+      "location_text": "E6-3"
+    },
+    "notes": "D1 production 구조화 필드 재사용 — 이메일 본문에 이미 같은 정보가 있어 포스터는 중복 확인용(라벨링 지침: docs/EXPERIMENTS_JEV_DOCLING.md §3-3)."
+  },
+  {
+    "image": "755.jpg",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[ISSS] 2026 KAIST’s Got Talent",
+      "date_start": "2026-11-27",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": null,
+      "location_text": "KAIST Auditorium (E15)"
+    },
+    "notes": "D1 production 구조화 필드 재사용 — 이메일 본문에 이미 같은 정보가 있어 포스터는 중복 확인용(라벨링 지침: docs/EXPERIMENTS_JEV_DOCLING.md §3-3)."
+  },
+  {
+    "image": "762.png",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[문지책방] 남이 가지 않은 길: 한 과학자의 질문과 선택",
+      "date_start": "2026-12-16",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": "18:00",
+      "location_text": "KAIST 문지캠퍼스, 강의동 L507호"
+    },
+    "notes": "D1 production 구조화 필드 재사용 — 이메일 본문에 이미 같은 정보가 있어 포스터는 중복 확인용(라벨링 지침: docs/EXPERIMENTS_JEV_DOCLING.md §3-3)."
+  },
+  {
+    "image": "777.jpg",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[바이오및뇌공학과] Molecular Nanocomplexes for Phototherapy",
+      "date_start": "2026-11-25",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": null,
+      "location_text": "#207, YBS Building (E16-1)"
+    },
+    "notes": "D1 production 구조화 필드 재사용 — 이메일 본문에 이미 같은 정보가 있어 포스터는 중복 확인용(라벨링 지침: docs/EXPERIMENTS_JEV_DOCLING.md §3-3)."
+  },
+  {
+    "image": "785.png",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[AIS Lab] Unified Bayesian Filtering",
+      "date_start": "2026-11-27",
+      "date_end": null,
+      "time_start": "13:30",
+      "time_end": null,
+      "location_text": "문지캠퍼스 L409 (오프라인 강연으로, 현장 참석만 가능)"
+    },
+    "notes": "D1 production 구조화 필드 재사용 — 이메일 본문에 이미 같은 정보가 있어 포스터는 중복 확인용(라벨링 지침: docs/EXPERIMENTS_JEV_DOCLING.md §3-3)."
+  },
+  {
+    "image": "786.png",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[카카오 AI 돛] 미래를 향해, 가능성의 항해 창업세미나",
+      "date_start": "2026-12-02",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "14:00",
+      "location_text": "본원 크래프톤 SoC 빌딩 (E3-5) 210호 대형강의실"
+    },
+    "notes": "D1 production location_raw는 '...대형강의실참가'로 다음 라벨('참가 대상:')이 공백 없이 들어가 있었음 — OCR 골드 목적상 실제 장소 값만 정리해서 담음(이것도 작은 추출 품질 이슈지만 이번 실험 범위 밖이라 여기선 고치지 않음)."
+  },
+  {
+    "image": "787.png",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[지식재산및기술이전센터] 2026년 KAIST 지식재산 세미나",
+      "date_start": "2026-11-24",
+      "date_end": "2026-11-25",
+      "time_start": null,
+      "time_end": null,
+      "location_text": null
+    },
+    "notes": "D1에는 location_raw='KAIST 우정연구동(W7)'로 저장돼 있었지만 포스터 직접 확인 결과 이건 온라인 세미나의 '세미나 종료 후 1:1 상담 장소'(상담장소 항목)일 뿐 세미나 자체 장소가 아님 — 오늘 발견·수정한 is_map_worthy 온라인 오탐 버그(core/regex_utils.py)와 같은 사례. 포스터엔 '운영방식: 온라인 실시간 세미나'만 있고 물리적 장소 없음, location_text는 null이 정답. 포스터는 DAY1/DAY2 시간표(표 레이아웃)라 Docling 비교에 좋은 샘플."
+  },
+  {
+    "image": "789.png",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[경영공학부] 디지털 화폐와 분산원장",
+      "date_start": "2026-12-11",
+      "date_end": null,
+      "time_start": "19:00",
+      "time_end": "20:00",
+      "location_text": "현장 KAIST 여의도 교육장 One IFC 17층"
+    },
+    "notes": "D1 production 구조화 필드 재사용 — 이메일 본문에 이미 같은 정보가 있어 포스터는 중복 확인용(라벨링 지침: docs/EXPERIMENTS_JEV_DOCLING.md §3-3)."
+  },
+  {
+    "image": "791.png",
+    "source": "dooray_mail_attachment",
+    "gold": {
+      "title": "[문화기술대학원] CTSCAPE × G아티언스 2026",
+      "date_start": "2026-11-30",
+      "date_end": null,
+      "time_start": "13:30",
+      "time_end": "16:30",
+      "location_text": "KAIST 학술문화관"
+    },
+    "notes": "D1 marker 요약값(09:00~12:00, 정근모홀)은 이메일 본문의 '세션 1'을 뽑은 것인데, 실제 첨부 이미지(791.png)는 'Session 2'(13:30~16:30, KAIST 학술문화관) 시간표임 — 마커 필드를 그대로 베끼지 않고 이미지를 직접 봐서 바로잡음. 표 레이아웃(시간/세션명/발표자) + 인물 카드 그리드 혼합이라 Docling 레이아웃 보존 비교에 좋은 샘플."
+  }
+]

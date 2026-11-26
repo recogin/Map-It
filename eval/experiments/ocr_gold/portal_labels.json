@@ -1,0 +1,106 @@
+[
+  {
+    "image": "portal-17955877918110-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-28",
+      "date_end": "2026-11-29",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "notes": "본문 텍스트 없이 이미지만(포털 facility 게시판 특성) — 내가 직접 이미지 읽고 라벨링. '원내 중앙로 차선도색공사' 반복 템플릿의 세 번째 발생 사례(11/21·11/15도 같은 템플릿, 날짜만 다름)."
+  },
+  {
+    "image": "portal-17955719351580-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 문지캠퍼스 서측 순환도로 재포장공사",
+      "date_start": "2026-11-26",
+      "date_end": "2026-12-06",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "문지캠퍼스 서측 순환도로(연구1동/연구2동/연구3동 주변)"
+    },
+    "notes": "표(일자/공사내용/비고) 레이아웃 — 7개 행 각각 날짜·작업내용 다름(11/26,28,30, 12/2,4,5,6). 골드의 date_start/date_end는 표 전체 범위(첫 날~마지막 날)만 담고, 행별 세부 일정은 담지 않음 — Docling의 표 구조 보존 비교가 바로 이 사례를 겨냥함."
+  },
+  {
+    "image": "portal-17954161051230-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 양자팹 연구동 신축공사 콘크리트 타설로 인한 미래융합소자동 주차장 일부 통제",
+      "date_start": "2026-11-25",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "18:00",
+      "location_text": "미래융합소자동 주차장(양자팹 연구동 신축공사 현장, 나노종합기술원 인근)"
+    },
+    "notes": "하루짜리 + 구체적 시간대(07:00~18:00) 있는 케이스."
+  },
+  {
+    "image": "portal-17950519512100-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-21",
+      "date_end": "2026-11-22",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "notes": "같은 '원내 중앙로 차선도색공사' 템플릿의 두 번째 발생(11/28·11/15와 날짜만 다름)."
+  },
+  {
+    "image": "portal-17945531600740-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 대강당 남동측 산책로 개선공사",
+      "date_start": "2026-11-16",
+      "date_end": "2026-12-04",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "대강당(E15) 남동측 산책로"
+    },
+    "notes": "약 3주짜리 장기 공사, 뒤쪽 날짜('12. 04')는 요일(금)만 있고 괄호 표기 없음 — range_full_re가 이미 잘 처리하는 표준 패턴."
+  },
+  {
+    "image": "portal-17945359650500-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 북측 학생회관(N12) 장애인편의시설 보완공사",
+      "date_start": "2026-12-03",
+      "date_end": "2027-01-12",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "카이마루(N11)·북측 학생회관(N12) 연결통로, 북측 학생회관(N12) 1층 화장실"
+    },
+    "notes": "연도 경계 넘는 날짜범위(2026-12-03~2027-01-12, 40일간) — 연도 이월 처리 확인용 케이스. 한 공지에 장소가 2곳(연결통로/1층 화장실) 명시된 것도 특징."
+  },
+  {
+    "image": "portal-17944712443500-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-15",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "17:00",
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "notes": "같은 템플릿의 세 번째 발생이지만 이번엔 하루짜리+시간대 명시(11/21·11/28은 이틀간, 시간 없음) — 같은 문구 템플릿이라도 날짜/시간 유무가 섞여 있어 좋은 교란 사례."
+  },
+  {
+    "image": "portal-17942997566520-0.jpeg",
+    "source": "portal_facility_board",
+    "gold": {
+      "title": "[공사안내] 혁신 디지털 의과학원 신축공사 콘크리트 타설 안내(일부구간 주차통제)",
+      "date_start": "2026-11-12",
+      "date_end": null,
+      "time_start": "08:00",
+      "time_end": "18:00",
+      "location_text": "혁신 디지털 의과학원 신축공사 현장(문지캠퍼스, 대학본관·동물실험동 인근)"
+    },
+    "notes": "날짜 표기에 공백 없음('2026.11.12.(목)') — 기존 range_full_re의 구분자 클래스가 이미 공백 유무 모두 허용해서 구조적으로 문제 없어야 함(실측은 ocr_compare.py 몫)."
+  }
+]

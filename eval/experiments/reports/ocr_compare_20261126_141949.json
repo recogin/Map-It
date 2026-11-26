@@ -1,0 +1,2631 @@
+[
+  {
+    "image": "713.png",
+    "combo": "T",
+    "ocr_text_preview": "Hosted by the KAIST Al Philosophy Research Center\n\nInternational Joint Symposium\n\nBEYOND\nINTELLIGENCE\n\nThe Transformation of the Human Condition\nand the Pursuit of Wisdom in the Age of Al\n\nHost and Partners\n\nAI PHILOSOPHY                                                   |  li Global\nRESEARCH CENTER",
+    "gold": {
+      "title": "[AI철학 연구센터] 지능 너머",
+      "date_start": "2026-11-24",
+      "date_end": null,
+      "time_start": null,
+      "time_end": null,
+      "location_text": "2층 양승택 오디토리움"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "Hosted by the KAIST Al Philosophy Research Center",
+        "date_start": "2026-11-23",
+        "date_end": "2026-11-25",
+        "time_start": "18:00",
+        "time_end": "20:00",
+        "is_multiday": true,
+        "building_code": "E9",
+        "building_name": "학술문화관 (E9)",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3695381,
+        "lng": 127.3622906,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "Hosted by the KAIST Al Philosophy Research Center\n\nInternational Joint Symposium\n\nBEYOND\nINTELLIGENCE\n\nThe Transformation of the Human Condition\nand the Pursuit of Wisdom in the Age of Al\n\nHost and Partners\n\nAI PHILOSOPHY                                                   |  li Global\nRESEARCH CENTER                 112                     이\nKAIST Al Philosophy          Kyoto Institute of Philosophy     MIT Global Humanities (GHI)\nResearch Center\n$                                       pee toethe on                 MITHIC\n# DHCSS                  6  Huse eer 별               MIT Human Insight Collaborative\nKAIST Center for                 Institute for the Future                MIT Human Insight\nDigital Humanities and                of Human Society,                      Collaborative\nComputational Social Sciences           Kyoto University\n\nNovember 23-25, 2026\nYang Seungtaik Auditorium, KAIST - Daejeon, Republic of Korea\n\nAbout the Symposium\n\nAs Al moves beyond problem solving, it increasingly\noperates in physical environments, interacts with human\nbeings across social contexts, and assumes new agential\nroles in human life.\n\nThese developments reshape how we understand\nourselves and pursue meaning and value. The symposium\nexamines the transformation of the human condition\nthrough three interrelated dimensions: embodiment,\nsociality, and spirituality.\n\nRationality © Embodiment      Sociality        Spirituality        Wisdom\n\nProgram\nProvisional - Korea Standard Time (UTC+9)\n\nNovember 23 Monday\n\n18:00-20:00      Welcome Dinner\n\nNovember 24 Tuesday\n\n09:00-09:20      Opening\nOpening Remarks\nIntroduction of the participating institutions\nWelcome Address\n\nSESSION 1\nHumanity and Existence\n\n09:20-09:55     Yasuo Deguchi\nFrom WE-turn to Existential Al\n\n09:55-10:30     Andree Hahmann\n\nCan There Be Wisdom in History? Kant On the Vocation of\nMan (in the Age of Al).\n\n10:30-10:45     Coffee Break\n\nSESSION 2\nPhilosophy and Ethics\n\n10:45-11:20      Hyeongjoo Kim\nThe Landscape of Al and Philosophy, and the Space Left\nOpen\n\n11:20-11:55      Pak-Hang Wong\nEthics of Agentic Al: A Confucian Intervention\n\n11:55-12:50     Lunch\n\n12:50-13:30      Museum Tour\nSpeakers and interested participants ㆍ Optional\n\nSESSION 3\nHorizons of Human Understanding\n\n13:30-14:05      Wiebke Denecke\n\nCultural-Historical Intelligence: What Can Humanity’s Past\nTeach Al about Sociality?\n\n14:05-14:40     Young E. Rhee\n\nThe Last Why: Weizenbaum and the Boundary of\nExtended Judgment\n\n14:40-15:15      Masataka Nakayama\n\nAl for Psychological Science “Beyond Intelligence”: From\nEveryday Emotions to Awe\n\n15:15-15:35     Coffee Break\n\nSESSION 4\nIntelligence and Society\n\n15:35-16:10       Nikolaj Pedersen\n\nWhy Socially Grounded Normative Modelling Matters in\nthe Age of Al\n\n16:10-16:45      Doohyun Sung\nIs Trust in Artificial Intelligence Wishful Thinking?\n\n16:45-17:20     Juyong M. Park\nThe Interdisciplinary Intelligence\n\n17:20-17:30      Break and Transfer\n\n17:30-18:30      Roundtable\n1. The concept and meaning of humanity\n2. Toward an East Asian research community in Al\n3. Publication opportunities arising from the symposium\n\n18:30-20:00     Dinner\n\nNovember 25 Wednesday\n\nSESSION 5\nTechnology and Democracy\n\n09:00-09:35      Jeong-Nam Kim\n\nThe Simulated Public: Sociality, Consent, and What\nDeliberation Is For\n\n09:35-10:10      Sangkyu Shin\nThe Crisis of Democracy in the Age of Al and the Rise of\nTechnofascism\n\n10:10-10:30     Coffee Break\n\nSESSION 6\nCommunity and Responsibility\n\n10:30-11:05      Kengo Konishi\n\nBetween the Individual and the Community:\nAnthropological Insights from Local Festivals and\n“Collective Embodiment”\n\n11:05-11:40      Hyungrae Noh\n\nAl 16 Morally Responsible, Just Not in the Retributive\nSense: Evidence from Folk Judgment\n\n11:40-11:50        Closing\n\nThe program is provisional and may be adjusted in consultation with invited\nspeakers.\nThe roundtable is provisionally included.\n\nSpeakers\n\nWiebke Denecke\n\nMIT Global Humanities\n(GHI)\n\nYasuo Deguchi\nKyoto Institute of\nPhilosophy\n\nIFoHS, Kyoto University\n\nAndree Hahmann\nTsinghua University\n\nHyeongjoo Kim\nChung-Ang University\n\nJeong-Nam Kim\n\nrw Department of Al & Futures\nStudies & Moon Soul\nGraduate School of Future\nStrategy, KAIST\n\nKengo Konishi\n|, IFoHS, Kyoto University\n\nMasataka\nNakayama\nIFoHS, Kyoto University\n\nHyungrae Noh\n\nPusan National University\n\nJuyong M. Park                    Nikolaj Pedersen\nGraduate School of Culture          9      Yonsei University\nTechnology, KAIST            Py 저\n\nYoung E. Rhee                     Sangkyu Shin\nDongguk University                              Ewha Womans University\nDoohyun Sung                         Pak-Hang Wong\nAl Philosophy Research              ;         Hong Kong Baptist\nCenter, KAIST                               University\n\nStatement of Purpose\n\ne From problem solving to new agential roles. Al is\nmoving beyond calculation and prediction to take on new\nagential roles in the physical and social spheres of\nhuman life.\n\ne Reconsidering the human condition. These\ndevelopments raise questions about human roles,\nauthority and responsibility, and about meaning and\nvalue in our lives. How ought this transformation to be\nguided?\n\ne Three interrelated dimensions. Embodiment grounds\nexperience and action; sociality encompasses\nrelationships, norms and institutions; spirituality concerns\nmeaning, value and purpose.\n\ne Wisdom for a shared future. Bringing together\nphilosophy, science, technology and industry, the\nsymposium seeks wisdom to guide Al’s possibilities\ntoward human values and the common good,\nempowering individuals and communities to shape their\nlives and shared future.\n\nVenue & Information\n\nYang Seungtaik Auditorium\n\nAcademic Cultural Complex (E9), 2F\nKAIST Main Campus, Daejeon, Republic of Korea\n\naiphilosophy@kaist.ac.kr\n\nEVENT DETAILS & UPDATES\naiphil.kaist.ac.kr/beyond-intelligence-2026/"
+      },
+      "llm": {
+        "date_start": "2026-11-23",
+        "date_end": "2026-11-25",
+        "time_start": "18:00",
+        "time_end": "11:50",
+        "building_code": "E9",
+        "room": "2층 양승택 오디토리움",
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": false,
+      "time_end": false
+    }
+  },
+  {
+    "image": "713.png",
+    "combo": "D-E",
+    "ocr_text_preview": "<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->",
+    "gold": {
+      "title": "[AI철학 연구센터] 지능 너머",
+      "date_start": "2026-11-24",
+      "date_end": null,
+      "time_start": null,
+      "time_end": null,
+      "location_text": "2층 양승택 오디토리움"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": null,
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "713.png",
+    "combo": "D-R",
+    "ocr_text_preview": "<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\nhue &amp; Indowsa\n\nFao SungtaR",
+    "gold": {
+      "title": "[AI철학 연구센터] 지능 너머",
+      "date_start": "2026-11-24",
+      "date_end": null,
+      "time_start": null,
+      "time_end": null,
+      "location_text": "2층 양승택 오디토리움"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": null,
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "739.jpg",
+    "combo": "T",
+    "ocr_text_preview": "DATE Tuesday, November 24, 2026 | 14:30 - 18:10\nLOCATION Room 219, Chung Moon Soul Bldg. (E16), KAIST\n\nSPECIAL TALKS\n\nDaniel Sodickson                               Kwangsik Nho\nNYU Grossman School of Medicine, USA                Indiana University School of Medicine, USA\n(                          ",
+    "gold": {
+      "title": "[바이오및뇌공학과] Cognitive Reserve and Resilience in Dementia",
+      "date_start": "2026-11-24",
+      "date_end": null,
+      "time_start": "14:30",
+      "time_end": "18:30",
+      "location_text": "219호"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "DATE Tuesday, November 24, 2026 | 14:30 - 18:10",
+        "date_start": "2026-11-24",
+        "date_end": null,
+        "time_start": "14:30",
+        "time_end": "18:10",
+        "is_multiday": false,
+        "building_code": "E16",
+        "building_name": "정문술빌딩 (E16)",
+        "room": "Room 219",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3717915,
+        "lng": 127.3621233,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "DATE Tuesday, November 24, 2026 | 14:30 - 18:10\nLOCATION Room 219, Chung Moon Soul Bldg. (E16), KAIST\n\nSPECIAL TALKS\n\nDaniel Sodickson                               Kwangsik Nho\nNYU Grossman School of Medicine, USA                Indiana University School of Medicine, USA\n(                                                                                                                       >\nPROGRAM\n14:30                                          Opening Remarks\n\n14:40     Yong Jeong\nKAIST\n\nDaehee Hwang\n\nTau Resilience in Cognitive Reserve\n\n15:00                7          >                            Integrated Multimodal Deep Learning for Dementia\nSeoul National University\n\n15:20     Sang Joon Son                                 Evaluation of a Rapid and Practical Deep Learning Framework for\nAjou University School of Medicine             T1-Weighted MRI-based Brain Age Estimation\n\n15:40                                                          Coffee Break\n\n16:00     Daniel K. Sodickson                            Special Talk — Proactive Imaging, Predictive Al, and the Future of\nNYU Grossman School of Medicine               Preventative Health\n\n16:30     Kwangsun Yoo                                    Ganneetains Snel ES of Cognition: From the Aging Brain to\nSungkyunkwan University                      Alzheimer’s Disease\n\n16:50    Jong-Won Kim                               Clonal Hematopoiesis Mutations in Patients with Alzheimer’s\nSamsung Medical Center                            Disease and Healthy Older Adults\n\n'       Jong-Chan Park\n9060    Sungkyunkwan University\n17:40     Kwangsik Nho\n\nIndiana University School of Medicine\n\nBrain Organoid Research for Studying Cognitive Reserve in AD\n\nSpecial Talk - TBA\n\n18:10                                                                      Closing Remarks                                                                   )\n| “=\n\nContact Yong Jeong (yong@kaist.ac.kr)"
+      },
+      "llm": {
+        "date_start": "2026-11-24",
+        "date_end": null,
+        "time_start": "14:30",
+        "time_end": "18:10",
+        "building_code": "E16",
+        "room": "Room 219",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": false
+    }
+  },
+  {
+    "image": "739.jpg",
+    "combo": "D-E",
+    "ocr_text_preview": "## International Symposium on Cognitive Reserve and Resiliencein Dementia\n\nDATE Tuesday November 24, 2026 14:30 18:10 LOCATIO N Room 219, Chung Moon Soul (E16), KAIST\n\nSP E CA L TAL K S SP E CA L TAL K S\n\nDaniel Sodickson NYU Grossman School of Medicine, USA Daniel Sodickson NYU Grossman School of M",
+    "gold": {
+      "title": "[바이오및뇌공학과] Cognitive Reserve and Resilience in Dementia",
+      "date_start": "2026-11-24",
+      "date_end": null,
+      "time_start": "14:30",
+      "time_end": "18:30",
+      "location_text": "219호"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## International Symposium on Cognitive Reserve and Resiliencein Dementia",
+        "date_start": "2026-11-24",
+        "date_end": null,
+        "time_start": "14:30",
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E16",
+        "building_name": "정문술빌딩 (E16)",
+        "room": "Room 219",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3717915,
+        "lng": 127.3621233,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## International Symposium on Cognitive Reserve and Resiliencein Dementia\n\nDATE Tuesday November 24, 2026 14:30 18:10 LOCATIO N Room 219, Chung Moon Soul (E16), KAIST\n\nSP E CA L TAL K S SP E CA L TAL K S\n\nDaniel Sodickson NYU Grossman School of Medicine, USA Daniel Sodickson NYU Grossman School of Medicine, USA\n\n<!-- image -->\n\n<!-- image -->\n\nIndiana ( Kwangsik Nho Indiana University School of Medicine USA\n\n| P R O G RA M   | P R O G RA M                                       | Opening Remarks                                                                                            |\n|----------------|----------------------------------------------------|------------------------------------------------------------------------------------------------------------|\n| 14.40          | Yong Jeong KAIST                                   | Tau Resilience in Cognitive Reserve                                                                        |\n| 15.00          | Daehee Hwang Seoul National University             | Integrated Multimodal Deep Learning for Dementia                                                           |\n| 15.20          | Sang Joon Son Ajou University School of Medicine   | Evaluation of a Rapid and Practical Deep Learning Framework for T1-Weighted MRI-based Brain Age Estimation |\n| 15.40          |                                                    | Coffee Break                                                                                               |\n| 1600           | Daniel K Sodickson NYU Grossman School of Medicine | Special Talk Proactive Imaging Predictive Al, and the Future of Preventative Health                        |\n|                | Kwangsun Yoo Sungkyunkwan University               | Connectome Signatures of Cognition: From the Aging Brain to Alzheimers Disease                             |\n| 1650           | Jong-Won Kim Samsung Medical Center                | Clonal Hematopoiesis Mutationsin Patients with Alzheimer' s Disease and Healthy Older Adults               |\n| 17:10          | Jong-Chan Park Sungkyunkwan University             | Brain Organoid Research for Studying Cognitive Reservein AD                                                |\n| 17.40          | Kwangsik Nho Indiana University School of Medicine | Special Talk TBA                                                                                           |\n| 18.10          |                                                    | Closing Remarks                                                                                            |\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\nRcgistralion"
+      },
+      "llm": {
+        "date_start": "2026-11-24",
+        "date_end": null,
+        "time_start": "14:30",
+        "time_end": "18:10",
+        "building_code": "E16",
+        "room": "Room 219",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": false
+    }
+  },
+  {
+    "image": "739.jpg",
+    "combo": "D-R",
+    "ocr_text_preview": "## International Symposium \"on Cognitive Reserve and Resilience in Dementia\n\nDATE Tuesday, November 24, 2026 14:30-18:10 LOCATION Room 219, Chung Moon Soul Bldg. (E16), KAIST\n\nSPECIAL TALKS SPECIAL TALKS\n\nDaniel Sodickson NYU Grossman School of Medicine, USA Daniel Sodickson NYU Grossman School of M",
+    "gold": {
+      "title": "[바이오및뇌공학과] Cognitive Reserve and Resilience in Dementia",
+      "date_start": "2026-11-24",
+      "date_end": null,
+      "time_start": "14:30",
+      "time_end": "18:30",
+      "location_text": "219호"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## International Symposium \"on Cognitive Reserve and Resilience in Dementia",
+        "date_start": "2026-11-24",
+        "date_end": null,
+        "time_start": "14:30",
+        "time_end": "18:10",
+        "is_multiday": false,
+        "building_code": "E16",
+        "building_name": "정문술빌딩 (E16)",
+        "room": "Room 219",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3717915,
+        "lng": 127.3621233,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## International Symposium \"on Cognitive Reserve and Resilience in Dementia\n\nDATE Tuesday, November 24, 2026 14:30-18:10 LOCATION Room 219, Chung Moon Soul Bldg. (E16), KAIST\n\nSPECIAL TALKS SPECIAL TALKS\n\nDaniel Sodickson NYU Grossman School of Medicine, USA Daniel Sodickson NYU Grossman School of Medicine, USA\n\n<!-- image -->\n\n<!-- image -->\n\nIndianal Kwangsik Nho Indiana University School of Medicine, USA\n\n| PROGRAM - 14:30   | PROGRAM                                             | Opening Remarks                                                                                            |\n|-------------------|-----------------------------------------------------|------------------------------------------------------------------------------------------------------------|\n| 14:40             | Yong Jeong KAIST                                    | Tau Resilience in Cognitive Reserve                                                                        |\n| 15:00             | Daehee Hwang Seoul National University              | Integrated Multimodal Deep Learning for Dementia                                                           |\n| 15:20             | Sang Joon Son Ajou University School of Medicine    | Evaluation of a Rapid and Practical Deep Learning Framework for T1-Weighted MRI-based Brain Age Estimation |\n| 15:40             |                                                     | Coffee Break                                                                                               |\n| 16:00             | Daniel K. Sodickson NYU Grossman School of Medicine | Special Talk -Proactive Imaging, Predictive Al, and the Future of Preventative Health                      |\n| 16:30             | Kwangsun Yoo Sungkyunkwan University                | Connectome Signatures of Cognition: From the Aging Brain to Alzheimer's Disease                            |\n| 16:50             | Jong-Won Kim Samsung Medical Center                 | Clonal Hematopoiesis Mutations in Patients with Alzheimer's Disease and Healthy Older Adults               |\n| 17:10             | Jong-Chan Park Sungkyunkwan University              | Brain Organoid Research for Studying Cognitive Reserve in AD                                               |\n| 17:40             | Kwangsik Nho Indiana University School of Medicine  | Special Talk - TBA                                                                                         |\n| 18:10             |                                                     | Closing Remarks                                                                                            |\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\nRegistration"
+      },
+      "llm": {
+        "date_start": "2026-11-24",
+        "date_end": null,
+        "time_start": "14:30",
+        "time_end": "18:10",
+        "building_code": "E16",
+        "room": "Room 219",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": false
+    }
+  },
+  {
+    "image": "754.jpg",
+    "combo": "T",
+    "ocr_text_preview": "2026. FALL\n\nBIO INNOVATION\nMANAGEMENT FORU\n\nator | Suchan Chae, Professor, KAIST\nipants | KAIST Members, Bio Professionals & Invest\n4 | Meeting ID: 845 2813 3881\n\n개                The GDF1S-GFRAL Axis as an Emerging Target\n09.17 THU in Oncology and Beyond\n\n4200-1310 KstT Minho Shong | Professor, KAI",
+    "gold": {
+      "title": "[바이오혁신경영전문대학원] Regenerative Medicine for Retinal Degenerative Diseases",
+      "date_start": "2026-11-26",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "13:10",
+      "location_text": "E6-3"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "2026. FALL",
+        "date_start": "2026-09-17",
+        "date_end": "2026-12-16",
+        "time_start": "02:00",
+        "time_end": "13:10",
+        "is_multiday": true,
+        "building_code": "e0",
+        "building_name": null,
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": null,
+        "lng": null,
+        "geocode_source": null,
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "2026. FALL\n\nBIO INNOVATION\nMANAGEMENT FORU\n\nator | Suchan Chae, Professor, KAIST\nipants | KAIST Members, Bio Professionals & Invest\n4 | Meeting ID: 845 2813 3881\n\n개                The GDF1S-GFRAL Axis as an Emerging Target\n09.17 THU in Oncology and Beyond\n\n4200-1310 KstT Minho Shong | Professor, KAIST /\n\nCEO, Thor Therapeutics\n\nMaking Novel Drugs from Translating Enzyme Family\n10.ce THU  SungHoon Kim | Professor, Yonsei University /\nJe2:00-13:10 KST                      CEO, Zymedi\nRegenerative Medicine for\nRetinal Degenerative Diseases\nJinwoo Kim | Professor, KAIST / CSO Celliaz\n\n11.26 THU\n\n12:00-13:10 KST\n\n12.16 WED [argeting and Exploiting Onco-fetal Tolerance\nMechanisms for Cancer and Autoimmunity\n\n19:00-e0:10 KST Jiirg Wischhusen | Professor, University of Wurzburg /\n\n(12:00-13:10 CET)                       Founder, CatalYm and Toleris\n\n※ The schedule is subject to change.\n\n이 CHUNGBUK                   KAIST BIM                          Ena 0)"
+      },
+      "llm": {
+        "date_start": "2026-11-26",
+        "date_end": null,
+        "time_start": "12:00",
+        "time_end": "13:10",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": false,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "754.jpg",
+    "combo": "D-E",
+    "ocr_text_preview": "## 2026.FALL\n\n## BIO INNOVATION MANAGEMENT FORUM\n\n<!-- image -->\n\nTranslating Novel Biology into Emerging Drug Targets\n\nMaderator | Suchan [hae Professor, KAIST Participants | KAIST Members, Bio Professionals &amp; Investars ZDDM | Meeting ID: 845 2813 3881\n\n## 09.17 THU\n\nThe 5DF15-5FRAL Axis as an ",
+    "gold": {
+      "title": "[바이오혁신경영전문대학원] Regenerative Medicine for Retinal Degenerative Diseases",
+      "date_start": "2026-11-26",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "13:10",
+      "location_text": "E6-3"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-26",
+        "date_end": null,
+        "time_start": "12:00",
+        "time_end": "13:10",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "754.jpg",
+    "combo": "D-R",
+    "ocr_text_preview": "## 2026. FALL\n\n## BIO INNOVATION MANAGEMENT FORUM\n\n<!-- image -->\n\nTranslating Novel Biology into Emerging Drug Targets\n\nModerator Suchan Chae, Professor, KAIST Participants I KAIST Members, Bio Professionals &amp; Investors ZOOM I Meeting 1D:845 2813 3881\n\n## 09.17 THU\n\n12:00-13:10 KST\n\nThe GDF15-G",
+    "gold": {
+      "title": "[바이오혁신경영전문대학원] Regenerative Medicine for Retinal Degenerative Diseases",
+      "date_start": "2026-11-26",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "13:10",
+      "location_text": "E6-3"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-26",
+        "date_end": null,
+        "time_start": "12:00",
+        "time_end": "13:10",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "755.jpg",
+    "combo": "T",
+    "ocr_text_preview": "KAIST’S GOT TALENT\n\nWINTER MASQUERADE\n\nVenue KAIST Auditorium (E15)\n\nDate November 27\n\nTime Cultural booth opens at 4:00 PM\nMain event starts at 5:00 PM\n\nDress Code Come Masked! Masquerade masks and costumes from all cultures are welcome.\n\nFree buffet KAIST community and their families!",
+    "gold": {
+      "title": "[ISSS] 2026 KAIST’s Got Talent",
+      "date_start": "2026-11-27",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": null,
+      "location_text": "KAIST Auditorium (E15)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "KAIST’S GOT TALENT",
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E15",
+        "building_name": "대강당 (E15)",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3720482,
+        "lng": 127.363228,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "KAIST’S GOT TALENT\n\nWINTER MASQUERADE\n\nVenue KAIST Auditorium (E15)\n\nDate November 27\n\nTime Cultural booth opens at 4:00 PM\nMain event starts at 5:00 PM\n\nDress Code Come Masked! Masquerade masks and costumes from all cultures are welcome.\n\nFree buffet KAIST community and their families!"
+      },
+      "llm": {
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "building_code": "E15",
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "755.jpg",
+    "combo": "D-E",
+    "ocr_text_preview": "<!-- image -->\n\n<!-- image -->\n\n## 2026 KAUSTS GOTTAENT\n\n## WINTER MASQUERADE\n\nVenue KAIST Auditorium (E15)\n\nDate November 27\n\nTime Cultural booth opens at 4.00 PM Main event starts at 5.00 PM\n\nDress Code Come Maskedl Masquerade masks and costurnes from all cultures are welcome\n\nFree buffet KAIST co",
+    "gold": {
+      "title": "[ISSS] 2026 KAIST’s Got Talent",
+      "date_start": "2026-11-27",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": null,
+      "location_text": "KAIST Auditorium (E15)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "<!-- image -->",
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E15",
+        "building_name": "대강당 (E15)",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3720482,
+        "lng": 127.363228,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "<!-- image -->\n\n<!-- image -->\n\n## 2026 KAUSTS GOTTAENT\n\n## WINTER MASQUERADE\n\nVenue KAIST Auditorium (E15)\n\nDate November 27\n\nTime Cultural booth opens at 4.00 PM Main event starts at 5.00 PM\n\nDress Code Come Maskedl Masquerade masks and costurnes from all cultures are welcome\n\nFree buffet KAIST community and their families!\n\n<!-- image -->\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "building_code": "E15",
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "755.jpg",
+    "combo": "D-R",
+    "ocr_text_preview": "<!-- image -->\n\n<!-- image -->\n\n## 2026 KAIST'S GOT TAENT\n\n## WINTER MASOUERADE\n\nVenue KAIST Auditorium (E15)\n\nDate November 27\n\nTime Cultural booth opens at 4:00 PM Main event starts at 5:00 PM\n\nDress Code Come Masked! Masquerade masks and costumes from all cultures are welcome.\n\nFree buffet KAIST ",
+    "gold": {
+      "title": "[ISSS] 2026 KAIST’s Got Talent",
+      "date_start": "2026-11-27",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": null,
+      "location_text": "KAIST Auditorium (E15)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "<!-- image -->",
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E15",
+        "building_name": "대강당 (E15)",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3720482,
+        "lng": 127.363228,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "<!-- image -->\n\n<!-- image -->\n\n## 2026 KAIST'S GOT TAENT\n\n## WINTER MASOUERADE\n\nVenue KAIST Auditorium (E15)\n\nDate November 27\n\nTime Cultural booth opens at 4:00 PM Main event starts at 5:00 PM\n\nDress Code Come Masked! Masquerade masks and costumes from all cultures are welcome.\n\nFree buffet KAIST community and their families!\n\n<!-- image -->\n\n<!-- image -->\n\nisss"
+      },
+      "llm": {
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "building_code": "E15",
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "762.png",
+    "combo": "T",
+    "ocr_text_preview": "KAIST 문지책방제8권\n남이가지않은길: ㅇ\n\n한 과학자의\n질문과 선택       *\n\nuanvads\n\n연사\n\n) 박제근           12/166\n\n서울다학교 물리천문학부교수                해\n강상관계 물질 및 2차원 자성체 MOF ABE 선도하는 세계적 양자 소재 물리학자           오후 4400-6:00\n가연구하는사드 이야글일반대종과공유하고자\n\nBer lnia st arto |tlognavercomepgcany 2802. EURAIL,\n\n(이번 문지책방은 도서가 아닌 블로그를 중심으로 진행될 예정입니다.",
+    "gold": {
+      "title": "[문지책방] 남이 가지 않은 길: 한 과학자의 질문과 선택",
+      "date_start": "2026-12-16",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": "18:00",
+      "location_text": "KAIST 문지캠퍼스, 강의동 L507호"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-12-16",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": "18:00",
+        "building_code": "MJ-LECTURE",
+        "room": "1507호",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "762.png",
+    "combo": "D-E",
+    "ocr_text_preview": "## KAIST\n\n## 남이가지않은길: 한 과학자의 질문과 선택\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n연사 박제근\n\n서울대학교 물리전문학부 교수\n\n같이연구하는 사람들의 이야기:: 인반 대중과 공유하고자\n\n12/16 수\n\n오후 4.00-6.00 문지캠퍼스 강의동L507호\n\n<!-- image -->\n\n<!-- image -->",
+    "gold": {
+      "title": "[문지책방] 남이 가지 않은 길: 한 과학자의 질문과 선택",
+      "date_start": "2026-12-16",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": "18:00",
+      "location_text": "KAIST 문지캠퍼스, 강의동 L507호"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## KAIST",
+        "date_start": "2026-12-16",
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "MJ-MAIN",
+        "building_name": "KAIST 문지캠퍼스",
+        "room": "L507호",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3916433,
+        "lng": 127.399302,
+        "geocode_source": "osm_centroid",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## KAIST\n\n## 남이가지않은길: 한 과학자의 질문과 선택\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n연사 박제근\n\n서울대학교 물리전문학부 교수\n\n같이연구하는 사람들의 이야기:: 인반 대중과 공유하고자\n\n12/16 수\n\n오후 4.00-6.00 문지캠퍼스 강의동L507호\n\n<!-- image -->\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-12-16",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": "18:00",
+        "building_code": "MJ-LECTURE",
+        "room": "L507호",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "762.png",
+    "combo": "D-R",
+    "ocr_text_preview": "## 문 제 8 시\n\n## 남이가지 않은길 선택\n\n<!-- image -->\n\n<!-- image -->\n\n박제근\n\n서울대학교 물리천문학부 교수\n\n강상관계물질 및2차원 같이 연구하는 를더이 대중과 공유하고자\n\nSPEAKER\n\n12/' /16 수\n\n오후 4:00-6:00 문지캠퍼스 강의동L507호\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->",
+    "gold": {
+      "title": "[문지책방] 남이 가지 않은 길: 한 과학자의 질문과 선택",
+      "date_start": "2026-12-16",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": "18:00",
+      "location_text": "KAIST 문지캠퍼스, 강의동 L507호"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-12-16",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": "18:00",
+        "building_code": "MJ-LECTURE",
+        "room": "L507호",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "777.jpg",
+    "combo": "T",
+    "ocr_text_preview": "KAIST\n\nDepartment of Bio and Brain Engineering\n- Program of Brain & Cognitive Engineering\n\nMolecular Nanocomplexes for Image-\nGuided Phototherapy of Solid Tumors\n\nㆍ Speaker: Prof. Min-Jun Baek\n\nㆍ Affiliation: Dept of Bio & Brain Engineering,\nKAIST\n\nㆍ Date & Time: Nov. 25, 2026, 4:00PM\n\n+ Venue: YBS ",
+    "gold": {
+      "title": "[바이오및뇌공학과] Molecular Nanocomplexes for Phototherapy",
+      "date_start": "2026-11-25",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": null,
+      "location_text": "#207, YBS Building (E16-1)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "KAIST",
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E16-1",
+        "building_name": "양분순빌딩 (E16-1)",
+        "room": "#207",
+        "location_raw": "YBS Building(E16-1) #207",
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3712593,
+        "lng": 127.3619977,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "KAIST\n\nDepartment of Bio and Brain Engineering\n- Program of Brain & Cognitive Engineering\n\nMolecular Nanocomplexes for Image-\nGuided Phototherapy of Solid Tumors\n\nㆍ Speaker: Prof. Min-Jun Baek\n\nㆍ Affiliation: Dept of Bio & Brain Engineering,\nKAIST\n\nㆍ Date & Time: Nov. 25, 2026, 4:00PM\n\n+ Venue: YBS Building(E16-1) #207\n\nABSTRACT:\n\nComplete surgical removal of solid tumors remains challenging because\nmicroscopic residual disease at the tumor margin can lead to local\nrecurrence. This seminar will introduce a cyclodextrin-based molecular\nnanocomplex designed to integrate tumor-targeted near-infrared\nfluorescence imaging and phototherapy within an ultrasmall theranostic\nplatform. Following systemic administration, the nanocomplex enables\nhigh-contrast visualization of solid tumors and residual tumor tissues and\ngenerates localized therapeutic effects upon near-infrared laser irradiation.\nIn solid tumor models, fluorescence-guided surgery combined with\nlocalized phototherapy improved local tumor control and reduced post-\nsurgical recurrence compared with image-guided surgery alone. These\nresults highlight the potential of cyclodextrin-based molecular\nnanocomplexes as versatile platforms for integrating tumor visualization,\nphototherapy, and surgical intervention.\n\nKeywords: Cyclodextrin, Molecular Nanocomplex, Solid Tumor, Tumor-\nTargeted Therapy\n\n* Inquiry: Prof. Yoonkey Nam(extension 4322)\n\neee\nis zoom\n\n© Dept. of\nKAIST  q  2 Bio and Brain Engineering    4     engineering\n\n6 jequewysedeq 359/344\n\nseulwa\n\nbrain & cognitive"
+      },
+      "llm": {
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "building_code": "E16-1",
+        "room": "#207",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "777.jpg",
+    "combo": "D-E",
+    "ocr_text_preview": "<!-- image -->\n\n## KAIST\n\n## Departmentof Bio and Brain Engineering\n\n## Program ofBrain &amp; Cognitive Engineering\n\n<!-- image -->\n\n## ABSTRACT:\n\nComplete surgical removal of solid tumors remains challenging because microscopic residual disease at the tumor margin can lead to local recurrence This ",
+    "gold": {
+      "title": "[바이오및뇌공학과] Molecular Nanocomplexes for Phototherapy",
+      "date_start": "2026-11-25",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": null,
+      "location_text": "#207, YBS Building (E16-1)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "<!-- image -->",
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": null,
+        "building_name": null,
+        "room": "#207",
+        "location_raw": "YBS Building(Et6-1)",
+        "location_changed": false,
+        "summary": null,
+        "lat": null,
+        "lng": null,
+        "geocode_source": null,
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "<!-- image -->\n\n## KAIST\n\n## Departmentof Bio and Brain Engineering\n\n## Program ofBrain &amp; Cognitive Engineering\n\n<!-- image -->\n\n## ABSTRACT:\n\nComplete surgical removal of solid tumors remains challenging because microscopic residual disease at the tumor margin can lead to local recurrence This serinar will introduce a cyclodextrin-based molecular nanocomplex designed to integrate turor-targeted near-infrared fluorescence imaging and phototherapy within an ultrasmall theranostic the nanocomplex enables high-contrast visualization of solid tumors and residual tumor tissues and generates localized therapeutic effects upon near-infrared laser irradiation. In solid tumor models fluorescence-guided surgery corbined with localized phototherapy improved local tumor control and reduced postsurgical recurrence compared with image-guided surgery alone These results highlight potential of cyclodextrin-based molecular nanocomplexes as versatile platforms for integrating tumor visualization, phototherapy and surgicalintervention.\n\nKeywords: Cyclodextrin; Molecular Nanocomplex; Solid Tumor TumorTargeted Therapy\n\n<!-- image -->\n\n<!-- image -->\n\nMolecular Nanocomplexes for Image-\n\n- Speaker: Prof. Min-Jun Baek\n\nAffiliation: Dept of Bio &amp; Brain Engineering, KAIST\n\n- Date &amp; Time: Nov 25, 2026,\n- Venue: YBS Building(Et6-1)\n\n#207\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "building_code": "E16-1",
+        "room": "#207",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": true
+    }
+  },
+  {
+    "image": "777.jpg",
+    "combo": "D-R",
+    "ocr_text_preview": "<!-- image -->\n\n## KAIST\n\n## Department of Bio and Brain Engineering\n\n## Program of Brain &amp; Cognitive Engineering\n\n<!-- image -->\n\n## ABSTRACT:\n\nComplete surgical removal of solid tumors remains challenging because microscopic residual disease at the tumor margin can lead to local recurrence. Th",
+    "gold": {
+      "title": "[바이오및뇌공학과] Molecular Nanocomplexes for Phototherapy",
+      "date_start": "2026-11-25",
+      "date_end": null,
+      "time_start": "16:00",
+      "time_end": null,
+      "location_text": "#207, YBS Building (E16-1)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "<!-- image -->",
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E16-1",
+        "building_name": "양분순빌딩 (E16-1)",
+        "room": "#207",
+        "location_raw": "YBS Building(E16-1)",
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3712593,
+        "lng": 127.3619977,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "<!-- image -->\n\n## KAIST\n\n## Department of Bio and Brain Engineering\n\n## Program of Brain &amp; Cognitive Engineering\n\n<!-- image -->\n\n## ABSTRACT:\n\nComplete surgical removal of solid tumors remains challenging because microscopic residual disease at the tumor margin can lead to local recurrence. This seminar will introduce a cyclodextrin-based molecular nanocomplex designed to integrate tumor-targeted near-infrared fluorescence imaging and phototherapy within an ultrasmall theranostic platform. Following systemic administration, the nanocomplex enables high-contrast visualization ofs solid tumors and residual tumor tissues and generates localized therapeutic effects upon near-infrared laser irradiation. In solid tumor models, fluorescence-guided surgery combined with localized phototherapy improved local tumor control and reduced postsurgical recurrence compared with image-guided surgery alone. These results highlight the potential of cyclodextrin-based molecular nanocomplexes as versatile platforms for integrating tumor visualization, phototherapy, and surgical intervention.\n\nKeywords: Cyclodextrin, Molecular N Nanocomplex, Solid Tumor, TumorTargeted Therapy\n\n<!-- image -->\n\nInquiry: Prof. Yoonkey Nam(extension 4322)\n\n<!-- image -->\n\n<!-- image -->\n\nMolecular Nanocomplexes for ImageGuided Phototherapy of Solid Tumors\n\n- Speaker: Prof. Min-Jun Baek\n\nAffiliation: Dept of Bio &amp; Brain Engineering, KAIST\n\n- Date &amp; Time: Nov. 25, 2026,\n\n4:00PM\n\n#207\n\n- Venue: YBS Building(E16-1)"
+      },
+      "llm": {
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": null,
+        "building_code": "E16-1",
+        "room": "#207",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "785.png",
+    "combo": "T",
+    "ocr_text_preview": "TIAIS 14157\n\n                        lity November 27(FRI\nJoint AIS& Mobility Novem  이: { ' oN\n\nSeminar            Munji, L409\n\nF      Speaker\n=        Hanyeol Lee\n\n>,        seoul National University (SNU)\n\nUnified Bayesian Filtering for LiDAR-Inertial       ：\nObject Mapping, Tracking, and Localiza",
+    "gold": {
+      "title": "[AIS Lab] Unified Bayesian Filtering",
+      "date_start": "2026-11-27",
+      "date_end": null,
+      "time_start": "13:30",
+      "time_end": null,
+      "location_text": "문지캠퍼스 L409 (오프라인 강연으로, 현장 참석만 가능)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "building_code": "MJ-LECTURE",
+        "room": "L409",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": true
+    }
+  },
+  {
+    "image": "785.png",
+    "combo": "D-E",
+    "ocr_text_preview": "## JointAlSa Mobility Seminar\n\n<!-- image -->\n\n## Speaker Hanyeol Lee\n\nSeoul National University (SNU)\n\n## Unified Bayesian Filtering for LiDAR-Inertial Object Mapping Tracking and Localization\n\n<!-- image -->\n\n## November 27(FRI) 1330PM MunjiL4O9\n\n<!-- image -->\n\nFor autonomous vehicles and mobile ",
+    "gold": {
+      "title": "[AIS Lab] Unified Bayesian Filtering",
+      "date_start": "2026-11-27",
+      "date_end": null,
+      "time_start": "13:30",
+      "time_end": null,
+      "location_text": "문지캠퍼스 L409 (오프라인 강연으로, 현장 참석만 가능)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "13:30",
+        "time_end": null,
+        "building_code": "MJ-LECTURE",
+        "room": "L4O9",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "785.png",
+    "combo": "D-R",
+    "ocr_text_preview": "## Joint AIS &amp; Mobility Seminar\n\n<!-- image -->\n\n## Speaker Hanyeol Lee\n\nSeoul National University (SNU)\n\n## Unified Bayesian Filtering for LiDAR-Inertial Object Mapping. Tracking, and Localization\n\n<!-- image -->\n\n## November 27 (FRI) 1:30 PM Munji,l ,L409\n\n<!-- image -->\n\nFor autonomous vehicl",
+    "gold": {
+      "title": "[AIS Lab] Unified Bayesian Filtering",
+      "date_start": "2026-11-27",
+      "date_end": null,
+      "time_start": "13:30",
+      "time_end": null,
+      "location_text": "문지캠퍼스 L409 (오프라인 강연으로, 현장 참석만 가능)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "13:30",
+        "time_end": null,
+        "building_code": "MJ-LECTURE",
+        "room": "L409",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "786.png",
+    "combo": "T",
+    "ocr_text_preview": "W 키카오시듯\n\n2026 Jt7t2 Al = 2S MOLI ae\n\n‘O|c= 양해,  가능성의 Stoll’\n\n지역의시생태계 육성과과학기술인재의 창업을지원하기위해\nFAQA SAAS Stora VSLICt. Spa st7 |S Plat shal\n창업세미나 '미래를 향해, 가능성의 항해'를준비하였습니다.\n\nBA 명 _2026카카오창업세미나'미래를향해, 가능성의항해'\n일 시 20264128 24 (+) 12:00-14:00\n\n장 A 크래프톤600빌딩210호대형강의실(63-5)\n\n참가인원 ate 1008\n\n참 가 비 전액무료,련치박스제공\n\n",
+    "gold": {
+      "title": "[카카오 AI 돛] 미래를 향해, 가능성의 항해 창업세미나",
+      "date_start": "2026-12-02",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "14:00",
+      "location_text": "본원 크래프톤 SoC 빌딩 (E3-5) 210호 대형강의실"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-12-04",
+        "date_end": null,
+        "time_start": "12:00",
+        "time_end": "14:00",
+        "building_code": "E3-5",
+        "room": "210호대형강의실",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "786.png",
+    "combo": "D-E",
+    "ocr_text_preview": "## 행사개요\n\n행 사 명\n\n일  시\n\n2026년12원 2일(수) 12.00-14.00\n\n장   소\n\n크래프톤 SoC 빌딩 210호대형강의실(E3-5)\n\n참가인원\n\n선청순 100명\n\n참 가 비\n\n전액무료 런치박스제공\n\n행사주관\n\n카카오시돌\n\n## 세미나 주제 및강사 소개 세미나 주제 및강사 소개\n\n카카오시독창업지원프로그램소개\n\n## 세미나 신청하기\n\n(kakaoaisail org)\n\n<!-- image -->\n\n지역의시생태계 육성과과학기술인재의창업음지원하기위해 카카오시돌사업음추진하고있습니다 한국과학기술원과함께\n\n## 12/2\n\n<!",
+    "gold": {
+      "title": "[카카오 AI 돛] 미래를 향해, 가능성의 항해 창업세미나",
+      "date_start": "2026-12-02",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "14:00",
+      "location_text": "본원 크래프톤 SoC 빌딩 (E3-5) 210호 대형강의실"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## 행사개요",
+        "date_start": "2026-12-02",
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E3-5",
+        "building_name": "크래프톤SoC빌딩 (E3-5)",
+        "room": "210호",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3676724,
+        "lng": 127.3650239,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## 행사개요\n\n행 사 명\n\n일  시\n\n2026년12원 2일(수) 12.00-14.00\n\n장   소\n\n크래프톤 SoC 빌딩 210호대형강의실(E3-5)\n\n참가인원\n\n선청순 100명\n\n참 가 비\n\n전액무료 런치박스제공\n\n행사주관\n\n카카오시돌\n\n## 세미나 주제 및강사 소개 세미나 주제 및강사 소개\n\n카카오시독창업지원프로그램소개\n\n## 세미나 신청하기\n\n(kakaoaisail org)\n\n<!-- image -->\n\n지역의시생태계 육성과과학기술인재의창업음지원하기위해 카카오시돌사업음추진하고있습니다 한국과학기술원과함께\n\n## 12/2\n\n<!-- image -->\n\n신청하기\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-12-02",
+        "date_end": null,
+        "time_start": "12:00",
+        "time_end": "14:00",
+        "building_code": "E3-5",
+        "room": "210호대형강의실",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "786.png",
+    "combo": "D-R",
+    "ocr_text_preview": "## 핵 명\n\nIY\n\n2026년12월 2일(수)12:00-14:00\n\n참가인원\n\n크래프톤SoC빌딩 210호대형강의실(E3-5)\n\n선착순100명\n\n참가비\n\n전액무료,런치박스제공\n\n행사주관\n\n카카오A돛\n\n## 세미나주제 및 강사 소개\n\n카카오AI돛 김영덕 센터장'AI시대,어떤 창업을해야하나' 카카오 마태일수석'모든하네스에하나의OS를:AI코딩표준주입기' 카카오A돗창업지원프로그램소개\n\n## 세미나 신청하기\n\n카카오A돗홈페이지&gt;공지사항참조 (kakaoaisail.org)\n\n<!-- image -->\n\n## 1212 2026카카오AI돛창",
+    "gold": {
+      "title": "[카카오 AI 돛] 미래를 향해, 가능성의 항해 창업세미나",
+      "date_start": "2026-12-02",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "14:00",
+      "location_text": "본원 크래프톤 SoC 빌딩 (E3-5) 210호 대형강의실"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## 핵 명",
+        "date_start": "2026-12-02",
+        "date_end": null,
+        "time_start": "12:00",
+        "time_end": "14:00",
+        "is_multiday": false,
+        "building_code": "E3-5",
+        "building_name": "크래프톤SoC빌딩 (E3-5)",
+        "room": "210호",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3676724,
+        "lng": 127.3650239,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## 핵 명\n\nIY\n\n2026년12월 2일(수)12:00-14:00\n\n참가인원\n\n크래프톤SoC빌딩 210호대형강의실(E3-5)\n\n선착순100명\n\n참가비\n\n전액무료,런치박스제공\n\n행사주관\n\n카카오A돛\n\n## 세미나주제 및 강사 소개\n\n카카오AI돛 김영덕 센터장'AI시대,어떤 창업을해야하나' 카카오 마태일수석'모든하네스에하나의OS를:AI코딩표준주입기' 카카오A돗창업지원프로그램소개\n\n## 세미나 신청하기\n\n카카오A돗홈페이지&gt;공지사항참조 (kakaoaisail.org)\n\n<!-- image -->\n\n## 1212 2026카카오AI돛창업 세미나 성의 · I -\n\n지역의A생태계 육성과과학기술인재의 창업을지원하기위해 카카오 AI돛 사업을 추진하고 있습니다.한국과학기술원과함께 의를의이워 움을를리미,기매\n\n<!-- image -->\n\n신청하기\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-12-02",
+        "date_end": null,
+        "time_start": "12:00",
+        "time_end": "14:00",
+        "building_code": "E3-5",
+        "room": "210호 대형강의실",
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "787.png",
+    "combo": "T",
+    "ocr_text_preview": "| 지식재산 및 기술이전센터\n\n별 202614 KAIST J              1\n지식재산세미나 a\n\ni\n\n연구는 내가 aaa 스뼈 특허는 어떻게?      mC)\neeamie   |   노오 이오스 내가 개발한 기술을             년 io: 0907\n이              엇이 다를까?               기업이 사용한다면?'              B et A 0007\n7 `                                                  a4               —\n\n행사 개",
+    "gold": {
+      "title": "[지식재산및기술이전센터] 2026년 KAIST 지식재산 세미나",
+      "date_start": "2026-11-24",
+      "date_end": "2026-11-25",
+      "time_start": null,
+      "time_end": null,
+      "location_text": null
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-24",
+        "date_end": "2026-11-25",
+        "time_start": "14:00",
+        "time_end": "16:30",
+        "building_code": null,
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    }
+  },
+  {
+    "image": "787.png",
+    "combo": "D-E",
+    "ocr_text_preview": "## 2026년 KAIST\n\n## 지식재산 세미나\n\n<!-- image -->\n\n<!-- image -->\n\n무엇이 다름까?\n\n## 형사 개요\n\n내가 개발한 기술올 기업이 사용하다면?\n\n## 주요 프로그램\n\n<!-- image -->\n\n형사명\n\n2026년 KAIST 지식재산 세미나\n\n일시\n\n2026. 11. 24 (화) ~ 11. 25 (수) 2일간\n\n운영방식\n\n온라인 실시간 세미나\n\n참여대상\n\n주관\n\nKAIST 구성원 누구나 (교원 연구원 학생 둥)\n\n지식재산 및 기술이전센터\n\n<!-- image -->\n\n## 참여 혀택\n\n세미나",
+    "gold": {
+      "title": "[지식재산및기술이전센터] 2026년 KAIST 지식재산 세미나",
+      "date_start": "2026-11-24",
+      "date_end": "2026-11-25",
+      "time_start": null,
+      "time_end": null,
+      "location_text": null
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## 2026년 KAIST",
+        "date_start": "2026-11-24",
+        "date_end": "2026-11-25",
+        "time_start": "14:30",
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": "W7",
+        "building_name": "나눔관 (W7)",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3708675,
+        "lng": 127.3558122,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## 2026년 KAIST\n\n## 지식재산 세미나\n\n<!-- image -->\n\n<!-- image -->\n\n무엇이 다름까?\n\n## 형사 개요\n\n내가 개발한 기술올 기업이 사용하다면?\n\n## 주요 프로그램\n\n<!-- image -->\n\n형사명\n\n2026년 KAIST 지식재산 세미나\n\n일시\n\n2026. 11. 24 (화) ~ 11. 25 (수) 2일간\n\n운영방식\n\n온라인 실시간 세미나\n\n참여대상\n\n주관\n\nKAIST 구성원 누구나 (교원 연구원 학생 둥)\n\n지식재산 및 기술이전센터\n\n<!-- image -->\n\n## 참여 혀택\n\n세미나 종료 후 만족도 설문에 참여하신 분들올 대상오로\n\n## EVENT 02\n\n내 연구률 위한\n\nKAIST 소속 변리사와의 1:1 상담으로 연구자의 지식재산 고민율 함께 해결해요!\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n상담내용\n\n- 상담장소 KAIST 우정연구동 (W7)\n- 상담인정\n- 신청방법\n\n1월 24일(화) 특히 기초 및 권리화 실무\n\n| 시간          | 주제                       | 발표자             |\n|-------------|--------------------------|-----------------|\n| 14.00 14:30 | 발영신고서 작성 특허제도 및 출원절차의 이해 |                 |\n| 14:40 15.10 |                          | 이제운 (특허범인 더웨이브) |\n| 15.20 15.50 |                          |                 |\n| 16.00 16:30 | 반도체분야 목허출원 및 권리범위학보전락    |                 |\n\n## DAY2\n\n## 1월 25일(수) 기술분야별 특허출원 전락\n\n| 시간          | 주제                                    | 발표자          |\n|-------------|---------------------------------------|--------------|\n| 10.00 10:30 | 소재분야의 권리범위확보전락                        | 전활주 (21세기특히) |\n| 10.40 11:10 |                                       | 오한결 (특허범인지당) |\n| 11:20 11:50 | 열심히 연구한 내 기술, 연구실 밖으로 나가 돈버는 표준특허가 된다 | 신원호          |\n\n<!-- image -->\n\n가치로!\n\n<!-- image -->\n\n서미나 참여하기\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n내 연구성과가 돈올 버는 표준특허가"
+      },
+      "llm": {
+        "date_start": "2026-11-24",
+        "date_end": "2026-11-25",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "W7",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "787.png",
+    "combo": "D-R",
+    "ocr_text_preview": "<!-- image -->\n\n<!-- image -->\n\n## 2026년 KAIST\n\n## 지식재산세미나\n\ni는화우늘 후늙늙 극푹 를꺼 는\n\n잘쓴A특허는 무엇이 다를까?\n\n## 행사 개요\n\n융\n\n## 주요 프로그램\n\n<!-- image -->\n\nIYIB\n\n2026년KAIST 지식재산세미나\n\n2026.11.24.(화) ~11.25.(수),2일간\n\n운영방식\n\n교호\n\nKAIST 구성원누구나 (을··)\n\n지식재산및 기술이전센터\n\n<!-- image -->\n\n## EVENT 01\n\n특허 지식도 쌓고,커피도 한 잔!\n\n세미나 종료후만족도설문에",
+    "gold": {
+      "title": "[지식재산및기술이전센터] 2026년 KAIST 지식재산 세미나",
+      "date_start": "2026-11-24",
+      "date_end": "2026-11-25",
+      "time_start": null,
+      "time_end": null,
+      "location_text": null
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "<!-- image -->",
+        "date_start": "2026-11-24",
+        "date_end": "2026-11-25",
+        "time_start": "14:00",
+        "time_end": "14:30",
+        "is_multiday": true,
+        "building_code": "W7",
+        "building_name": "나눔관 (W7)",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3708675,
+        "lng": 127.3558122,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "<!-- image -->\n\n<!-- image -->\n\n## 2026년 KAIST\n\n## 지식재산세미나\n\ni는화우늘 후늙늙 극푹 를꺼 는\n\n잘쓴A특허는 무엇이 다를까?\n\n## 행사 개요\n\n융\n\n## 주요 프로그램\n\n<!-- image -->\n\nIYIB\n\n2026년KAIST 지식재산세미나\n\n2026.11.24.(화) ~11.25.(수),2일간\n\n운영방식\n\n교호\n\nKAIST 구성원누구나 (을··)\n\n지식재산및 기술이전센터\n\n<!-- image -->\n\n## EVENT 01\n\n특허 지식도 쌓고,커피도 한 잔!\n\n세미나 종료후만족도설문에 참여하신 분들을대상오로 커피쿠폰을제공합나다!\n\n## EVENT 02\n\n휘하를 1:1 맞춤형 IP 컨설팅!\n\nKAIST 소속변리사와의1:1상담으로\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n융\n\n<!-- image -->\n\n명세서 및 청구항 작성, 특허심사 대응등\n\n- 상담장소 KAIST우정연구동(W7)\n- √ 12월중개별일정 조율\n- A 세미나종료후만족도설문을통해신청\n\n## DAY 1.\n\n11월 24일(화) ㅣ 특허 기초 및 권리화 실무\n\n|             | 주제                       | 발표자   |\n|-------------|--------------------------|-------|\n| 14:00~14:30 | 발영신고서작성, 특허제도 및 출원절차의 이해 | (이)   |\n| 14:40~15:10 | 잘쓴 AI 특허, 무엇이 다를까?       | (이)공  |\n| 15:20~15:50 |                          | () 0  |\n| 16:00~16:30 |                          | (피)   |\n\n## DAY 2.\n\n## 11월 25일(수) | 기술분야별 특허출원 전략\n\n|             | 주제               |                  |\n|-------------|------------------|------------------|\n| 10:00~10:30 |                  | 전활주(21세기특허)      |\n| 10:40~11:10 | 바이오 연구자를위한 특허생존법 | ()               |\n| 11:20~11:50 | 돈버는 표준특허가된다      | 신원호 (인텔렉추얼디스커버리) |\n\n<!-- image -->\n\n좋은 연구에서 좋은 특허로 좋은 특허에서 더큰 가치로!\n\n<!-- image -->\n\n너위미\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n<!-- image -->\n\n돈을버는표준특허가 될수있을까?"
+      },
+      "llm": {
+        "date_start": "2026-11-24",
+        "date_end": "2026-11-25",
+        "time_start": "14:00",
+        "time_end": "16:30",
+        "building_code": "W7",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    }
+  },
+  {
+    "image": "789.png",
+    "combo": "T",
+    "ocr_text_preview": "KAIST\n\nCOLLEGE OF BUSINESS\n\nKAIST\n\n시 전환 특강\n\nBy 프로그램안내\n시 기술의 급속한 Wale Beat 산업, 그리고 Salo] 의사결정 구조까지 재편하고 있습니다.\n본시리즈는 시 전환시대에 나타나는 구조적 변화와 그 파장을 깊이 있게 탐색합니다.\n행사일시 | 금요일저녁 19:00~20:00 강연+ Q&A\n행사 장소 | KAIST 여의도 교육장 여의도 076 IFC 178\n22491 Zoom (8/9| ID 882 4915 8379)\n\n5월15일               Development in qua",
+    "gold": {
+      "title": "[경영공학부] 디지털 화폐와 분산원장",
+      "date_start": "2026-12-11",
+      "date_end": null,
+      "time_start": "19:00",
+      "time_end": "20:00",
+      "location_text": "현장 KAIST 여의도 교육장 One IFC 17층"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": null,
+        "date_end": null,
+        "time_start": "19:00",
+        "time_end": "20:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "789.png",
+    "combo": "D-E",
+    "ocr_text_preview": "## KAIST 경영공학부 A전환 특강\n\n<!-- image -->\n\n## 프로그램안내\n\n시기술의급속한 발전은 금웅과 산업 그리고우리의 의사결정구조까지재편하고있습니다.\n\n행사 일시 금요일 저녁 19.00~20.00 강연 + Q8A 행사 장소 | KAIST 여의도 교육장 여의도 OneIFC 17층 온라인 Zoom (회의 ID 882 4915 8379)\n\n| 일자      | 발표주제 및 연사                                                                         |\n|-----",
+    "gold": {
+      "title": "[경영공학부] 디지털 화폐와 분산원장",
+      "date_start": "2026-12-11",
+      "date_end": null,
+      "time_start": "19:00",
+      "time_end": "20:00",
+      "location_text": "현장 KAIST 여의도 교육장 One IFC 17층"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## KAIST 경영공학부 A전환 특강",
+        "date_start": "2026-01-13",
+        "date_end": "2026-12-11",
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": null,
+        "building_name": null,
+        "room": "#124",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": null,
+        "lng": null,
+        "geocode_source": null,
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## KAIST 경영공학부 A전환 특강\n\n<!-- image -->\n\n## 프로그램안내\n\n시기술의급속한 발전은 금웅과 산업 그리고우리의 의사결정구조까지재편하고있습니다.\n\n행사 일시 금요일 저녁 19.00~20.00 강연 + Q8A 행사 장소 | KAIST 여의도 교육장 여의도 OneIFC 17층 온라인 Zoom (회의 ID 882 4915 8379)\n\n| 일자      | 발표주제 및 연사                                                                         |\n|---------|-----------------------------------------------------------------------------------|\n| 5월 15일  | Developmentin quantitative and A modelsfor stockinvesting &#124; 성창환 박사 (Invesco) |\n| 6월 12일  | 메모리중심 시하드웨어 설계 동향 &#124; 김재준 교수 (서울대)                                             |\n| 10월 16일 |                                                                                   |\n| 1월 13일  |                                                                                   |\n| 12월 11일 | 디지털 회페와분산원장 &#124; 성춘이 팀장 (한국은행)                                                  |\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-05-15",
+        "date_end": null,
+        "time_start": "19:00",
+        "time_end": "20:00",
+        "building_code": null,
+        "room": "여의도 OneIFC 17층",
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "789.png",
+    "combo": "D-R",
+    "ocr_text_preview": "## KAIST 경영공학부 A전환\n\n<!-- image -->\n\nAI 기술의 급속한 발전은 금융과 산업, 그리고 우리의 의사결정 구조까지 재편하고 있습니다. 본 시리즈는 AI 전환 시대에 나타나는 구조적 있게 탐색합니다.\n\n|Y륨Y우 금요일 저녁 19:00~20:00 은 + Q&amp;A 행사 장소 KAIST 여의도 교육장 여의도 One IFC 17층 온라인 Zoom (회의 ID 882 49158379)\n\n| 일자      | 발표주제 및 연사                                                  ",
+    "gold": {
+      "title": "[경영공학부] 디지털 화폐와 분산원장",
+      "date_start": "2026-12-11",
+      "date_end": null,
+      "time_start": "19:00",
+      "time_end": "20:00",
+      "location_text": "현장 KAIST 여의도 교육장 One IFC 17층"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-05-15",
+        "date_end": "2026-12-11",
+        "time_start": "19:00",
+        "time_end": "20:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "791.png",
+    "combo": "T",
+    "ocr_text_preview": "KAIST\n13:30~16:30 / KAIST 학술문화관   ET SE A\\P re\n\na tI  =)\n\n13:30~         30’                                                                     등록 / Media TechArt\n\n   내빈소개 및 인사말\n마스터스 토크 (110) > (애니메이션) 방승배 Amazon Prime Video | Al 애니메이션의 발전\n@2)(건축) ASH KAIST 문화기술대학원 교수 | 도시에 새로운 손님이 온다\n(8) (피지컬 Al) ",
+    "gold": {
+      "title": "[문화기술대학원] CTSCAPE × G아티언스 2026",
+      "date_start": "2026-11-30",
+      "date_end": null,
+      "time_start": "13:30",
+      "time_end": "16:30",
+      "location_text": "KAIST 학술문화관"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": null,
+        "date_end": null,
+        "time_start": "13:30",
+        "time_end": "16:30",
+        "building_code": "E9",
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "791.png",
+    "combo": "D-E",
+    "ocr_text_preview": "<!-- image -->\n\n## 13.30-1630 / KAIST 학술문화관\n\n| 13.30~   | 30'   | 환영의 장면 (10)   |\n|----------|-------|---------------|\n|          | 150'  | 마스터스토a (110') |\n|          |       | 연사 대담 (30)    |\n\n## 환영의 장면\n\nScene of Welcome\n\nMastersTalk\n\n<!-- image -->\n\n<!-- image -->\n\n등록 | Media TechArt\n\n## 내비소개 및 인사",
+    "gold": {
+      "title": "[문화기술대학원] CTSCAPE × G아티언스 2026",
+      "date_start": "2026-11-30",
+      "date_end": null,
+      "time_start": "13:30",
+      "time_end": "16:30",
+      "location_text": "KAIST 학술문화관"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": null,
+        "date_end": null,
+        "time_start": "13:30",
+        "time_end": "16:30",
+        "building_code": "E9",
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "791.png",
+    "combo": "D-R",
+    "ocr_text_preview": "<!-- image -->\n\n## 13:30~16:30/KAIST 학술문화관\n\n| 13:30~   | 30'   |\n|----------|-------|\n| 14:00~   | 150'  |\n\n## 야후\n\nScene of Welcome\n\n<!-- image -->\n\nSession2\n\nMaster's Talk\n\n<!-- image -->\n\n등록/Media TechArt\n\n## 내빈소개 및 인사말\n\n① (애니메이션) 방승배 Amazon Prime' Video 류 이웨에개이ㅣ\n\n② (건축) 차승현 KAIST 문화기술대학원 ) 교수 금궁뮤",
+    "gold": {
+      "title": "[문화기술대학원] CTSCAPE × G아티언스 2026",
+      "date_start": "2026-11-30",
+      "date_end": null,
+      "time_start": "13:30",
+      "time_end": "16:30",
+      "location_text": "KAIST 학술문화관"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": null,
+        "date_end": null,
+        "time_start": "13:30",
+        "time_end": "16:30",
+        "building_code": "E9",
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17955877918110-0.jpeg",
+    "combo": "T",
+    "ocr_text_preview": "[공재 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내\n\n원내 중앙로 차선도색공사가 아래와 같이 진행될 예정입니다. 보행자 및 운전자의\n안전과 안전한 작업을 위해 도로가 부분적으로 통제될 예정이오니, 다소 불편하시\n더라도 원활한 공사가 진행될 수 있도록 협조하여 주시기 바랍니다.\n\n= 아 래 =\nCSAS : 원내 중앙로 차선도색공사\n\n일 정 : 2026. 11. 28.(토) ~ 2026. 11. 29.(일) [2일간]\nㅣ 협조사항\n\n- 도색 작업 등안 차선의 절반은 통제되고, 나머지 절반을 활용하여 차량 통행이",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-28",
+      "date_end": "2026-11-29",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-28",
+        "date_end": "2026-11-29",
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17955877918110-0.jpeg",
+    "combo": "D-E",
+    "ocr_text_preview": "## [공지 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내\n\n안전과  안전한  작업올 의해 도로가 부분적으로\n\n## 아\n\n- 공 사 명 원내 중앙로 차선도색공사\n- 일 정 2026. 11. 28.(토) 2026 11. 29 (일) [2 일간]\n\n- 이뤄질  예정입니다:\n- 주시기 바갑니다\n- 불편사랑 신고 시설림(0-2-350-23941 ,\n\n<!-- image -->",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-28",
+      "date_end": "2026-11-29",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-28",
+        "date_end": "2026-11-29",
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17955877918110-0.jpeg",
+    "combo": "D-R",
+    "ocr_text_preview": "## [공지] H공 중앙로 차선도색공사에 따른 도로 통제 HO\n\n원내중앙로차선도색공사가 예정입니다보행자 및 운전자의 을이 예정이오니,ㅁ 다소 불편하시 더라도원활한 공사가 진행될 수 있도록협조하여주시기바랍니다.\n\n## = O T H2 =\n\n- 공 사 명: 원내중앙로차선도색공사\n- 정: 2026.11.28.(토)~2026. 11.29.(일)[2일간]\n\n- 협조사항\n- -도색 작업 동안 차선의 절반은 통제되고, 나머지 절반을활용하여 차량 통행이 이뤄질 예정입니다\n\n<!-- image -->",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-28",
+      "date_end": "2026-11-29",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-28",
+        "date_end": "2026-11-29",
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17955719351580-0.jpeg",
+    "combo": "T",
+    "ocr_text_preview": "[공사안내] 문지캠퍼스 서측 순환도로 재포장공사\n\n문지캠퍼스 서측 순환도로 재포장공사가 아래와 같이 진랭됨을 안내드립니다. 운전자의 얀전\n과 원활한 작업을 위해 공사기간동안 도로가 부분적으로 통제될 예정이오 다소 불편하시더\n2\n\n도 양해하여 주시기 바라며 공사가 원활히 진행될 수 있도록 협조하여 주시기 바랍니다\n\n= OF     래 =\nOo 공사내용 및 일정\n일 자                   SAS                        비고\n\n2026. 11. 26. (목) | 연구3동 남측 운동장측 측구 보수       ",
+    "gold": {
+      "title": "[공사안내] 문지캠퍼스 서측 순환도로 재포장공사",
+      "date_start": "2026-11-26",
+      "date_end": "2026-12-06",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "문지캠퍼스 서측 순환도로(연구1동/연구2동/연구3동 주변)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "[공사안내] 문지캠퍼스 서측 순환도로 재포장공사",
+        "date_start": "2026-11-26",
+        "date_end": "2026-12-06",
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": "MJ-MAIN",
+        "building_name": "KAIST 문지캠퍼스",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3916433,
+        "lng": 127.399302,
+        "geocode_source": "osm_centroid",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "[공사안내] 문지캠퍼스 서측 순환도로 재포장공사\n\n문지캠퍼스 서측 순환도로 재포장공사가 아래와 같이 진랭됨을 안내드립니다. 운전자의 얀전\n과 원활한 작업을 위해 공사기간동안 도로가 부분적으로 통제될 예정이오 다소 불편하시더\n2\n\n도 양해하여 주시기 바라며 공사가 원활히 진행될 수 있도록 협조하여 주시기 바랍니다\n\n= OF     래 =\nOo 공사내용 및 일정\n일 자                   SAS                        비고\n\n2026. 11. 26. (목) | 연구3동 남측 운동장측 측구 보수               통행 가능\n\n2026. 11. 28. (토) | 연구3동 주변 노면 절삭(철거)        연구3동 주변 주차.차량통행 불가\n\n2026. 11. 30. (월) | 서측순환도로 노면 절삭(철거)\n\n2026. 12. 02. (수) | 연구3동 및 순환도로 전체 아스콘 포장\n\n2026. 12. 04. (금) | 차선도색                         차로 부분 통제 예정\n\n2026. 12. 05. (토) | 차선도색\n\n2026. 12. 06. (일) | 차선도색\n\n※ 차로 부분 동제 기간동안 차량 SHS 가능하나 가급적 안전을 위해 정문\n주차장 및 공동구연구센터, 진리관측 주차장 이용 바랍니다.\n\nㅁ 긍사범위 (회색표시부분)\n\n※ 문의 : 문지캠퍼스운영팀(042-350-6031, sj0408@kaist.ac-kr)\n\n문지캠퍼스운영팀장"
+      },
+      "llm": {
+        "date_start": "2026-11-26",
+        "date_end": "2026-12-06",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "MJ-MAIN",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17955719351580-0.jpeg",
+    "combo": "D-E",
+    "ocr_text_preview": "## [공사안내] 문지캠퍼스 순환도로 재포장공사\n\n다소 불편하시더 라도 양해하여 주시기 바라려 공사가 원활히 진행월 수 있도록 현조하여 주시기 바람니다\n\n=\n\n## 공사내용 및 일정\n\n| 일 자               | 공사내용               | 비 고                  |\n|-------------------|--------------------|----------------------|\n| 2026. 11. 26. (목) | 연구3동 남족 운동장촉 축구 보수 | 통행 가능                |",
+    "gold": {
+      "title": "[공사안내] 문지캠퍼스 서측 순환도로 재포장공사",
+      "date_start": "2026-11-26",
+      "date_end": "2026-12-06",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "문지캠퍼스 서측 순환도로(연구1동/연구2동/연구3동 주변)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## [공사안내] 문지캠퍼스 순환도로 재포장공사",
+        "date_start": "2026-11-26",
+        "date_end": "2026-12-04",
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": "MJ-MAIN",
+        "building_name": "KAIST 문지캠퍼스",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3916433,
+        "lng": 127.399302,
+        "geocode_source": "osm_centroid",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## [공사안내] 문지캠퍼스 순환도로 재포장공사\n\n다소 불편하시더 라도 양해하여 주시기 바라려 공사가 원활히 진행월 수 있도록 현조하여 주시기 바람니다\n\n=\n\n## 공사내용 및 일정\n\n| 일 자               | 공사내용               | 비 고                  |\n|-------------------|--------------------|----------------------|\n| 2026. 11. 26. (목) | 연구3동 남족 운동장촉 축구 보수 | 통행 가능                |\n| 2026. 11. 28. (토) | 연구3동 주변 노면 절사(철거)  | 연구3동 주변 주차 차랗동행   불가 |\n| 2026. 11. 30. (월) |                    | 차로 부분 통제 예정          |\n| 2026. 12 02. (수)  |                    | 차로 부분 통제 예정          |\n| 2026. 12. 04. (금) | 차선도색               | 차로 부분 통제 예정          |\n| 2026. 12 05. (토)  | 차선도색               | 차로 부분 통제 예정          |\n| 2026. 12 06. (일)  | 차선도색               | 차로 부분 통제 예정          |\n\n- 부분 통제 기간동안 정문\n\n## 공사범위 (회색표시부분)\n\n눈의\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-11-26",
+        "date_end": "2026-12-06",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "MJ-MAIN",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17955719351580-0.jpeg",
+    "combo": "D-R",
+    "ocr_text_preview": "## [H하Y운] 문지캠퍼스 서측 순환도로 재포장공사\n\n문지캠퍼스 서측 순환도로재포장공사가아래와 같이 운전자의 안전 작업을위해공사기간동안 도로가부분적으로통제될 예정이오니, 다소불편하시더 라도 양해하여 주시기 바라며 공사가원활히 진행될수있도록협조하여 주시기\n\n아 \\2\n\n## 공사내용및일정\n\n|                   | 공사내용                | 비고               |\n|-------------------|---------------------|------------------|\n| 2026. 11. ",
+    "gold": {
+      "title": "[공사안내] 문지캠퍼스 서측 순환도로 재포장공사",
+      "date_start": "2026-11-26",
+      "date_end": "2026-12-06",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "문지캠퍼스 서측 순환도로(연구1동/연구2동/연구3동 주변)"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## [H하Y운] 문지캠퍼스 서측 순환도로 재포장공사",
+        "date_start": "2026-11-26",
+        "date_end": "2026-12-06",
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": "MJ-MAIN",
+        "building_name": "KAIST 문지캠퍼스",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3916433,
+        "lng": 127.399302,
+        "geocode_source": "osm_centroid",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## [H하Y운] 문지캠퍼스 서측 순환도로 재포장공사\n\n문지캠퍼스 서측 순환도로재포장공사가아래와 같이 운전자의 안전 작업을위해공사기간동안 도로가부분적으로통제될 예정이오니, 다소불편하시더 라도 양해하여 주시기 바라며 공사가원활히 진행될수있도록협조하여 주시기\n\n아 \\2\n\n## 공사내용및일정\n\n|                   | 공사내용                | 비고               |\n|-------------------|---------------------|------------------|\n| 2026. 11. 26. (목) | 연구3동 남측 운동장측 측구 보수  | 통행 가능            |\n| 2026. 11. 28.(토)  | 연구3동 주변 노면 절식(철거)   | 연구3동주변주차,차량통행 불가 |\n| 2026. 11. 30. (월) | 서측순환도로 노면 절삭(철거)    | 차로부분 통제예정        |\n| 2026. 12. 02. (수) | 연구3동 및 순환도로전체아스콘 포장 | 차로부분 통제예정        |\n| 2026. 12.04.(금)   | 차선도색                | 차로부분 통제예정        |\n| 2026. 12. 05. (토) | 차선도색                | 차로부분 통제예정        |\n| 2026. 12. 06. (일) | 차선도색                | 차로부분 통제예정        |\n\n- ※차로부분통제 기간동안 차량통행은가능하나 가급적안전을위해정문 주차장및 공동구연구센터 진리관측주차장 이용바랍니다.\n\n## 공사범위(회색표시부분)\n\n※문의 :문지캠퍼스운영팀(042-350-6031,sj0408@kaist.ac.kr)\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-11-26",
+        "date_end": "2026-12-06",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "MJ-MAIN",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17954161051230-0.jpeg",
+    "combo": "T",
+    "ocr_text_preview": "동 신축공사 콘크리트 타설로\n즈     으 =\n\n설 작업이 아래와 같이 전행될 예정입니다.\n|해 일부 공사 현장 주변이 동제될 예정이오니,\n협조하여 주시기 바랍니다.\n\n다소 불편하시더라도 원활한\n\nO49 명 : dy 연구동 신축공사 콘크리트 타선 작업\n디 일    정 : 2026.11.25.(수) 07:00 ~ 18:00\nO 협조사항\n\n- 공사차량 Foe 인한 구역 내 주차 금지\n\n- 주차 혼잡이 예상되오니, 주변 교내 주차장을 이용하여 주시기 바랍니다.\n\naR 연구동\n\n신축공사 현장\n\n※불편사항 신고 : 시공사(고덕건설) 현장대리",
+    "gold": {
+      "title": "[공사안내] 양자팹 연구동 신축공사 콘크리트 타설로 인한 미래융합소자동 주차장 일부 통제",
+      "date_start": "2026-11-25",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "18:00",
+      "location_text": "미래융합소자동 주차장(양자팹 연구동 신축공사 현장, 나노종합기술원 인근)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": "07:00",
+        "time_end": "18:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17954161051230-0.jpeg",
+    "combo": "D-E",
+    "ocr_text_preview": "## [공사안내] 양자필 연구동 타설로 인한 미래움합소자동 주차장 일부 통제\n\n양자팬  연구동 신축공사 보행자의 예정이오니, 주시기 바람니다.\n\n아 래\n\n- 자 업 명\n- 일\n- 정 : 2026.11.25.(수) 0700 18.00\n\n- 협조사항\n- 공사차량  통행으로 인한 구역 내 주차 금지\n- 주차   혼잡이 예상되오니. 주변 교내   주차장운   이용하여 주시기 바람니다.\n\n건설팀(042-350-2453)\n\n<!-- image -->",
+    "gold": {
+      "title": "[공사안내] 양자팹 연구동 신축공사 콘크리트 타설로 인한 미래융합소자동 주차장 일부 통제",
+      "date_start": "2026-11-25",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "18:00",
+      "location_text": "미래융합소자동 주차장(양자팹 연구동 신축공사 현장, 나노종합기술원 인근)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": "07:00",
+        "time_end": "18:00",
+        "building_code": "E3-3",
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17954161051230-0.jpeg",
+    "combo": "D-R",
+    "ocr_text_preview": "## 안 양 F0 미 일 - \\_\n\n양자팝 연구동신축공사 콘크리트 타설 작업이 아래와 같이 진행될 예정입니다 보행자의 안전과 일부공사현장주변이통제될 예정이오니 다소불편하시더라도 원활한공사가진행될수있도록 록협조하여 주시기 바랍니다\n\n$t2 = 0/ =\n\n작 업명: 양자캡 연구동 신축공사콘크리트 타설작업\n\n- 일\n- 정:2026.11.25.(수)07:00~18:00\n\n- 협조사항\n- -공사차량 통행으로 인한 구역 내 주차 금지\n- -공사현장출입금지펜스 내 진입 금지\n- -주차 혼잡이 예상되오니, 주변 교내 주차장을이용하여 주시기 바랍니",
+    "gold": {
+      "title": "[공사안내] 양자팹 연구동 신축공사 콘크리트 타설로 인한 미래융합소자동 주차장 일부 통제",
+      "date_start": "2026-11-25",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "18:00",
+      "location_text": "미래융합소자동 주차장(양자팹 연구동 신축공사 현장, 나노종합기술원 인근)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-25",
+        "date_end": null,
+        "time_start": "07:00",
+        "time_end": "18:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17950519512100-0.jpeg",
+    "combo": "T",
+    "ocr_text_preview": "[공재] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내\n\n공 사 명 : 원내 중앙로 차선도색공사\n\nB= 2026. 11. 211(토) ~ 2026. 11. 22.(일) [2일간]\n\n＊ 불편사항 신고 : 시설림(042-350-23941, 현장소장(010-9441-5510)",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-21",
+      "date_end": "2026-11-22",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-21",
+        "date_end": "2026-11-22",
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17950519512100-0.jpeg",
+    "combo": "D-E",
+    "ocr_text_preview": "## [공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안\n\n드로가 브분적으로 예정이으니  다스 불편하시\n\n## 아 태\n\n- 일 정 : 2026 11. 21 (트) 2026. 11. 22 (일) [2일간]\n\n- 드색 작업 등안 차선의 절반은 통제되고. 이뤄질 예정입니다:\n\n<!-- image -->",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-21",
+      "date_end": "2026-11-22",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-21",
+        "date_end": "2026-11-22",
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17950519512100-0.jpeg",
+    "combo": "D-R",
+    "ocr_text_preview": "## [공지] H공 중앙로 차선도색공사에 따른 도로 부분 통제 안내\n\n원내 증앙르 차선도색공사가 예정입니다.보행자 및 운전자의 안전과 도르가 부분적으르 통제될 예정이으니 다소 불편하시 더라도 원활한 공사가 진행될 수 있도록협조하여주시기 h\n\n## = 2 =\n\n- 공 사 명 : 원내 증앙로 차선도색공사\n- 일 정: 2026. 11.21.(토)~ 2026. 11. 22.(일)[2일간]\n\n- 협조사항\n- 을 일어융 링을금 을 -\n- – 공사 구간 내 주차를 금지하오니 협조하여 주시기 바랍니다.\n- 을-\n\n<!-- image -->",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-21",
+      "date_end": "2026-11-22",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-21",
+        "date_end": "2026-11-22",
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17945531600740-0.jpeg",
+    "combo": "T",
+    "ocr_text_preview": "[공사안내] 대강당 SSS 산책로 개선공사\n\n대강당 남동측 산책\n\n보행자의 안전과 인\n\n로 개선공사 작업이 아래와 같이 전행될 예정입니다.\n 작업을 위해 일부 공사 현장 주변이 SA 예정이오니,\n할한 공사가 진행될 수 있도록 협조하여 주시기 바랍니다.\n\n= 아 a =\n\nO49 명 : 대강당 남동측 산책로 개선공사\nog   정 : 2026. 11. 16.08) ~ 12. 0403)\n0 협조사항\n\n- 안전사고 예방을 위해 인근 통행 시 보행 안전 유의\n\n행정분관(42)\n\n|\n\npo\nCHZFEH(E15) pana\n\n※불편사항 신고 : 시",
+    "gold": {
+      "title": "[공사안내] 대강당 남동측 산책로 개선공사",
+      "date_start": "2026-11-16",
+      "date_end": "2026-12-04",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "대강당(E15) 남동측 산책로"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "[공사안내] 대강당 SSS 산책로 개선공사",
+        "date_start": "2026-11-16",
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E15",
+        "building_name": "대강당 (E15)",
+        "room": "대강당",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3720482,
+        "lng": 127.363228,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "[공사안내] 대강당 SSS 산책로 개선공사\n\n대강당 남동측 산책\n\n보행자의 안전과 인\n\n로 개선공사 작업이 아래와 같이 전행될 예정입니다.\n 작업을 위해 일부 공사 현장 주변이 SA 예정이오니,\n할한 공사가 진행될 수 있도록 협조하여 주시기 바랍니다.\n\n= 아 a =\n\nO49 명 : 대강당 남동측 산책로 개선공사\nog   정 : 2026. 11. 16.08) ~ 12. 0403)\n0 협조사항\n\n- 안전사고 예방을 위해 인근 통행 시 보행 안전 유의\n\n행정분관(42)\n\n|\n\npo\nCHZFEH(E15) pana\n\n※불편사항 신고 : 시공사(지용종합건설) 현장대리인 (010-9156-8419)\n시설팀(042-350-1465)"
+      },
+      "llm": {
+        "date_start": "2026-11-16",
+        "date_end": "2026-12-04",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "E15",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17945531600740-0.jpeg",
+    "combo": "D-E",
+    "ocr_text_preview": "## [공사안내] 대강당 산책로 개선공사\n\n보행자의 바갑니다.\n\n= 아\n\n- 자 업 명\n- 일\n\n대강당 남동촉 산책로 개선공사\n\n정 : 2026. ~ 12. 04(금)\n\n- 협조사항\n- 인근 통행 시 보행 안전 유의\n\n<!-- image -->\n\n시설팀(042-350-1465)",
+    "gold": {
+      "title": "[공사안내] 대강당 남동측 산책로 개선공사",
+      "date_start": "2026-11-16",
+      "date_end": "2026-12-04",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "대강당(E15) 남동측 산책로"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## [공사안내] 대강당 산책로 개선공사",
+        "date_start": "2026-12-04",
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": false,
+        "building_code": "E15",
+        "building_name": "대강당 (E15)",
+        "room": "대강당",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3720482,
+        "lng": 127.363228,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## [공사안내] 대강당 산책로 개선공사\n\n보행자의 바갑니다.\n\n= 아\n\n- 자 업 명\n- 일\n\n대강당 남동촉 산책로 개선공사\n\n정 : 2026. ~ 12. 04(금)\n\n- 협조사항\n- 인근 통행 시 보행 안전 유의\n\n<!-- image -->\n\n시설팀(042-350-1465)"
+      },
+      "llm": {
+        "date_start": null,
+        "date_end": "2026-12-04",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "E15",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": false,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17945531600740-0.jpeg",
+    "combo": "D-R",
+    "ocr_text_preview": "## [H하Y운] 남동측산책로개선공사\n\nl0to 진행될 예정입니다 보행자의 안전과안전한작업을위해 일부 공사현장주변이혼잡할 예정이오니 수 있도록협조하여 주시기 바랍니다\n\n$tr2 = 70 =\n\n작 업 명: 대강당 남동측 산책로개선공사\n\n- 일\n\n정: 2026. 11. 16.(월) ~12. 04(금)\n\n- 협조사항\n- -안전사고예방을 위해 인근 통행 시 보행 안전 유의\n\n<!-- image -->\n\n※불편사항 신고: 시공사(지용종합건설) 현장대리인(010-9156-8419) 시설팀(042-350-1465)",
+    "gold": {
+      "title": "[공사안내] 대강당 남동측 산책로 개선공사",
+      "date_start": "2026-11-16",
+      "date_end": "2026-12-04",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "대강당(E15) 남동측 산책로"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## [H하Y운] 남동측산책로개선공사",
+        "date_start": "2026-11-16",
+        "date_end": "2026-12-04",
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": "E15",
+        "building_name": "대강당 (E15)",
+        "room": "대강당",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3720482,
+        "lng": 127.363228,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## [H하Y운] 남동측산책로개선공사\n\nl0to 진행될 예정입니다 보행자의 안전과안전한작업을위해 일부 공사현장주변이혼잡할 예정이오니 수 있도록협조하여 주시기 바랍니다\n\n$tr2 = 70 =\n\n작 업 명: 대강당 남동측 산책로개선공사\n\n- 일\n\n정: 2026. 11. 16.(월) ~12. 04(금)\n\n- 협조사항\n- -안전사고예방을 위해 인근 통행 시 보행 안전 유의\n\n<!-- image -->\n\n※불편사항 신고: 시공사(지용종합건설) 현장대리인(010-9156-8419) 시설팀(042-350-1465)"
+      },
+      "llm": {
+        "date_start": "2026-11-16",
+        "date_end": "2026-12-04",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "E15",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17945359650500-0.jpeg",
+    "combo": "T",
+    "ocr_text_preview": "[공사안내] 북측 학생회관[12] 장애인편의시설 보완공사\n\n북측 학생희관0418) 장애인편의시설 보완공사가 아래와 Co} 예정되어 있습니다.\n사기간 중 안전사고 예방과 원활한 공사 전행을 위해 아래와 같이 안내드리오니,\n성원 여러분의 협조를 부탁드립니다.\n\n기 애\n\n= 아 a=\n\nㅁ     8: 북측 하생희관0412) 장애인편의시설 보완공사\no@    정: 2026. 12. 3(목) ~ 2027. 01. 1206) 402 zt\naid\n\n- 안전사고 VPS 위해 인근 동행 시 보행 안전 유의\n- AS 진동이 발생할 수 있으며, 해당 ",
+    "gold": {
+      "title": "[공사안내] 북측 학생회관(N12) 장애인편의시설 보완공사",
+      "date_start": "2026-12-03",
+      "date_end": "2027-01-12",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "카이마루(N11)·북측 학생회관(N12) 연결통로, 북측 학생회관(N12) 1층 화장실"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "[공사안내] 북측 학생회관[12] 장애인편의시설 보완공사",
+        "date_start": "2026-12-03",
+        "date_end": "2027-01-12",
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": "N13-1",
+        "building_name": "장영신 학생회관 (N13-1)",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3729573,
+        "lng": 127.3607129,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "[공사안내] 북측 학생회관[12] 장애인편의시설 보완공사\n\n북측 학생희관0418) 장애인편의시설 보완공사가 아래와 Co} 예정되어 있습니다.\n사기간 중 안전사고 예방과 원활한 공사 전행을 위해 아래와 같이 안내드리오니,\n성원 여러분의 협조를 부탁드립니다.\n\n기 애\n\n= 아 a=\n\nㅁ     8: 북측 하생희관0412) 장애인편의시설 보완공사\no@    정: 2026. 12. 3(목) ~ 2027. 01. 1206) 402 zt\naid\n\n- 안전사고 VPS 위해 인근 동행 시 보행 안전 유의\n- AS 진동이 발생할 수 있으며, 해당 구간은 이동 및 사용 불가\n\n(2 설치 예정)\n\n- 카이마루0811), 북측 학생회관0812) 연결통로\n- 북측 학생희관0812) 1s 화장실\n\n불편사항 신고: 시공사 현장대리인 (010-8824-6945)\n시설팀 (042-350-1466)"
+      },
+      "llm": {
+        "date_start": "2026-12-03",
+        "date_end": "2027-01-12",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "N12",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17945359650500-0.jpeg",
+    "combo": "D-E",
+    "ocr_text_preview": "## [공사안내] 학생회관N12] 장애인편의시설 보완공사\n\n보완공사가 아래와 같이   에정되어   있습니다. 아래와   같이 안내드리오니. 구성원 여러분의 부탁드럽니다.\n\n## 아\n\n- 일 정: 2026. 12. 3(목) ~ 2027. 01. 12(화) 40일간\n- 협조사항\n- 안선사고 예방울 위해 인근 통행 시 보행 안전 유의\n- (웬스 설치\n\n## 위 치\n\n시설팀 (042-350-1466)\n\n<!-- image -->",
+    "gold": {
+      "title": "[공사안내] 북측 학생회관(N12) 장애인편의시설 보완공사",
+      "date_start": "2026-12-03",
+      "date_end": "2027-01-12",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "카이마루(N11)·북측 학생회관(N12) 연결통로, 북측 학생회관(N12) 1층 화장실"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## [공사안내] 학생회관N12] 장애인편의시설 보완공사",
+        "date_start": "2026-12-03",
+        "date_end": "2027-01-12",
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": "N12",
+        "building_name": "학생회관 #2 (N12)",
+        "room": null,
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3741709,
+        "lng": 127.3599448,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## [공사안내] 학생회관N12] 장애인편의시설 보완공사\n\n보완공사가 아래와 같이   에정되어   있습니다. 아래와   같이 안내드리오니. 구성원 여러분의 부탁드럽니다.\n\n## 아\n\n- 일 정: 2026. 12. 3(목) ~ 2027. 01. 12(화) 40일간\n- 협조사항\n- 안선사고 예방울 위해 인근 통행 시 보행 안전 유의\n- (웬스 설치\n\n## 위 치\n\n시설팀 (042-350-1466)\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-12-03",
+        "date_end": "2027-01-12",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "N12",
+        "room": null,
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17945359650500-0.jpeg",
+    "combo": "D-R",
+    "ocr_text_preview": "## [HHωY운] 북측 보완공사\n\n북측학생회관(N12) 장애인편의시설 보완공사가 아래와 같이 예정되어있습니다. 공사기간중안전사고 1예방과원활한공사진행을위해 아래와 같이 구성원 여러분의 의 협조를 부탁드립니다\n\n## = =\n\n- 공 사 명:북측 학생회관(N12) 장애인편의시설보완공사\n- 일 정:2026. 12. 3(목) ~2027. 01. 12(화) 40일간\n- 협조사항\n- -안전사고 예방을위해 인근 통행 시 보행 안전 유의\n- -소음과 진동이발생할 수 있으며, 해당 구간은 이동 및 사용 불가 (흰스 설치 예정)\n\n## 위치\n\n- ",
+    "gold": {
+      "title": "[공사안내] 북측 학생회관(N12) 장애인편의시설 보완공사",
+      "date_start": "2026-12-03",
+      "date_end": "2027-01-12",
+      "time_start": null,
+      "time_end": null,
+      "location_text": "카이마루(N11)·북측 학생회관(N12) 연결통로, 북측 학생회관(N12) 1층 화장실"
+    },
+    "extracted": {
+      "regex": {
+        "id": null,
+        "title": "## [HHωY운] 북측 보완공사",
+        "date_start": "2026-12-03",
+        "date_end": "2027-01-12",
+        "time_start": null,
+        "time_end": null,
+        "is_multiday": true,
+        "building_code": "N12",
+        "building_name": "학생회관 #2 (N12)",
+        "room": "1층 화장실",
+        "location_raw": null,
+        "location_changed": false,
+        "summary": null,
+        "lat": 36.3741709,
+        "lng": 127.3599448,
+        "geocode_source": "osm_entrance",
+        "source_url": null,
+        "image_url": null,
+        "raw_text": "## [HHωY운] 북측 보완공사\n\n북측학생회관(N12) 장애인편의시설 보완공사가 아래와 같이 예정되어있습니다. 공사기간중안전사고 1예방과원활한공사진행을위해 아래와 같이 구성원 여러분의 의 협조를 부탁드립니다\n\n## = =\n\n- 공 사 명:북측 학생회관(N12) 장애인편의시설보완공사\n- 일 정:2026. 12. 3(목) ~2027. 01. 12(화) 40일간\n- 협조사항\n- -안전사고 예방을위해 인근 통행 시 보행 안전 유의\n- -소음과 진동이발생할 수 있으며, 해당 구간은 이동 및 사용 불가 (흰스 설치 예정)\n\n## 위치\n\n- -카이마루(N11),북측 학생회관(N12)연결통로\n- -북측학생회관(N12)1층 화장실\n\n※불편사항 신고: 시공사 현장대리인(010-8824-6945) 시설팀(042-350-1466)\n\n<!-- image -->"
+      },
+      "llm": {
+        "date_start": "2026-12-03",
+        "date_end": "2027-01-12",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "N12",
+        "room": "1층 화장실",
+        "is_multiday": true
+      }
+    },
+    "regex_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17944712443500-0.jpeg",
+    "combo": "T",
+    "ocr_text_preview": "입니다. 브랭자 및 운전자의\n예정이오니, 다소 Beis\n\n주시기 바랍니다.\n\n색공사\n\nfo} 차량 통랭이\n\n＊ 블련사랑 신고 : 시설팀(042-350-23941, 현장소장(010-9441-5510)",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-15",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "17:00",
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": null,
+        "date_end": null,
+        "time_start": null,
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    }
+  },
+  {
+    "image": "portal-17944712443500-0.jpeg",
+    "combo": "D-E",
+    "ocr_text_preview": "## [공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안\n\n드로가 부분적으트 다스 불편하시 스 임드록\n\n## 아 태\n\n- 일 정 : 2026 11. 15 (일) 07.00 17-00\n\n- 드색 작업 등안 차선의 절반은 통제되그 이뤄질 예정입니다:\n\n불편사탕 신고 시절림0-2-330-2394) . 현장스장(010-941-5510)\n\n<!-- image -->",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-15",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "17:00",
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-15",
+        "date_end": null,
+        "time_start": "07:00",
+        "time_end": "17:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17944712443500-0.jpeg",
+    "combo": "D-R",
+    "ocr_text_preview": "## [공지] H공 중앙로 차선도색공사에 따른 도로 부분 통제 안내\n\n원내 증앙르 차선도색공사가 예정입니다.보행자 및 운전자의 안전한 도로가 부분적으르통제될 예정이오니 다소 불편하시 더라도 원활한공사가진행될 일수 있도록협조하여 주시기\n\n## = 아 H2 =\n\n공 사 명: 원내 증앙르 차선도색공사\n\n- 일 정 : 2026. 11. 15.(일)07:00~ 17:00\n\n- 협조사항\n- 을 원 어융 링무을 금 을 -\n- – 공사 구간 내 주차를 금지하오니 협조하여 주시기 바랍니다\n\n※ 불편사항 신고 : 시설팀(042-350-2394),현장",
+    "gold": {
+      "title": "[공지] 원내 중앙로 차선도색공사에 따른 도로 부분 통제 안내",
+      "date_start": "2026-11-15",
+      "date_end": null,
+      "time_start": "07:00",
+      "time_end": "17:00",
+      "location_text": "원내 중앙로(교육지원동~행정동~학술문화관~석박사 학생회관 인근, 정문 방향 공사 구간)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-15",
+        "date_end": null,
+        "time_start": "07:00",
+        "time_end": "17:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17942997566520-0.jpeg",
+    "combo": "T",
+    "ocr_text_preview": "[공사안내] 혁신 디지털 의과학원 신축공사\n콘크리트 타설 작업 안내\n혁신 디지털 의과학원 콘크리트 타설 작업이 아래와 같이 전행될 예정입니다.\nnas] 안전과 안전한 작엄을 위해 일부 공사 현장 주\n다소 불편하시더라도 원활한 공사가 진행될 수 있도\n\n시\n\n주변이 통제될 예정이오니,\n록 협조하여 주시기 바랍니다.\n\n=  of    래  =\nO44 명 : 혁신 디지털 의과학원 신축공사 콘크리트 타설 작업\no@    정 : 2026.11.12.(목) 08:00 ~ 18:00\n0 협조사항\n- 공사현장 출입금지 펜스 내 전입 금지\n\n- 주차",
+    "gold": {
+      "title": "[공사안내] 혁신 디지털 의과학원 신축공사 콘크리트 타설 안내(일부구간 주차통제)",
+      "date_start": "2026-11-12",
+      "date_end": null,
+      "time_start": "08:00",
+      "time_end": "18:00",
+      "location_text": "혁신 디지털 의과학원 신축공사 현장(문지캠퍼스, 대학본관·동물실험동 인근)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-12",
+        "date_end": null,
+        "time_start": "08:00",
+        "time_end": "18:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17942997566520-0.jpeg",
+    "combo": "D-E",
+    "ocr_text_preview": "## [공사안내] 학신 디지털 의과학원 신축공사 타설 작업 안내\n\n보행자의 안전과 에정이오니 주시기\n\n= 아\n\n- 작 업 명\n\n의과하원   신축공사\n\n- 일 징 : 2026.11.12.(목) 08.00 18.00\n- 협조사항\n\n- 공사현장   출입금지\n\n건설팀(042-350-2453)\n\n<!-- image -->",
+    "gold": {
+      "title": "[공사안내] 혁신 디지털 의과학원 신축공사 콘크리트 타설 안내(일부구간 주차통제)",
+      "date_start": "2026-11-12",
+      "date_end": null,
+      "time_start": "08:00",
+      "time_end": "18:00",
+      "location_text": "혁신 디지털 의과학원 신축공사 현장(문지캠퍼스, 대학본관·동물실험동 인근)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-12",
+        "date_end": null,
+        "time_start": "08:00",
+        "time_end": "18:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  },
+  {
+    "image": "portal-17942997566520-0.jpeg",
+    "combo": "D-R",
+    "ocr_text_preview": "## 대 F 5 1\n\n혁신디지털의과학원 콘크리트 타설 작업이 아래와 같이 진행될 예정입니다. 보행자의 안전과 일부공사현장 주변이 통제될 예정이오니 다소불편하시더라도 주시기 바랍니다\n\n래 = =\n\n- 작 업명: 혁신 디지털의과학원 신축공사 콘크리트 타설 작업\n- 일\n- 정:2026.11.12.(목)08:00~18:00\n- 협조사항\n\n- -공사현장 출입금지펜스 내진입금지\n- -주차장일부사용불가\n\n※불편사항 신고: 시공사(광산토건) 현장대리인 김대환 소장(010-8648-0215) 건설팀(042-350-2453)\n\n<!-- image -",
+    "gold": {
+      "title": "[공사안내] 혁신 디지털 의과학원 신축공사 콘크리트 타설 안내(일부구간 주차통제)",
+      "date_start": "2026-11-12",
+      "date_end": null,
+      "time_start": "08:00",
+      "time_end": "18:00",
+      "location_text": "혁신 디지털 의과학원 신축공사 현장(문지캠퍼스, 대학본관·동물실험동 인근)"
+    },
+    "extracted": {
+      "regex": {},
+      "llm": {
+        "date_start": "2026-11-12",
+        "date_end": null,
+        "time_start": "08:00",
+        "time_end": "18:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    },
+    "regex_scores": {
+      "date_start": false,
+      "date_end": true,
+      "time_start": false,
+      "time_end": false
+    },
+    "llm_scores": {
+      "date_start": true,
+      "date_end": true,
+      "time_start": true,
+      "time_end": true
+    }
+  }
+]
