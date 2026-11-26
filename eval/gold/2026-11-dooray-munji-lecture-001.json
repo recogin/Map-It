@@ -1,0 +1,21 @@
+{
+  "id": "2026-11-dooray-munji-lecture-001",
+  "source": "dooray_mail",
+  "raw_text": "[조천식모빌리티대학원 AIS Lab] 세미나 안내 (Seminar Notice), Hanyeol Lee, 2026.11.27(FRI)\n안녕하세요.\n\n조천식모빌리티대학원 AIS Lab (Autonomous and Intelligent Systems Laboratory)에서\nSNU의 이한열 연사님을 모시고 세미나를 개최하고자 하오니\n관련 분야 연구자 분들의 많은 관심과 참석 부탁드립니다.\n\n  연사: 이한열 (SNU)\n  강연 제목: Unified Bayesian Filtering for LiDAR-Inertial Object Mapping, Tracking, and Localization\n  일시: 2026년 11월 27일(금) 오후 1시 30분\n  장소: 문지캠퍼스 L409 (오프라인 강연으로, 현장 참석만 가능)\n\n감사합니다.",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "Unified Bayesian Filtering for LiDAR-Inertial Object Mapping, Tracking, and Localization",
+        "date_start": "2026-11-27",
+        "date_end": null,
+        "time_start": "13:30",
+        "time_end": null,
+        "building_code": "MJ-LECTURE",
+        "room": "L409",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "building_code: '문지캠퍼스 L409'의 'L'은 2026-11-26에 확인한 '강의동' 동 구분자 패턴과 같은 맥락이라 MJ-LECTURE('문지캠퍼스 강의동')가 정답 — MJ-MAIN(캠퍼스 대표 코드)보다 구체적임. room='L409'는 아직 미수정 버그: _ROOM_RE가 'L409'처럼 '호' 접미사 없는 letter+숫자 조합을 못 읽어서 production(id=785)도 room=None임 — L507호/Room L104 수정과 같은 계열이지만 이번엔 '호'가 없어 기존 패턴을 넓혀도 안 잡힘. 일반화하려면 더 많은 실제 사례가 필요해 지금은 수정 보류, docs/OPEN_ITEMS.md에 기록."
+}

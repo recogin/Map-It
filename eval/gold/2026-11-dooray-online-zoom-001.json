@@ -1,0 +1,10 @@
+{
+  "id": "2026-11-dooray-online-zoom-001",
+  "source": "dooray_mail",
+  "raw_text": "[KAIST 바이오혁신경영전문대학원] 2026 FALL. Bio Innovation Management Forum 3회차 안내(11.26목 12:00~)\n안녕하세요.\nKAIST 바이오혁신경영전문대학원입니다.\n\n2026년 가을학기 바이오혁신경영포럼(Bio Innovation Management Forum)을 개최합니다.\n\n이번 포럼은 “Translating Novel Biology into Emerging Drug Targets”를 주제로,\n국내외 바이오 분야 전문가들과 함께 최신 연구 동향과 새로운 신약 타깃 발굴에 대한 다양한 인사이트를 공유하고자 합니다.\n\n세 번째 포럼은 아래와 같이 진행됩니다.\n일시: 2026. 11. 26.(목) 12:00–13:10진행방식: ZOOM | Meeting ID: 845 2813 3881 (https://kaist.zoom.us/j/84528133881)연사: 김진우, KAIST 생명과학과 교수 / CSO, Celliaz주제: Regenerative Medicine for Retinal Degenerative Diseases안내: 본 강연은 영어로 진행됩니다.",
+  "gold": {
+    "is_map_worthy": false,
+    "events": []
+  },
+  "notes": "진행방식: ZOOM — 완전 온라인, 하이브리드/현장 신호 없음. production(id=754)은 is_map_worthy=true·building_code=E6-3로 잘못 저장했었으나, 2026-11-26 _ONLINE_MODE_LABEL_RE 수정으로 지금은 false가 정답(직접 재검증함)."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "2026-11-dooray-matrixhall-001",
+  "source": "dooray_mail",
+  "raw_text": "[공학생물학대학원] 2026 가을학기 공학생물학대학원 정기세미나 안내\n기간: 2026.11.26 16:30:00 ~ 2026.11.26 18:00:00\n장소: KI빌딩(E4) 2층 Matrix Hall\n2026 가을학기 공학생물학대학원 정기세미나를 아래와 같이 안내드리니 많이 참여해 주시면 감사하겠습니다.",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "공학생물학대학원 정기세미나",
+        "date_start": "2026-11-26",
+        "date_end": null,
+        "time_start": "16:30",
+        "time_end": "18:00",
+        "building_code": "E4",
+        "room": "2층 Matrix Hall",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "2026-11-26 발견·수정한 버그 사례 — '2층 Matrix Hall'에서 숫자 '2'가 잘려 production(id=788)은 room='층 Matrix Hall'로 저장돼 있었음(_ROOM_RE의 영문 Hall 패턴이 숫자로 시작 못 해서 '층'부터 매칭 시작). \\d+층 접두 패턴을 Hall 계열 앞에 추가해 지금은 전체 정답."
+}

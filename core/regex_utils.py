@@ -654,6 +654,7 @@ _ROOM_RE = re.compile(
     r'|[가-힣]{1,10}오디토리움'                                                # 층 표기 없이 "양승택오디토리움"만 있는 경우
     r'|대세미나실|소세미나실|중세미나실|대강당|소강당|세미나실|회의실|로비|시청각실|컨퍼런스룸'
     r'|(?<![가-힣])[가-힣]{2,10}홀(?![가-힣])'                                # 층 표기 없이 "터만홀"/"퓨전홀"만 있는 경우(2026-11-01, 학과설명회 데이터 8건 중 7건 재현)
+    r'|\d+층\s*[A-Za-z가-힣][A-Za-z가-힣\s\-]{1,30}\s*Hall\b'                   # 2층 Matrix Hall(2026-11-26 — 층 숫자가 누락되던 버그, 아래 줄보다 먼저 와야 함)
     r'|[A-Za-z가-힣][A-Za-z가-힣\s\-]{1,30}\s*Hall\b',                         # Fusion Hall / Matrix Hall / Concert Hall 등 이름 있는 홀 전부(2026-10-29)
     re.IGNORECASE,
 )
@@ -842,9 +843,13 @@ _NEWSLETTER_SUBJECT_RE = re.compile(r"뉴스레터|newsletter", re.IGNORECASE)
 # 온라인"처럼 행사 진행 방식 자체가 온라인으로 명시돼 있고, 하이브리드/현장
 # 신호가 전혀 없으면 건물 언급과 무관하게 비행사로 본다. 하이브리드 행사(예:
 # "하이브리드 포맷"이라고 밝힌 심포지엄)는 _HYBRID_SIGNAL_RE에 걸려 제외되지
-# 않는다.
+# 않는다. "장소:"/"위치:" 라벨 값 자체가 "온라인 zoom"으로 시작하는 경우도
+# 같이 잡는다(같은 날 ITM Colloquium 공지로 재현) — 값이 "현장 OOO / 온라인
+# Zoom"처럼 오프라인을 먼저 쓰는 하이브리드 표기는 "온라인"으로 시작하지
+# 않아서 안 걸린다.
 _ONLINE_MODE_LABEL_RE = re.compile(
-    r"(?:운영방식|진행방식|참여방식)\s*[:：]\s*(?:온라인|zoom|비대면)", re.IGNORECASE
+    r"(?:운영방식|진행방식|참여방식|장소|위치|venue|location)\s*[:：]\s*(?:온라인|zoom|비대면)",
+    re.IGNORECASE,
 )
 _HYBRID_SIGNAL_RE = re.compile(r"오프라인|하이브리드|현장\s*참석|현장\s*진행", re.IGNORECASE)
 
