@@ -133,13 +133,15 @@ export function checkNotice(text) {
 
 // 제보자가 추가로 적어 준 값을 서버 추출기가 읽는 라벨("기간:"·"시간:"·"장소:") 줄로
 // 원문 뒤에 붙인다. 앞이 아니라 뒤인 이유: 추출기가 첫 줄을 제목으로 쓴다.
+// 원문 없이(F29, 링크만 보낼 때) 추가 값만 있으면 라벨 블록만 돌려준다.
 export function composeSubmission(text, { date, time, place } = {}) {
   const lines = []
   if (date) lines.push(`기간: ${date}`)
   if (time) lines.push(`시간: ${time}`)
   if (place?.trim()) lines.push(`장소: ${place.trim()}`)
   const body = text.trim()
-  return lines.length ? `${body}\n\n[제보자 보완 정보]\n${lines.join('\n')}` : body
+  if (!lines.length) return body
+  return body ? `${body}\n\n[제보자 보완 정보]\n${lines.join('\n')}` : `[제보자 보완 정보]\n${lines.join('\n')}`
 }
 
 export const NOTICE_MAX_LENGTH = 5000 // Worker postSubmission이 5000자에서 자른다

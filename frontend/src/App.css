@@ -3238,6 +3238,60 @@
   color: var(--color-text-muted);
 }
 
+/* F29(2026-11-26) 링크 자동 인식 — 입력 칸 하나에 글이나 링크를 받는다. */
+.report-link-detect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.report-link-pill {
+  align-self: flex-start;
+}
+
+.report-link-domain {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--color-accent);
+}
+
+/* 링크만 보낼 때 "날짜·장소를 알면 적어 주세요 (선택)" 접힌 칸 */
+.report-disclosure {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.report-disclosure-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: none;
+  background: none;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.report-disclosure-chevron {
+  transition: transform 0.15s ease-out;
+}
+
+.report-disclosure-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.report-disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: 0 var(--spacing-lg) var(--spacing-lg);
+}
+
 .report-done-actions {
   display: flex;
   flex-direction: column;

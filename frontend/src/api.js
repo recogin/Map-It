@@ -96,13 +96,13 @@ export function sendFeedback(message) {
   }).then(handle)
 }
 
-// 행사 제보 — 공지 원문을 제출 큐에 넣는다(docs/IMPLEMENTATION.md §4-10). 바로 지도에
-// 올라가지 않고 매시 한 번 처리된다. email을 남기면 처리 결과가 메일로 간다.
-// Worker 전용 — 로컬 FastAPI에는 이 엔드포인트가 없어 실패 화면이 뜬다.
-export function submitEvent({ text, email }) {
+// 행사 제보 — 공지 원문이나 링크(또는 둘 다)를 제출 큐에 넣는다(docs/IMPLEMENTATION.md
+// §4-10, F29). 바로 지도에 올라가지 않고 매시 한 번 처리된다. email을 남기면 처리 결과가
+// 메일로 간다. Worker 전용 — 로컬 FastAPI에는 이 엔드포인트가 없어 실패 화면이 뜬다.
+export function submitEvent({ text, url, email }) {
   return fetch(`${BASE}/submissions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, email: email || undefined }),
+    body: JSON.stringify({ text: text || undefined, url: url || undefined, email: email || undefined }),
   }).then(handle)
 }
