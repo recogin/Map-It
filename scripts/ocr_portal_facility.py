@@ -27,16 +27,13 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
+import core.ocr  # noqa: F401 — import만으로 pytesseract.tesseract_cmd를 플랫폼별 기본값으로 설정(2026-11-26, 중복 하드코딩 제거)
 from core.crawler import login_and_get_driver
 from core.extractor_regex import extract_events_regex
 
 load_dotenv()
 
 BOARD_URL = "https://portal.kaist.ac.kr/kaist/portal/board/adm/107"
-
-pytesseract.pytesseract.tesseract_cmd = os.getenv(
-    "TESSERACT_CMD", r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
 
 
 def list_posts(driver, limit: int) -> list[tuple[str, str]]:

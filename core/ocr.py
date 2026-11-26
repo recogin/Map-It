@@ -9,14 +9,21 @@ scripts/ocr_portal_facility.py가 먼저 썼던 pytesseract 설정을 뽑아서 
 
 import io
 import os
+import platform
 
 import pytesseract
 import requests
 from PIL import Image
 
-pytesseract.pytesseract.tesseract_cmd = os.getenv(
-    "TESSERACT_CMD", r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+# TESSERACT_CMD 안 주면 윈도우 기본 설치 경로를 썼는데, GitHub Actions
+# 러너(리눅스)에서는 이 경로가 존재하지 않아 바이너리를 apt-get으로 설치해도
+# pytesseract가 못 찾았다(2026-11-26 발견 — 2026-11-22 ingest.yml에 tesseract-ocr
+# 설치 단계를 추가했지만 이 하드코딩 때문에 여전히 안 됐을 것). 리눅스는 PATH에
+# 있는 "tesseract"를 그대로 쓰게 플랫폼별 기본값을 나눈다.
+_DEFAULT_TESSERACT_CMD = (
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe" if platform.system() == "Windows" else "tesseract"
 )
+pytesseract.pytesseract.tesseract_cmd = os.getenv("TESSERACT_CMD", _DEFAULT_TESSERACT_CMD)
 
 
 def ocr_image_bytes(payload: bytes) -> str:

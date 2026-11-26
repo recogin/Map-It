@@ -18,6 +18,7 @@ PC(16GB, 여유 2.5GB대)에서 OOM이 났다. 기본은 rapidocr만 돌리고,
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -37,7 +38,13 @@ EXPERIMENTS_DIR = Path(__file__).parent
 GOLD_DIR = EXPERIMENTS_DIR / "ocr_gold"
 IMAGES_DIR = GOLD_DIR / "images"
 REPORTS_DIR = EXPERIMENTS_DIR / "reports"
-DOCLING_PYTHON = EXPERIMENTS_DIR.parent.parent / "venv-docling" / "Scripts" / "python.exe"
+# 로컬(윈도우)은 메인 requirements.txt 오염 금지(§0)라 별도 venv-docling을 쓰지만,
+# CI 러너는 어차피 매 실행 새로 깔리는 일회성 환경이라 같은 인터프리터에 둘 다
+# 설치해도 되고, Windows Scripts/python.exe 경로 자체가 안 맞는다(리눅스는 bin/python)
+# — MAPIT_DOCLING_PYTHON 환경변수로 오버라이드 가능하게 하고(.github/workflows의
+# 일회성 실험 워크플로가 이걸 sys.executable로 지정), 없으면 로컬 기본 경로를 쓴다.
+_DEFAULT_DOCLING_PYTHON = EXPERIMENTS_DIR.parent.parent / "venv-docling" / "Scripts" / "python.exe"
+DOCLING_PYTHON = Path(os.environ.get("MAPIT_DOCLING_PYTHON", _DEFAULT_DOCLING_PYTHON))
 
 FIELDS = ["date_start", "date_end", "time_start", "time_end"]
 
