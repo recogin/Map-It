@@ -524,6 +524,45 @@ JSON 한 줄로만 답하세요:
 "is_multiday": true 또는 false}"""
 
 
+# 공사/통제 전용 추출(2026-11-26, 대전 전체 확장 검토 중 실험). extract_datetime_location()은
+# "행사" 프레임이 프롬프트에 박혀있어서 공사 공고를 넣으면 "행사가 아니다"고
+# 판단해 전부 null로 답함(core.regex_utils.is_map_worthy가 공사 공고를 일부러
+# 거르는 것과 같은 벽을 LLM이 암묵적으로 다시 만남) — building_code도 KAIST
+# Building Dictionary 한정이라 대전 시내 도로구간엔 고를 게 없음. 이 함수는
+# "행사냐 아니냐" 판단을 아예 안 시키고, 공사 프로젝트 하나와 그 안의 통제구간
+# 여러 개(날짜가 서로 다를 수 있음)를 그대로 구조화만 시킨다. 아직 운영 스크립트
+# 없음 — 이 소스용 수집기 자체가 아직 없어서 실험 중(docs/OPEN_ITEMS.md 참고).
+EXTRACT_CONSTRUCTION_SYSTEM_PROMPT = """당신은 대전시 공사/통제 공고 원문에서 공사 프로젝트 정보를 구조화합니다.
+이게 "행사"인지 아닌지는 판단하지 마세요 — 공사 공고라는 전제로 보이는 그대로
+뽑으면 됩니다.
+
+project_name: 공사명(예: "1공구", "대덕대교 교량개축공사" 등 원문에 쓰인 그대로).
+location_description: 공사 위치/구간을 원문 표현 그대로(도로명, 지역, "A~B" 구간
+표기 포함). KAIST 건물코드 같은 개념이 없으니 지어내지 말고 원문 그대로만.
+date_start/date_end: 전체 공사기간(YYYY-MM-DD). 연도가 "΄24"처럼 2자리거나
+아포스트로피가 붙어도 20XX년으로 해석하세요. 일(day)이 안 쓰여 있으면
+date_end는 그 달의 말일이 아니라 null입니다(day 없는 날짜를 지어내지 마세요).
+
+segments: 통제구간/통제기간이 공사 전체기간과 별도로 여러 개 있으면 각각을
+{"location_description", "date_start", "date_end"}로 나눠 담으세요(날짜가
+전체 공사기간과 같거나 구간이 하나뿐이면 segments는 빈 배열).
+
+JSON 한 줄로만 답하세요:
+{"project_name": "..." 또는 null, "location_description": "..." 또는 null,
+"date_start": "YYYY-MM-DD" 또는 null, "date_end": "YYYY-MM-DD" 또는 null,
+"segments": [{"location_description": "...", "date_start": "..." 또는 null, "date_end": "..." 또는 null}]}"""
+
+
+def extract_construction_info(raw_text: str) -> dict:
+    """
+    공사/통제 공고 원문에서 프로젝트명·구간·기간·하위 통제구간을 뽑는다.
+    extract_datetime_location()과 달리 "행사" 프레임이 없고 KAIST Building
+    Dictionary에 묶이지 않는다. {"project_name", "location_description",
+    "date_start", "date_end", "segments"}. 재시도 소진 후에도 실패하면 LlmTsError.
+    """
+    return _chat(EXTRACT_CONSTRUCTION_SYSTEM_PROMPT, f"원문:\n{raw_text}")
+
+
 def extract_datetime_location(raw_text: str, today: str | None = None) -> dict:
     """
     정규식 값과 무관하게 원문만 보고 독립적으로 날짜/시간/장소를 추출한다.
