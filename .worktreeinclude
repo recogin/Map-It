@@ -1,0 +1,12 @@
+# Gitignored files Claude Code copies into each new worktree.
+# Shared logs (docs/PROJECT_LOG.md, docs/OPEN_ITEMS.md) are NOT copied on purpose:
+# copies would diverge. Worktrees edit the main-folder originals by absolute path
+# (see root CLAUDE.md "worktree 운영").
+CLAUDE.md
+api/CLAUDE.md
+core/CLAUDE.md
+deploy/CLAUDE.md
+frontend/CLAUDE.md
+scripts/CLAUDE.md
+.env
+frontend/.env

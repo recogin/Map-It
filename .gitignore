@@ -238,6 +238,7 @@ docs/HANDOFF.md
 docs/PRE_SEMESTER_TASKS.md
 docs/OPEN_ITEMS.md
 docs/FIELD_SURVEY.md
+docs/EXPERIMENTS_JEV_DOCLING.md
 
 # 손으로 모아둔 "추가할 건물" 후보 메모 — 내부 작업 노트 (2026-09-09 추적 해제).
 # 코드가 참조하지 않음. 반영되면 building_aliases.json에 들어가고 이 파일은 정리됨.
@@ -303,3 +304,10 @@ mapit-backup-*.zip
 # IRB(기관윤리심의) 신청 서류 — 개인정보·연구계획 초안이라 공개 레포에 안 올림
 # (2026-11-18).
 docs/IRB_*
+
+# Playwright MCP가 실클릭 검증 중 레포 루트에 남기는 콘솔 로그·스냅샷·스크린샷
+# (2026-11-26).
+.playwright-mcp/
+
+# Jev·Docling 비교 실험용 별도 venv (docs/EXPERIMENTS_JEV_DOCLING.md §3-2, 2026-11-26)
+venv-docling/
