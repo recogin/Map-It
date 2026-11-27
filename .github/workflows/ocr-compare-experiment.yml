@@ -33,6 +33,12 @@ jobs:
         run: |
           pip install -r requirements.txt
           pip install -r eval/experiments/requirements-exp.txt
+      - name: 설치 용량 측정 (§3-5 요구사항 — job 로그에서 수동으로 리포트에 옮김)
+        run: |
+          echo "=== tesseract-ocr 설치 용량 ==="
+          dpkg -s tesseract-ocr tesseract-ocr-kor | grep -E "^(Package|Installed-Size)"
+          echo "=== Docling 스택(docling/easyocr/rapidocr/torch 등) 설치 용량 ==="
+          du -sh "$(python -c 'import site; print(site.getsitepackages()[0])')"
       - name: 실행
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}

@@ -22,6 +22,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 from datetime import datetime
 from pathlib import Path
@@ -132,21 +133,24 @@ def main() -> None:
         gold = case["gold"]
 
         for combo in combos:
+            start = time.perf_counter()
             if combo == "T":
                 text = ocr_tesseract(image_path)
             elif combo == "D-E":
                 text = ocr_docling(image_path, "easyocr")
             else:
                 text = ocr_docling(image_path, "rapidocr")
+            ocr_seconds = time.perf_counter() - start
 
             if text is None:
-                rows.append({"image": case["image"], "combo": combo, "skipped": True})
+                rows.append({"image": case["image"], "combo": combo, "skipped": True, "ocr_seconds": ocr_seconds})
                 continue
 
             extracted = run_extractors(text, args.skip_llm)
             row = {
                 "image": case["image"],
                 "combo": combo,
+                "ocr_seconds": round(ocr_seconds, 2),
                 "ocr_text_preview": text[:300],
                 "gold": gold,
                 "extracted": extracted,
@@ -155,7 +159,7 @@ def main() -> None:
             if "llm" in extracted and "error" not in extracted["llm"]:
                 row["llm_scores"] = score_fields(extracted["llm"], gold)
             rows.append(row)
-            print(f"  {combo}: regex={row['regex_scores']}")
+            print(f"  {combo}: {ocr_seconds:.1f}s regex={row['regex_scores']}")
 
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     out_path = REPORTS_DIR / f"ocr_compare_{datetime.now():%Y%m%d_%H%M%S}.json"
@@ -182,6 +186,9 @@ def build_summary(rows: list[dict], combos: list[str], out_path: Path) -> None:
                 llm_hits = sum(1 for r in llm_rows if r["llm_scores"].get(field))
                 line += f" | llm {field}: {llm_hits}/{len(llm_rows)}"
             lines.append(line)
+        durations = [r["ocr_seconds"] for r in combo_rows if "ocr_seconds" in r]
+        if durations:
+            lines.append(f"- 이미지당 평균 처리 시간: {sum(durations) / len(durations):.1f}초 (최대 {max(durations):.1f}초)")
         lines.append("")
     out_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"요약 리포트 저장: {out_path}")
