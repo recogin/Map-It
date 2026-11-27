@@ -45,12 +45,18 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+          # core.dedup.find_duplicate()의 2차 LLM 판정(core.llm_ts.verify_duplicate)이
+          # GOOGLE_API_KEY 없이는 TS_BASE_URL도 없어서 KeyError로 매번 조용히 실패하고
+          # "중복 아님"으로 넘어갔음(2026-11-27 발견 — #778/#786 중복 재현 중 확인,
+          # GOOGLE_API_KEY 시크릿 자체가 11/26에야 생겨서 그 전엔 아예 불가능했음).
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: |
           python -m scripts.ingest_dooray
           python -m scripts.push_to_d1
       - name: 사용자 제출 큐 처리 → D1 + 이메일 알림
         env:
           PYTHONUNBUFFERED: "1"
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }} # find_duplicate() 2차 LLM 판정용, 위와 같은 이유
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}

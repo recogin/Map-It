@@ -33,6 +33,9 @@ jobs:
                                  # 로그 타임스탬프로 실행 순서를 못 읽음(2026-10-11 확인)
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
           MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
+          # core.dedup.find_duplicate()의 2차 LLM 판정이 이거 없이는 매번 조용히
+          # 실패해서 "중복 아님"으로 넘어감(2026-11-27 발견, ingest.yml과 같은 문제).
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: |
           python -m scripts.ingest_public_boards
           python -m scripts.push_to_d1
@@ -110,6 +113,7 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           MAPIT_WORKER_URL: ${{ secrets.MAPIT_WORKER_URL }}
           MAPIT_INGEST_SECRET: ${{ secrets.MAPIT_INGEST_SECRET }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }} # find_duplicate() 2차 LLM 판정용
         run: |
           python -m scripts.ingest_seminars
           python -m scripts.push_to_d1
