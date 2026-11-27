@@ -50,6 +50,19 @@ def test_same_time_and_location_but_llm_says_different_event():
     assert result is None
 
 
+def test_different_time_same_date_location_still_asks_llm():
+    """2026-11-27 — "일정 변경(reminder)" 메일이 시간을 바꿔서 재발송되면 시간이
+    달라서 예전엔 2단계 자체가 안 걸렸음(#785/#795 실사례, 시간만 13:30→14:00로
+    바뀜). 날짜·장소만 같아도 LLM에 물어봐야 한다."""
+    existing = [{
+        "title": "AI 세미나", "date_start": "2026-11-11", "time_start": "13:30",
+        "building_code": "E6-2", "raw_text": "기존 본문",
+    }]
+    event = _event(title="인공지능 강연회", time_start="14:00")
+    result = find_duplicate(event, "새 본문", existing, verify_fn=lambda a, b: {"same_event": True})
+    assert result == existing[0]
+
+
 def test_same_time_location_without_verify_fn_is_not_checked():
     """verify_fn을 안 넘기면(LLM 없는 호출부) 2단계는 건너뛰고 중복 아님으로."""
     existing = [{

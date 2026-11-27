@@ -52,7 +52,15 @@ def load_existing_markers() -> list[dict]:
             resp.raise_for_status()
             existing += resp.json()
         except Exception as e:
-            print(f"[dedup] D1 마커 조회 실패, 로컬 DB만 비교: {e}")
+            # CI 러너는 로컬 DB가 매번 빈 채로 시작해서(모듈 docstring) 이게
+            # 실패하면 find_duplicate()가 사실상 기존 마커를 하나도 못 보고
+            # 돈다 — 콘솔 print만으로는 워크플로 로그를 직접 열어보기 전엔
+            # 아무도 모름(2026-11-27, #785/#795 reminder 메일 중복 재발로
+            # 의심됨 — 제목 토큰 자체는 겹쳤어야 했는데 안 겹친 걸로 처리된 걸
+            # 보면 existing이 비어 있었을 가능성이 높음). Slack으로도 알림.
+            message = f"[dedup] D1 마커 조회 실패, 로컬 DB만 비교(중복 판정 못 할 수 있음): {e}"
+            print(message)
+            notify_slack(f"⚠️ {message}")
     return existing
 
 
@@ -71,8 +79,15 @@ def find_duplicate(event, raw_text: str, existing: list[dict], verify_fn=None) -
     같은 행사로 보이면 그 기존 마커 dict를, 아니면 None을 돌려준다.
 
     verify_fn(raw_text_a, raw_text_b) -> {"same_event": bool, ...}를 넘기면
-    2단계(시간/장소 일치, 제목 불일치) 판정에 쓴다 — core.llm_ts.verify_duplicate
+    2단계(날짜/장소 일치, 제목 불일치) 판정에 쓴다 — core.llm_ts.verify_duplicate
     가 이 모양. 안 넘기면 2단계는 건너뛰고 1단계(제목 토큰)만 본다.
+
+    2단계는 시간 일치를 더는 요구하지 않는다(2026-11-27, map-it-backend 발견—
+    "일정 변경(reminder)" 메일이 시간을 바꿔서 재발송되면 시간이 달라서 2단계
+    조건 자체가 안 걸렸음, #785/#795). 날짜+장소만 같아도 LLM에 물어보고,
+    "같은 행사인지"는 LLM이 원문 내용으로 직접 판단하게 한다 — 시간 일치를
+    선결 조건으로 빼도 호출이 조금 늘어날 뿐, 오탐 위험은 LLM 판단 몫이라
+    커지지 않는다.
     """
     tokens = _title_tokens(event.title)
     for m in existing:
@@ -82,11 +97,10 @@ def find_duplicate(event, raw_text: str, existing: list[dict], verify_fn=None) -
         if tokens & _title_tokens(m.get("title")):
             return m
 
-        time_match = bool(event.time_start) and event.time_start == m.get("time_start")
         loc_match = _same_location(
             event.building_code, event.location_raw, m.get("building_code"), m.get("location_raw")
         )
-        if time_match and loc_match and verify_fn is not None:
+        if loc_match and verify_fn is not None:
             try:
                 result = verify_fn(raw_text, m.get("raw_text") or "")
             except Exception as e:  # noqa: BLE001 — LLM 실패는 중복 아님으로(보수적)
