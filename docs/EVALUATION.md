@@ -178,11 +178,15 @@ precision 0.80 / recall 0.60 — 이 둘을 나눠 봐야 "안 내놓는 게 문
 **OCR 엔진 비교(실험적, docs/EXPERIMENTS_JEV_DOCLING.md §3).** Tesseract vs
 Docling(+EasyOCR/+RapidOCR) 27장 비교(랩탑 메모리 제약으로 일회성 GitHub Actions
 워크플로 `ocr-compare-experiment.yml`에서 실행)에서, 세 엔진 모두 regex보다
-블라인드 LLM 추출이 크게 나았고(OCR 노이즈에 라벨 기반 정규식이 약함),
-Docling+RapidOCR 조합이 regex·LLM 양쪽에서 가장 안정적으로 최고 또는 동률이었습니다.
-RapidOCR이 EasyOCR과 정확도는 비슷하면서 메모리를 덜 써 더 실용적입니다. 운영 OCR
-엔진 교체는 사용자 결정 전까지 보류(문서 §3-5 체크포인트). 상세 수치는
-`docs/PROJECT_LOG.md` #68.
+블라인드 LLM 추출이 크게 나았고(OCR 노이즈에 라벨 기반 정규식이 약함), 한국어
+위주 공지에서는 Docling+RapidOCR 조합이 regex·LLM 양쪽에서 가장 안정적으로
+최고 또는 동률이었습니다. 다만 영문 위주 포스터에서는 RapidOCR이 "한 번에 한
+언어만" 처리하는 한계로 사실상 실패했습니다(한국어만 쓰고 영어를 무시) — Tesseract의
+"kor+eng" 동시 처리가 이 경우엔 더 안정적입니다. 설치 용량도 Tesseract 약 2.8MB
+대비 Docling 스택 6.5GB(약 2300배), 이미지당 처리 시간도 Tesseract 5.1초 대비
+Docling 26.8~91.4초(18~30배, 모델을 매번 새로 로드해서 더 느림)로 운영 전환엔
+무거운 비용입니다. 운영 OCR 엔진 교체는 사용자 결정 전까지 보류(문서 §3-5
+체크포인트). 상세 수치는 `docs/PROJECT_LOG.md` #68.
 
 ---
 
