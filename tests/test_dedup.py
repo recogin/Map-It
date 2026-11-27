@@ -73,6 +73,32 @@ def test_llm_failure_is_conservative_not_duplicate():
     assert find_duplicate(event, "새 본문", existing, verify_fn=_always_fail) is None
 
 
+def test_llm_failure_notifies_slack(monkeypatch):
+    """2026-11-27 — 조용히 넘어가면 GOOGLE_API_KEY 누락·429 같은 문제가 반복돼도
+    눈치채기 어려움(map-it-backend 발견). 판정은 그대로 보수적으로 처리하되
+    Slack으로는 알려야 함."""
+    notified = {}
+
+    def _fake_notify(message):
+        notified["message"] = message
+
+    monkeypatch.setattr("core.dedup.notify_slack", _fake_notify)
+
+    existing = [{
+        "title": "AI 세미나", "date_start": "2026-11-11", "time_start": "16:00",
+        "building_code": "E6-2", "raw_text": "기존 본문", "id": 123,
+    }]
+    event = _event(title="인공지능 강연회")
+
+    def _always_fail(a, b):
+        raise RuntimeError("LLM 호출 실패")
+
+    find_duplicate(event, "새 본문", existing, verify_fn=_always_fail)
+
+    assert "message" in notified
+    assert "123" in notified["message"]
+
+
 def test_location_match_via_location_raw_when_no_building_code():
     existing = [{
         "title": "AI 세미나", "date_start": "2026-11-11", "time_start": "16:00",

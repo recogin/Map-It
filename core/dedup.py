@@ -24,6 +24,7 @@ import re
 
 import requests
 
+from core.notify import notify_slack
 from core.ttl_manager import get_active_markers
 
 _TITLE_TOKEN_RE = re.compile(r"[가-힣A-Za-z]{4,}")
@@ -88,7 +89,16 @@ def find_duplicate(event, raw_text: str, existing: list[dict], verify_fn=None) -
         if time_match and loc_match and verify_fn is not None:
             try:
                 result = verify_fn(raw_text, m.get("raw_text") or "")
-            except Exception:  # noqa: BLE001 — LLM 실패는 중복 아님으로(보수적)
+            except Exception as e:  # noqa: BLE001 — LLM 실패는 중복 아님으로(보수적)
+                # 조용히 넘어가면 GOOGLE_API_KEY 누락·Gemini 429 같은 문제가 계속
+                # 반복돼도 눈치채기 어려움(2026-11-27, map-it-backend 발견) — 판정
+                # 자체는 그대로 보수적으로 "중복 아님" 처리하되, 애매한 건이었다는
+                # 사실은 Slack으로 사람에게 알려서 수동 확인 기회를 준다.
+                notify_slack(
+                    f"⚠️ 중복 2차 판정(LLM) 실패 — 중복 아님으로 보수 처리함. "
+                    f"새 마커 '{event.title}' vs 기존 #{m.get('id')} '{m.get('title')}'. "
+                    f"오류: {e}"
+                )
                 continue
             if isinstance(result, dict) and result.get("same_event") is True:
                 return m
