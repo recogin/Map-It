@@ -78,8 +78,7 @@ run without KVPN, while the department LLM requires it. See
 
 ### Screenshots
 
-These are 2026-10-18 snapshots; the current interface has since added category/food filters
-and category-specific pins, so the images do not show all current features.
+These are 2026-12-02 snapshots of the live service.
 
 | Map with live markers | Marker detail |
 | --- | --- |
