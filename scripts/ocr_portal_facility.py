@@ -15,21 +15,18 @@ DB write 없음 — 테스트 단계(2026-10-30 사용자 결정). 결과가 괜
 """
 
 import argparse
-import io
 import os
 from datetime import datetime
 
-import pytesseract
 import requests
 from dotenv import load_dotenv
-from PIL import Image
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-import core.ocr  # noqa: F401 — import만으로 pytesseract.tesseract_cmd를 플랫폼별 기본값으로 설정(2026-11-26, 중복 하드코딩 제거)
 from core.crawler import login_and_get_driver
 from core.extractor_regex import extract_events_regex
+from core.ocr import ocr_image_bytes  # 전처리+psm 튜닝(2026-12-02)까지 같이 재사용
 
 load_dotenv()
 
@@ -67,8 +64,7 @@ def ocr_post(driver, cookies: dict, pst_no: str) -> tuple[str, str]:
         if not src:
             continue
         resp = requests.get(src, cookies=cookies, timeout=30)
-        image = Image.open(io.BytesIO(resp.content))
-        ocr_chunks.append(pytesseract.image_to_string(image, lang="kor+eng").strip())
+        ocr_chunks.append(ocr_image_bytes(resp.content))
     return body_text, "\n---\n".join(ocr_chunks)
 
 
