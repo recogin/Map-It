@@ -248,6 +248,16 @@ def test_is_map_worthy_recognizes_session_keyword():
     )
 
 
+def test_is_map_worthy_recognizes_colloquium_alt_spelling():
+    """2026-12-02, 인문사회융합과학대학 12월 행사 안내 포스터 재현 — "콜로키움"만
+    있던 _EVENT_RE에 흔히 쓰는 표기 "콜로퀴움"이 없어서 콜로키움류 공지가 통째로
+    걸러질 뻔함(이 포스터는 라벨에 "행사" 단어가 따로 있어서 실제로는 안 걸렸지만,
+    "콜로퀴움" 제목 한 줄만 있는 공지라면 걸러졌을 조합)."""
+    from core.regex_utils import is_map_worthy
+
+    assert is_map_worthy("콜로퀴움: 좋은 삶을 위한 기술\n장소: N4동 1433호")
+
+
 def test_is_map_worthy_rejects_newsletter_even_with_real_event_mentioned_inside():
     """2026-10-30 실사례 — "KAIST 우주연구원 뉴스레터 2026-10월호": 본문에 실제
     세미나 소개(건물명 포함)가 섞여 있어서 기존 로직이 통과시켰고, 흩어진 날짜들의

@@ -30,7 +30,7 @@ from core.ttl_manager import get_active_markers
 _TITLE_TOKEN_RE = re.compile(r"[가-힣A-Za-z]{4,}")
 _GENERIC_TOKENS = {
     "KAIST", "SEMINAR", "WORKSHOP", "LECTURE", "SPECIAL", "SYMPOSIUM",
-    "카이스트", "심포지엄", "오리엔테이션", "컨퍼런스", "콜로키움",
+    "카이스트", "심포지엄", "오리엔테이션", "컨퍼런스", "콜로키움", "콜로퀴움",
 }
 
 

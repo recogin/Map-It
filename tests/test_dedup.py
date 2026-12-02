@@ -23,6 +23,26 @@ def test_title_token_overlap_is_duplicate_without_llm():
     assert find_duplicate(event, "본문", existing) == existing[0]
 
 
+def test_generic_colloquium_label_alone_is_not_a_title_match():
+    """2026-12-02 재현 — "콜로퀴움"(콜로키움의 흔한 대체 표기)이 _GENERIC_TOKENS에
+    없어서, 같은 날짜의 서로 다른 두 콜로키움 행사가 그 단어 하나만 겹친다는
+    이유로 중복 처리돼 실제 행사(XR² 멀티모달 콜로퀴움) 하나가 조용히 사라짐
+    (인문사회융합과학대학 12월 행사 안내 수동 등록 중 발견, 기존 마커
+    "[AI대학 콜로퀴움] Ecological AI for Health and Wellness"와 충돌)."""
+    existing = [{
+        "title": "[AI대학 콜로퀴움] Ecological AI for Health and Wellness",
+        "date_start": "2026-12-01",
+        "building_code": "E3-1",
+    }]
+    event = _event(
+        title="콜로퀴움: XR² 멀티모달 XR로 열어가는 인간-AI 상호학습",
+        date_start="2026-12-01",
+        time_start="16:00",
+        building_code="N25",
+    )
+    assert find_duplicate(event, "본문", existing) is None
+
+
 def test_different_title_different_date_is_not_duplicate():
     existing = [{"title": "전혀 다른 행사", "date_start": "2026-11-10"}]
     event = _event(title="원래 제목")
