@@ -34,3 +34,4 @@ pillow
 
 # 테스트용
 pytest
+httpx  # fastapi.testclient.TestClient가 내부적으로 씀(2026-12-02, tests/test_api.py)
