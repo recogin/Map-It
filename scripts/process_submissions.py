@@ -36,6 +36,7 @@ import requests
 from dotenv import load_dotenv
 
 from core.crawler import NoticeFetchError, fetch_notice_text
+from core.db import MarkerRecord, SessionLocal
 from core.dedup import find_duplicate, load_existing_markers
 from core.extractor import extract_events
 from core.llm_ts import verify_duplicate
@@ -210,7 +211,8 @@ def process_once(
                 print(f"  메일 발송 실패({outcome['email']}): {e}")
 
     if enrich and marker_ids:
-        enrich_submission_markers(worker_url, secret, marker_ids)
+        d1_ids = _resolve_d1_ids(worker_url, secret, marker_ids)
+        enrich_submission_markers(worker_url, secret, d1_ids)
 
     failed = [o for o in outcomes if o["status"] == "failed"]
     done_count = sum(1 for o in outcomes if o["status"] == "done")
@@ -220,6 +222,46 @@ def process_once(
         for o in failed:
             print(f"  - #{o['id']}: {o['result']}")
     return len(outcomes)
+
+
+def _resolve_d1_ids(worker_url: str, secret: str, local_marker_ids: list[int]) -> list[int]:
+    """로컬 markers.db의 id는 D1의 id와 전혀 다른 시퀀스다(D1은 natural_key로
+    upsert하면서 자기 autoincrement를 새로 매김, POST /admin/ingest 응답도 id
+    매핑을 안 돌려줌) — 2026-12-02, 동아리연합회 인스타 캘린더 수동 등록 중
+    enrich_submission_markers(local_marker_ids)가 아무것도 못 찾는 걸로 발견.
+    로컬 DB가 비어있는 채 한 번만 도는 상황이 아니면(실제로는 오래 누적된
+    로컬 DB라 둘이 거의 항상 어긋남) 지금까지 운영 제보 보강이 조용히 전부
+    안 됐을 가능성이 있음. source_url(있으면)·없으면 (title, date_start)로
+    실제 D1 id를 되찾는다."""
+    with SessionLocal() as session:
+        local_rows = [
+            (m.source_url, m.title, m.date_start)
+            for m in session.query(MarkerRecord).filter(MarkerRecord.id.in_(local_marker_ids)).all()
+        ]
+
+    try:
+        response = requests.get(
+            f"{worker_url}/admin/markers",
+            headers={"Authorization": f"Bearer {secret}"},
+            timeout=20,
+        )
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        print(f"D1 id 조회 실패; 보강을 건너뜁니다: {e}")
+        return []
+
+    remote = response.json()
+    by_source_url = {m["source_url"]: m["id"] for m in remote if m.get("source_url")}
+    by_title_date = {(m.get("title"), m.get("date_start")): m["id"] for m in remote}
+
+    resolved = []
+    for source_url, title, date_start in local_rows:
+        d1_id = by_source_url.get(source_url) if source_url else None
+        if d1_id is None:
+            d1_id = by_title_date.get((title, date_start))
+        if d1_id is not None:
+            resolved.append(d1_id)
+    return resolved
 
 
 def enrich_submission_markers(worker_url: str, secret: str, marker_ids: list[int]) -> None:

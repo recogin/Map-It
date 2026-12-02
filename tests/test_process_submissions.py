@@ -9,7 +9,9 @@ Worker 호출(requests)·메일 발송(smtplib) 없이 process_pending_submissio
 import pytest
 
 import core.telemetry
-from scripts.process_submissions import process_pending_submissions
+from core.schema import Event
+from core.ttl_manager import save_event
+from scripts.process_submissions import _resolve_d1_ids, process_pending_submissions
 
 
 @pytest.fixture(autouse=True)
@@ -123,6 +125,13 @@ def test_process_once_claims_and_pushes_only_markers_created_from_submissions(mo
     monkeypatch.setattr(push_to_d1, "main", push)
     monkeypatch.setattr(
         mod,
+        "_resolve_d1_ids",
+        lambda worker_url, secret, local_marker_ids: (
+            sequence.append(("resolve", local_marker_ids)) or [910, 920]
+        ),
+    )
+    monkeypatch.setattr(
+        mod,
         "enrich_submission_markers",
         lambda worker_url, secret, marker_ids: sequence.append(("enrich", marker_ids)),
     )
@@ -131,7 +140,33 @@ def test_process_once_claims_and_pushes_only_markers_created_from_submissions(mo
     assert pushed == [71, 72]
     assert calls[0][0] == "https://worker.example/admin/submissions/claim?limit=1"
     assert calls[1][1]["json"]["claim_token"] == "claim-123"
-    assert sequence == ["claim", "push", "result", ("enrich", [71, 72])]
+    assert sequence == ["claim", "push", "result", ("resolve", [71, 72]), ("enrich", [910, 920])]
+
+
+def test_resolve_d1_ids_matches_local_rows_to_real_d1_ids(monkeypatch):
+    """로컬 markers.db의 id는 D1 id와 다른 시퀀스라, source_url(있으면)
+    또는 (title, date_start)로 실제 D1 id를 되찾아야 한다(2026-12-02 발견 —
+    로컬 id를 그대로 enrich_submission_markers에 넘기면 D1에 거의 못 찾음)."""
+    import scripts.process_submissions as mod
+
+    with_url_id = save_event(Event(title="URL 있는 행사", date_start="2026-12-02", source_url="https://x.test/a"))
+    no_url_id = save_event(Event(title="URL 없는 행사", date_start="2026-12-03"))
+
+    class Response:
+        def json(self):
+            return [
+                {"id": 9001, "title": "URL 있는 행사", "date_start": "2026-12-02", "source_url": "https://x.test/a"},
+                {"id": 9002, "title": "URL 없는 행사", "date_start": "2026-12-03", "source_url": None},
+            ]
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(mod.requests, "get", lambda *a, **k: Response())
+
+    resolved = _resolve_d1_ids("https://worker.example", "secret", [with_url_id, no_url_id])
+
+    assert sorted(resolved) == [9001, 9002]
 
 
 def test_enrich_submission_markers_patches_only_allowed_unedited_fields(monkeypatch):
