@@ -1,0 +1,101 @@
+{
+  "id": "2026-12-dooray-multievent-lacs-001",
+  "source": "dooray_mail",
+  "raw_text": "[재공지][인문사회융합과학대학] 12월의 행사 안내 (December Events-Updated)\n인문사회융합과학대학 12월의 행사 (December Events at the College of Liberal Arts and Convergence Science)\n인문사회융합과학대학에서 12월의 행사를 일자별로 안내드립니다. 흥미로운 주제들을 발견하셔서 저희 '융합대학'과 함께 해주세요.\n\n※ 12월 8일 예정되었던 행사가 취소되어 수정된 일정으로 다시 안내드립니다.\n\nDiscover exciting topics and join us for the December events.\n일시\n\n장소\n\n주제\n\n강사\n\n11.26~12.4\n(복~금\n\n참가자 전용\n\n스포츠컴플렉스\n피트니스룰\n\nFit Campus Campaign: 2차 체력측정\n\n정세진 운동처방사\n\n12.1(화)\n\n16:00~17:30\n\nN255, 32292\n\n콜로퀴움; XR? 멀티모달 XRE 열어가는 OIZEAI 상호학습\n\n12.2(수)\n\n12.4(금)\n\n14:00~17:00\n\nN45, 14338\n\n워크숍: 한국 과학기술을 기억하는 법 : 사람ㆍ기록ㆍ유산ㆍ전시\n\n이봉렬 외 다수\n(국립중앙과학관)\n\nSTP & DHC\n\n16:00 ~ 17:00\n\n10:00~18:00\n\n스포츠컴플렉스\n피트니스룰\n\n정동 1928 아트센터\n\n포럼: Al for Global Development Forum:\nFor Whom, For What?\n\n최수이 트레이너\n\nG-CODEs\nInstructor\n\n11.26~12.4\n(Thu~Fri)\n\nFor Registered\nParticipants\nOnly\n\nFitness Room,\nSports Complex\n\nFit Campus Campaign: Final Fitness Assessment\n\nSejin Jung, CES\n\n12.1(Tue)\n\n16:00~17:30\n\nN25, #3229\n\nColloquium: Exploring XR?: Multimodal XR from Human-\nCentered Haptics to Human-Al Co-Learning\n\nHojin Lee, Senior\nResearcher\n(ETRI)\n\n12.2(Wed)\n\n14:00~17:00\n\n16:00 ~ 17:00\n\nN4, #1433\n\nFitness Room,\nSports Complex\n\nWorkshop: How to Remember Korean Science\nand Technology:\nPeople, Records, Heritage, and Exhibitions\n\nGroup Session: Kettlebell Training\n\nBongryeol Lee et al.\n\n(National Science\nMuseum)\n\nSui Choi, Trainer\n\nSTP & DHC\n\n12.4(Fri)\n\n10:00~18:00\n\nJeongdong 1928\nArt Center\n\nForum: Al for Global Development Forum:\nFor Whom, For What?\n\nsoul Graduate School of Future Strategy) / STP(Graduate School of Science, Technology and Policy) / %f4ilE|(Language Center)\n일시           장소                                       강사\n\n스포츠컴플렉스\n\n10:00~11:00| “Teta\n\nSas 트레이너\n\n12.9(+)\n\n김보영 교수\n\n16:00~18:00 | N45, 14335                                        위한 기술: 소설로봇과 인간 주체성               한구 Samieeaetay\n\n송             32718: Skill dependencies uncover nested                     윤혜진 교수\n목          :30~19:                                   콜\n12.10(목)     17:30~19:00     N45, 13162                      human capital                          (서울대학교)\n\n12.12(토)   11:30~13:00 | 도곡캠퍼스, 400호 | 포럼:지역언론의 새로운 가능성: 플랫폼, 씨 그리고 저널리즘     지역대학 교수, 기자\n\nsoul Graduate School of Future Strategy) / STP(Graduate School of Science, Technology and Policy) / 어학센터(ㄴ2794896 Center)\nDate\n\nPlace\n\nTopic\n\nInstructor\n\n12.9(Wed)\n\n10:00 ~ 11:00\n\nFitness Room,\nSports Complex\n\nGroup Session: Rowing Circuit Training\n\nSungwook Hong, Trainer\n\n16:00~18:00\n\nN4, #1433\n\nColloquium: Technology for a Good Life:\nSocial Robots and Human Agency\n\nProf. Boyoung Kim\n(Korea, George Mason\nUniversity Korea)\n\n12.10(Thu)\n\n17:30~19:00\n\nN4, #1316\n\nColloquium: Skill dependencies uncover nested\nhuman capital\n\nProf. Hyejin Youn\n(SNU)\n\n12.12(Sat)\n\n11:30~13:00\n\n#400, Dogok\nCampus\n\nForum: New Possibilities for Local Media:\nPlatforms, Al, and Journalism\n\nLocal University\nProfessors & Journalists",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "Fit Campus Campaign: 2차 체력측정",
+        "date_start": "2026-11-26",
+        "date_end": "2026-12-04",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "N3",
+        "room": null,
+        "is_multiday": true
+      },
+      {
+        "title": "콜로퀴움: XR² 멀티모달 XR로 열어가는 인간-AI 상호학습",
+        "date_start": "2026-12-01",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": "17:30",
+        "building_code": "N25",
+        "room": "3229호",
+        "is_multiday": false
+      },
+      {
+        "title": "워크숍: 한국 과학기술을 기억하는 법 : 사람·기록·유산·전시",
+        "date_start": "2026-12-02",
+        "date_end": null,
+        "time_start": "14:00",
+        "time_end": "17:00",
+        "building_code": "N4",
+        "room": "1433호",
+        "is_multiday": false
+      },
+      {
+        "title": "그룹 운동: 케틀벨 근력 운동",
+        "date_start": "2026-12-02",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": "17:00",
+        "building_code": "N3",
+        "room": null,
+        "is_multiday": false
+      },
+      {
+        "title": "포럼: AI for Global Development Forum: For Whom, For What?",
+        "date_start": "2026-12-04",
+        "date_end": null,
+        "time_start": "10:00",
+        "time_end": "18:00",
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      },
+      {
+        "title": "그룹 운동: 로잉 서킷 운동",
+        "date_start": "2026-12-09",
+        "date_end": null,
+        "time_start": "10:00",
+        "time_end": "11:00",
+        "building_code": "N3",
+        "room": null,
+        "is_multiday": false
+      },
+      {
+        "title": "콜로퀴움: 좋은 삶을 위한 기술: 소셜로봇과 인간 주체성",
+        "date_start": "2026-12-09",
+        "date_end": null,
+        "time_start": "16:00",
+        "time_end": "18:00",
+        "building_code": "N4",
+        "room": "1433호",
+        "is_multiday": false
+      },
+      {
+        "title": "콜로퀴움: Skill dependencies uncover nested human capital",
+        "date_start": "2026-12-10",
+        "date_end": null,
+        "time_start": "17:30",
+        "time_end": "19:00",
+        "building_code": "N4",
+        "room": "1316호",
+        "is_multiday": false
+      },
+      {
+        "title": "포럼: 지역언론의 새로운 가능성: 플랫폼, AI 그리고 저널리즘",
+        "date_start": "2026-12-12",
+        "date_end": null,
+        "time_start": "11:30",
+        "time_end": "13:00",
+        "building_code": null,
+        "room": "400호",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "실제 운영 사고 사례(production id=810, 2026-12-02 사용자 제보로 발견) — 한 공지(포스터 이미지 2장, Nov26~Dec4 표 + Dec9~12 표)에 행사 9건이 있는데 regex 추출기가 통째로 마커 1개([인문사회융합과학대학] 12월 행사 안내, date_start~date_end=2026-11-26~2026-12-12, time=16:00~17:30, building=N45?/room=#3229 하나만)로 뭉쳐서 저장했음 — OPEN_ITEMS.md §2 '날짜 범위 오염 및 한 공지의 여러 행사 분리'의 실제 재현 사례. raw_text는 production이 실제로 받은 OCR 원문 그대로(한글+영문 중복 표, 열 순서가 뒤섞인 garbled OCR 포함) — gold 라벨은 원본 포스터 이미지 2장을 Gmail에서 직접 재다운로드해 육안으로 확인한 정답(건물 코드·호실은 OCR 숫자 노이즈 보정: 'N255,32292'→N25/3229호, 'N45,14338'→N4/1433호, 'N45,14335'→N4/1433호, 'N45,13162'→N4/1316호 — 전부 포스터 원본엔 N4/N25로 일관되게 적혀있고 OCR이 자릿수를 흘렸을 뿐). '콜로퀴움'(콜로키움의 흔한 대체 표기)이 _EVENT_RE·core.dedup._GENERIC_TOKENS 둘 다에 빠져 있던 버그를 이 케이스 수동 처리 중 발견·수정함(2026-12-02, 커밋 a3a8c3b) — 두 콜로퀴움 행사(#2, #7)가 이 수정 전에는 분류 누락·중복 오탐 위험이 있었음. 정동 1928 아트센터(#5)·도곡캠퍼스(#9)는 서울 소재 오프캠퍼스라 building_code null이 정답(KAIST 대전 Building Dictionary에 없음, 여의도 케이스와 같은 패턴). 현재 regex 추출기는 이 다중 행사 분리를 전혀 못 하므로(단일 Event만 반환하거나 날짜 범위를 통째로 오염시킴) 이 골드 케이스는 F1이 낮게 나올 것으로 예상됨 — 다중 행사 분리는 별도 구조 과제(OPEN_ITEMS.md §2)."
+}
