@@ -346,6 +346,15 @@ def _apply_aliases_overrides(db: dict, verbose: bool = True) -> None:
             entry["aliases"] = aliases
             if override.get("name"):
                 entry["name"] = override["name"]
+            # 코드 재배정(건물 A → B, 2026-11-26 N13 "북측 운동장"→"태울관" 사례)
+            # 땐 좌표도 override 값으로 갈아치워야 함 — 위 aliases/name 갱신만
+            # 하면 OSM에서 받은 옛 건물 좌표가 그대로 남는다. overrides에 lat/lng가
+            # 있으면 그게 새 건물의 진짜 좌표라는 뜻이므로 centroid·entrances·
+            # osm_way_id를 전부 override 기준으로 덮어쓴다.
+            if "lat" in override and "lng" in override:
+                entry["centroid"] = {"lat": override["lat"], "lon": override["lng"]}
+                entry["entrances"] = []
+                entry["osm_way_id"] = override.get("osm_way_id")
         elif override.get("manual"):
             db[code] = {
                 "name": override.get("name", code),
