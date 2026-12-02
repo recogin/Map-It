@@ -1,0 +1,6 @@
+# Cloudflare Workers Static Assets — 해시 파일명(Vite가 내용 바뀌면 파일명도 바꿈)이라
+# /assets/*는 영구 캐시해도 안전함. 이 파일이 없으면 기본값(max-age=0, must-revalidate)이라
+# 새로고침마다 297KB JS·54KB CSS를 매번 통째로 다시 받아갔다(2026-12-02, 사용자 제보 — 느린
+# 새로고침 분석).
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
