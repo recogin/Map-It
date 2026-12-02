@@ -55,6 +55,21 @@ const KAKAO_APP_KEY = import.meta.env.VITE_KAKAO_JS_KEY
 // KAIST 캠퍼스 중심(카포전 대응으로 POSTECH로 바꿨다가 2026-09-22 복원).
 const MAP_CENTER = { lat: 36.369, lng: 127.3615 }
 
+// 앱 열자마자 위치 권한 자동 요청(2026-12-02 사용자 결정) — 허용되면 그 좌표를 지도
+// 첫 화면 중심으로 쓴다. 거부·타임아웃·미지원이면 null을 돌려줘서 기존 체인
+// (savedPosition ?? MAP_CENTER)을 그대로 쓴다. 사용자가 누른 동작이 아니라서
+// handleLocateMe와 달리 에러 토스트는 안 띄운다.
+function getInitialGeolocation() {
+  if (!navigator.geolocation) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 8000 },
+    )
+  })
+}
+
 // 지도를 캠퍼스 밖으로 못 나가게 — Kakao Maps는 Google처럼 restriction 옵션이
 // 없어서, 드래그가 끝날 때 중심 좌표가 bbox를 벗어나면 다시 안으로 당겨오는
 // 방식으로 구현한다. 전체 뷰포트가 아니라 "중심점" 기준 — 줌아웃하면 캠퍼스
@@ -917,13 +932,17 @@ export default function MapView({ onAddClick }) {
     let resizeObserver = null
 
     loadKakaoSdk(KAKAO_APP_KEY)
-      .then((kakao) => {
+      .then(async (kakao) => {
         if (cancelled || !mapContainerRef.current) return
         // 지도 위치·확대 기억(F25 part3) — 12시간 안에 다시 연 경우만, 공유 링크·검색·
         // "내 위치"처럼 더 우선인 시작 위치가 없을 때의 기본값으로만 끼워 넣는다.
         const savedPosition = readMapPosition()
+        // 앱 열자마자 위치 권한 자동 요청(2026-12-02) — 허용되면 이 좌표가 최우선.
+        const geoPosition = await getInitialGeolocation()
+        if (cancelled || !mapContainerRef.current) return
+        const initialCenter = geoPosition ?? savedPosition ?? MAP_CENTER
         const map = new kakao.maps.Map(mapContainerRef.current, {
-          center: new kakao.maps.LatLng(savedPosition?.lat ?? MAP_CENTER.lat, savedPosition?.lng ?? MAP_CENTER.lng),
+          center: new kakao.maps.LatLng(initialCenter.lat, initialCenter.lng),
           level: savedPosition?.level ?? PIN_BASE_LEVEL,
         })
         mapObjRef.current = map
