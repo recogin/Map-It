@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 
 -- SUS(System Usability Scale, Brooke 1996) 10문항 응답. q1~q10은 1~5 Likert
 -- 원점수 그대로 저장(가공 안 함) — sus_score는 조회 시 계산(§Worker adminReadSus).
--- 표준 도구 사용 요청(3주차 교수 피드백) 반영, docs/FIELD_SURVEY.md 참고.
+-- 표준 도구 사용 요청(3주차 교수님 피드백) 반영, docs/FIELD_SURVEY.md 참고.
 -- v6: SUS + affiliation(세그멘테이션) + Raw NASA-TLX(작업부하) 통합 단일 설문.
 -- affiliation/tlx_* 는 DB 레벨에선 nullable(SQLite ALTER TABLE 제약 + 과거
 -- SUS-only 응답과의 호환)이지만, Worker 쪽 postSusSurvey()가 신규 제출에는

@@ -223,10 +223,10 @@ deploy/worker/.dev.vars
 .claude/
 
 # Map-It — legacy/experimental code kept locally for reference, not on GitHub
-# (교수님/조교님이 보시는 레포에는 core/ 이후로 정리된 코드만 노출)
+# (공개 레포에는 core/ 이후로 정리된 코드만 둔다)
 archive/
 
-# Feedback — 교수님/조교님이 보시는 레포에는 안 올리는 내부 피드백 문서
+# Feedback — 내부 피드백 문서(로컬 전용)
 Feedback/
 
 # Map-It — 개인 작업 메모/개발 로그. 공식 산출물만 GitHub에 공개하고 내부 문서는

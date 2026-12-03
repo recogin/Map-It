@@ -2,8 +2,8 @@
 core/extractor_claude.py
 Map-It — Claude API 기반 엔티티 추출기 (LLM 파서)
 
-⚠ 현재 비활성 상태 — Anthropic API 키 발급에 필요한 재정(결제) 문제가 아직
-해결되지 않아서 이번 방학 스프린트에서는 호출하지 않음 (.env의 EXTRACTOR_MODE=regex로
+⚠ 현재 비활성 상태 — Anthropic API 접근이 아직 확보되지
+않아서 이번 방학 스프린트에서는 호출하지 않음 (.env의 EXTRACTOR_MODE=regex로
 둔 채 진행).
 
 ANTHROPIC_API_KEY를 발급받으면:
