@@ -4,6 +4,7 @@
 > Map-It reads the place and time out of event notices and shows only what's still happening — as pins on a live map.
 
 [![Python](https://img.shields.io/badge/Python-3.14-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Status](https://img.shields.io/badge/Status-Live%20on%20Cloudflare%20Workers%20%2B%20D1-brightgreen.svg)](https://mapit.recogin.workers.dev)
 
 한국어 문서: [README.ko.md](./README.ko.md)
@@ -215,7 +216,7 @@ Detailed plan: [docs/IMPLEMENTATION.md §4](./docs/IMPLEMENTATION.md).
 | **Developer** | Inji Jung ([@recogin](https://github.com/recogin)) |
 | **Affiliation** | KAIST |
 | **Email** | <dlszing13@kaist.ac.kr> |
-| **License** | Not specified |
+| **License** | [MIT](./LICENSE) |
 
 Bug reports and adaptation questions welcome via [Issues](../../issues) — include the input used, expected vs. actual behavior, and your environment.
 

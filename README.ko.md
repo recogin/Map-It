@@ -4,6 +4,7 @@
 > 행사·공지 글에서 장소와 시간을 자동으로 찾아, 지금 유효한 것만 지도에 보여줍니다.
 
 [![Python](https://img.shields.io/badge/Python-3.14-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Status](https://img.shields.io/badge/Status-Cloudflare%20Workers%20%2B%20D1%20%EC%8B%A4%EB%B0%B0%ED%8F%AC%20%EC%9A%B4%EC%98%81%20%EC%A4%91-brightgreen.svg)](https://mapit.recogin.workers.dev)
 
 English: [README.md](./README.md)
@@ -211,7 +212,7 @@ pytest tests/ -v                             # 회귀 테스트 (DB 격리)
 | **개발자** | Inji Jung ([@recogin](https://github.com/recogin)) |
 | **소속** | KAIST |
 | **이메일** | <dlszing13@kaist.ac.kr> |
-| **라이선스** | 미지정 |
+| **라이선스** | [MIT](./LICENSE) |
 
 버그 리포트·적용 문의는 [Issues](../../issues)로 — 사용한 입력, 기대 동작 vs 실제 동작, 실행 환경을 포함해주세요.
 
