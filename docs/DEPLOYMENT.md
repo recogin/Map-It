@@ -49,7 +49,7 @@
 GitHub Actions의 `ingest.yml`과 `ingest-portal-seminars.yml`은
 `workflow_dispatch` 전용이며 GitHub 예약 `schedule`은 없습니다. Worker 설정
 (`deploy/worker/wrangler.jsonc`)이 예약 실행의 기준입니다. 아래 시간표는
-2026-10-20 Worker 배포로 적용됐고, 11/8까지 최근 workflow 실행을 확인했습니다.
+2026-10-20 Worker 배포로 적용됐습니다.
 
 | 작업 | UTC cron | KST 시간 | 상태 |
 | --- | --- | --- | --- |
@@ -58,13 +58,16 @@ GitHub Actions의 `ingest.yml`과 `ingest-portal-seminars.yml`은
 | 공개 게시판 + 포털 세미나 | `0 1 * * *` | 매일 10:00 | Worker cron → `ingest-portal-seminars.yml` |
 
 **로컬 정보 보강 작업.** Windows 작업 스케줄러의 `MapIt-EnrichCategories`가
-매시간 `enrich_categories.py`, `verify_event_datetime.py`, `verify_marker_expiry.py`를
-실행합니다. `core/llm_ts.py`는 `GOOGLE_API_KEY`가 있으면 Gemini API를, 없으면
+매시간 `scripts/run_enrich_categories.bat`로 다음 스크립트를 차례로 실행합니다:
+`enrich_categories.py`(제목·분류·요약), `verify_event_datetime.py`(날짜·시간 사후 검증),
+`verify_marker_expiry.py`(만료 시각 어긋남 감지), `verify_marker_geocode.py`(건물 코드는 있는데
+좌표가 없는 마커 감지), `fill_missing_time.py`(정규식이 시간을 전혀 못 찾은 마커만 LLM으로 보완),
+`fill_missing_location.py`(장소가 비어 있으면 포스터 OCR 후 정규식 재적용),
+`purge_non_daejeon.py`(장소가 명백히 대전 밖인 마커 삭제). `core/llm_ts.py`는 `GOOGLE_API_KEY`가 있으면 Gemini API를, 없으면
 학과 TS 서버를 선택합니다. Gemini 경로에는 KVPN이 필요 없지만, 작업은 아직
 사용자 PC의 로컬 스케줄러에서 실행되며 GitHub Actions로 옮겨진 것은 아닙니다.
 TS 서버 경로는 KVPN에 의존합니다. 작업은 배터리 잔량이 40% 미만인 경우에만
-건너뛰며, 로그는 `logs/enrich_categories.log`, `logs/verify_event_datetime.log`,
-`logs/verify_marker_expiry.log`에 기록됩니다.
+건너뛰며, 로그는 스크립트별로 `logs/<스크립트 이름>.log`에 기록됩니다.
 
 **사용자 제보 빠른 처리.** `MapIt-SubmissionWatcher`는 Windows 로그인 중
 10초 간격으로 D1 제출 큐를 확인합니다. 로그인 시 자동 시작 작업을 설치·시작하려면
@@ -77,7 +80,8 @@ TS 서버 경로는 KVPN에 의존합니다. 작업은 배터리 잔량이 40% �
 수 있으므로 완전 무인 안정성을 보장하는 것은 아닙니다. 실패 시 workflow의
 Slack 알림과 실행 로그를 확인하고 필요한 경우 재실행합니다.
 GitHub Actions 수집 요약 artifact는 민감한 원문 없이 실행 메타데이터만 30일
-보관합니다.
+보관합니다. 저장소가 공개라 workflow 실행 로그도 누구나 볼 수 있으므로, 수집
+스크립트는 인증번호·제보자 이메일 같은 값을 로그에 찍지 않습니다.
 
 **발표·시연용 기한부 임시 키.** 강의실 공용 컴퓨터처럼 영구 `INGEST_SECRET`을
 입력하기 꺼려지는 자리에서 쓴다. `TEMP_ADMIN_SECRET`·`TEMP_ADMIN_EXPIRES`(ISO
@@ -120,9 +124,10 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
 
 ```text
 [GitHub Actions runner — main]
-  Dooray 메일(Gmail 라벨) ──┐
-  사용자 제출 큐(D1 pending) ─┼─▶ core.extractor.extract_events() ─▶ 로컬 임시 DB
-  (세미나 포털 — 이메일 OTP 실험) ─┘                                    │
+  Dooray 메일(Gmail 라벨, 첨부 이미지 OCR) ─┐
+  사용자 제출 큐(D1 pending) ───────────────┤
+  공개 게시판 · 포털 세미나(이메일 OTP) ──────┴─▶ core.extractor.extract_events() ─▶ 로컬 임시 DB
+                                                                        │
                                                       scripts/push_to_d1.py
                                                                         │
                                                                         ▼
@@ -132,7 +137,9 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
               프론트 Worker(정적 자산) ──▶ 사용자
 ```
 
-- Worker cron이 Dooray/제출 큐를 매시 `ingest.yml`로 dispatch합니다.
+- Worker cron이 Dooray/제출 큐를 매시 `ingest.yml`로 dispatch합니다. Dooray 메일의
+  첨부 이미지는 Tesseract로 OCR해 본문에 없는 일시·장소를 보완하고, 대표 포스터는
+  Cloudflare R2에 올려 `image_url`로 공개합니다.
 - 공개 게시판(알림사항/학사공지)·포털 세미나 캘린더는 Worker cron이 매일
   10:00 KST에 dispatch합니다. 공개 게시판은 무인입니다.
   포털은 2026-10-16부터 ID/PW + 이메일 OTP를 자동 입력하고 승인 job은
@@ -145,7 +152,7 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
 
 - 단발성 이벤트(캠퍼스 축제 등) 데이터는 크롤러를 안 타고 손 큐레이션
   스크립트로 D1에 직접 올리는 경우가 있음 — 패턴은
-  `archive/events/push_kapo_venues.py` 참고(다음 이벤트 때 재사용 가능한
+  로컬 전용 `archive/events/push_kapo_venues.py` 참고(다음 이벤트 때 재사용 가능한
   템플릿으로 보존, 실행 대상은 아님).
 
 ---
@@ -162,10 +169,12 @@ printf '<임의의 긴 문자열>' | npx wrangler secret put INGEST_SECRET
 npx wrangler deploy                     # deploy/worker/에서
 ```
 
-프론트는 `frontend/`에서 `VITE_API_BASE`/`VITE_KAKAO_JS_KEY`/`VITE_ENABLE_INPUT`
-를 `.env`로 채우고 `npm run build && npx wrangler deploy`.
+프론트는 `frontend/`에서 `VITE_KAKAO_JS_KEY` 등을 `.env`로 채우고 `npm run deploy`
+(빌드 + `wrangler deploy`). 배포 API 주소(`VITE_API_BASE`)는 저장소에 들어 있는
+`frontend/.env.production`이 production 빌드 때 자동으로 덮어씁니다 — 로컬 `.env`가
+로컬 FastAPI(`/api`)를 가리켜도 배포 빌드는 운영 API를 씁니다.
 
-**일상 배포 — 로컬 우선, 배포는 검증 끝난 뒤에만**(`api/CLAUDE.md`):
+**일상 배포 — 로컬 우선, 배포는 검증 끝난 뒤에만:**
 `node --check src/index.js` + `ADMIN_HTML` 인라인 스크립트 문법 검사 →
 로컬 `wrangler dev --local`로 기능 확인 → `npx wrangler deploy` → 라이브
 재검증.
@@ -174,8 +183,7 @@ npx wrangler deploy                     # deploy/worker/에서
 적용해 검증 → 기존 원격 DB는 해당 `deploy/migrations/` 파일을 `--remote`로
 적용 → Worker 배포. 자동화 쪽
 (`scripts/push_to_d1.py`, `scripts/process_submissions.py`)이 같은 스키마에
-의존하므로 바뀌면 `docs/PROJECT_LOG.md`에 공지(`api/CLAUDE.md`,
-`scripts/CLAUDE.md` 참고).
+의존하므로 바뀌면 그쪽 코드도 같이 확인합니다.
 
 ---
 
@@ -189,15 +197,15 @@ npx wrangler deploy                     # deploy/worker/에서
 | `KAKAO_JS_KEY` | Worker secret | `GET /admin` 응답에서 `admin.js`의 `__KAKAO_JS_KEY__`를 치환 — 관리자 "직접 등록" 화면의 지도용(2026-10-18, B12). `frontend/`의 `VITE_KAKAO_JS_KEY`와 같은 값 |
 | `ALLOWED_ORIGIN` | `wrangler.jsonc` vars | CORS 허용 origin(프론트 배포 도메인 + localhost) |
 | `MAPIT_WORKER_URL` | 로컬 `.env` | 로컬 스크립트가 API를 호출할 주소 |
-| `VITE_API_BASE`/`VITE_KAKAO_JS_KEY`/`VITE_ENABLE_INPUT` | 프론트 빌드 환경변수 | `frontend/CLAUDE.md` 참고 |
-| `GMAIL_USER`/`GMAIL_APP_PASSWORD` | GitHub Actions secret | Dooray 메일 수집·제출 큐 알림 메일 발송(`scripts/CLAUDE.md`) |
-| `KAIST_ID` | GitHub Actions secret | 포털 세미나 캘린더 로그인(SSO, 승인 게이트 뒤에서 사용) |
-| `SLACK_WEBHOOK_URL` | GitHub Actions secret | 자동화 파이프라인 실패 알림 + 포털 세미나 2FA 인증번호 전달 |
+| `VITE_API_BASE`/`VITE_KAKAO_JS_KEY`/`VITE_ENABLE_INPUT` | 프론트 빌드 환경변수 | `frontend/.env.example` 참고. 배포용 `VITE_API_BASE`는 `frontend/.env.production` |
+| `GMAIL_USER`/`GMAIL_APP_PASSWORD` | GitHub Actions secret | Dooray 메일 수집, 제출 큐 알림 메일 발송, 포털 이메일 인증번호 수신 |
+| `KAIST_ID`/`KAIST_PW`/`KAIST_LOGIN_MODE` | GitHub Actions secret | 포털 세미나 캘린더 로그인(ID/PW + 이메일 인증번호, `KAIST_LOGIN_MODE=email_otp`) |
+| `GOOGLE_API_KEY` | GitHub Actions secret, 로컬 `.env` | Gemini 호출 — 중복 판정 2차 확인(Actions), 제목·분류·요약 보강과 사후 검증(로컬) |
+| `R2_ACCOUNT_ID`/`R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY`/`R2_BUCKET_NAME`/`R2_PUBLIC_BASE_URL` | GitHub Actions secret | Dooray 메일 포스터 이미지를 Cloudflare R2에 업로드 |
+| `SLACK_WEBHOOK_URL` | GitHub Actions secret | 자동화 파이프라인 실패 알림, 마커 미생성·중복 의심·식사 태그 알림 |
 
 ---
 
 ## 참고
 
-상세 배포 이력(언제 뭘 했는지, 발견한 버그)은 `docs/PROJECT_LOG.md`.
-이번 학기 작업 항목·마일스톤은 `docs/IMPLEMENTATION.md` §4~5. 역할별
-세션 분리(프론트/백엔드/자동화)는 `docs/SESSION_SETUP.md`.
+이번 학기 작업 항목·마일스톤은 `docs/IMPLEMENTATION.md` §4~5.

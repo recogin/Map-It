@@ -311,3 +311,6 @@ docs/IRB_*
 
 # Jev·Docling 비교 실험용 별도 venv (docs/EXPERIMENTS_JEV_DOCLING.md §3-2, 2026-11-26)
 venv-docling/
+
+# 세션 작업 구조 기록 — 내부 개발 운영 메모라 로컬 전용(2026-12-06, Public 전환 정리)
+docs/SESSION_SETUP.md

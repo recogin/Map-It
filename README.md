@@ -3,7 +3,7 @@
 > **Scattered notices, on one map.**
 > Map-It reads the place and time out of event notices and shows only what's still happening — as pins on a live map.
 
-[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.14-blue.svg)](https://www.python.org/)
 [![Status](https://img.shields.io/badge/Status-Live%20on%20Cloudflare%20Workers%20%2B%20D1-brightgreen.svg)](https://mapit.recogin.workers.dev)
 
 한국어 문서: [README.ko.md](./README.ko.md)
@@ -65,10 +65,13 @@ The service is live at [mapit.recogin.workers.dev](https://mapit.recogin.workers
 | Category and food filters, category-specific pins, interest preferences | ✅ Available on the map and schedule |
 | Google Calendar links and multi-location event grouping | ✅ Available |
 | Construction/control zones | ✅ Displayed on the map for their active period |
-| Marker reports and automated user-submission queue | ✅ Cloudflare Worker + D1 |
+| Marker reports and automated user-submission queue (text, links, Instagram posts) | ✅ Cloudflare Worker + D1 |
+| Poster OCR for Dooray mail images | ✅ Tesseract (tuned preprocessing); fills missing date/time/place text |
+| Duplicate detection across sources | ✅ Title/date rules + LLM second check |
 | TTL auto-expiry + multi-day handling | ✅ Regression-tested |
-| Building reference coverage | 110 KAIST buildings (OSM-derived + manual aliases) |
+| Building reference coverage | 114 KAIST buildings (OSM-derived + manual aliases) |
 | Automated checks | ✅ pytest suite runs in GitHub Actions |
+| Extraction-accuracy evaluation | 🟡 Scoring harness + 16-notice gold set (preliminary baseline) |
 
 The Worker dispatches Dooray mail and user-submission processing hourly, and public-board
 and portal collection daily at 10:00 KST. Food tags are filled after daily collection.
@@ -90,7 +93,8 @@ These are 2026-12-02 snapshots of the live service.
 
 ### Known limitations
 
-- **Extraction accuracy is not yet rigorously measured.** Regression tests are not an accuracy score; a labeled evaluation set and scoring harness are still needed — see [docs/EVALUATION.md](./docs/EVALUATION.md).
+- **Extraction accuracy is only preliminarily measured.** The scoring harness runs on a 16-notice gold set that is smaller than the 30–50 target and skewed toward Dooray mail — see [docs/EVALUATION.md](./docs/EVALUATION.md).
+- **One notice listing many events is not split automatically.** The regex extractor treats it as one event; such cases are split by hand in the admin page.
 - **Portal collection can fail intermittently.** Unattended email-OTP is active, but portal/Selenium errors still require monitoring and occasional reruns.
 - **Some building coordinates use centroids.** Entrance-level coordinates are not available for every building.
 
@@ -104,6 +108,7 @@ KAIST sources · automatically processed user submissions
         ▼
   Collection + extraction    local / GitHub Actions
         │                     regex: date, time, building, room
+        │                     Tesseract OCR: poster images in Dooray mail
         │                     Gemini or department LLM: title/category/summary enrichment
         ▼
   KAIST building reference + geocoder
@@ -124,11 +129,12 @@ The local collection pipeline and deployed Worker have separate responsibilities
 
 | Layer | Technology |
 | --- | --- |
-| Core | Python 3.11+ |
+| Core | Python 3.14 (CI) |
 | Production API + data | Cloudflare Workers + D1 |
 | Collection pipeline | Python; regex extraction for date/time/place |
 | Enrichment | Gemini API or department LLM batch job for title/category/summary |
 | Crawling | Requests, BeautifulSoup, Selenium |
+| OCR | Tesseract (`kor+eng`) |
 | Local pipeline storage | SQLAlchemy + SQLite |
 | Map | Kakao Maps API |
 | Frontend | React + Vite |
@@ -152,7 +158,7 @@ cp .env.example .env              # configure local keys; keep EXTRACTOR_MODE=re
 | Item | Requirement |
 | --- | --- |
 | OS | Windows 10+ / macOS / Linux (Ubuntu 22.04+) |
-| Python | 3.11+ |
+| Python | 3.14 (the version CI tests) |
 | Node.js | 22.12+ |
 | API keys | Kakao Maps JS key for the map. Gemini is optional for local enrichment; never commit keys. |
 
@@ -180,21 +186,23 @@ The core extractor remains regex-based for dates, times, buildings, and rooms
 and checks extracted details; it does not replace structured entity extraction.
 `core/llm_ts.py` uses Gemini when `GOOGLE_API_KEY` is set and otherwise uses the
 department-hosted TS server. This is environment-based provider selection, not automatic
-failover after a request fails. An Anthropic-based fallback for regex failures is not
-implemented. See [docs/EVALUATION.md](./docs/EVALUATION.md) for the evaluation plan.
+failover after a request fails. Gap-filling is limited to two cases: when regex finds no
+time at all, an LLM fills it from the original text (each fill is reported to Slack), and
+when the place is empty, poster images are OCR'd and the place regexes run again. There is
+no fallback that re-extracts every regex failure with an LLM. See [docs/EVALUATION.md](./docs/EVALUATION.md) for the evaluation plan.
 
 ---
 
 ## 8. Roadmap
 
-Year-long course project. The first live deployment is running; the current focus is validating the KAIST problem and improving information quality.
+Year-long course project. The service has been live since September 2026; the current focus is information quality on KAIST data.
 
 | Phase | Period | Deliverables | Status |
 | --- | --- | --- | --- |
 | **1 · Foundation** | Apr – Aug 2026 | Regex pipeline, building dictionary, geocoder, TTL store, local FastAPI tooling | 🟢 Complete |
 | **2 · Integration** | Aug 2026 | React + Kakao Maps frontend, marker detail/search, E2E validation, pytest suite | 🟢 Complete |
-| **3 · KAIST validation** | Sep – Oct 2026 | Live operation; validate the campus use case and information quality; build an extraction-accuracy evaluation set ([docs/EVALUATION.md](./docs/EVALUATION.md)) | 🟡 In progress |
-| **4 · Portability test** | Nov – Dec 2026 | Test whether the collection/mapping engine transfers to another campus; use evidence to decide what, if anything, should generalize beyond KAIST | ⚪ Planned |
+| **3 · KAIST validation** | Sep – Dec 2026 | Live operation, more sources (Dooray mail, submissions, Instagram links), poster OCR, LLM enrichment, evaluation harness ([docs/EVALUATION.md](./docs/EVALUATION.md)) | 🟡 In progress |
+| **4 · Portability test** | To be rescheduled | Test whether the collection/mapping engine transfers to another campus; use evidence to decide what, if anything, should generalize beyond KAIST | ⚪ Not started |
 
 Detailed plan: [docs/IMPLEMENTATION.md §4](./docs/IMPLEMENTATION.md).
 
@@ -218,4 +226,4 @@ Bug reports and adaptation questions welcome via [Issues](../../issues) — incl
 | v0.1.0 | Aug 2026 | Regex pipeline: crawler + extractor + geocoder + TTL store + FastAPI backend |
 | v0.2.0 | Aug 2026 | React + Kakao Maps frontend, marker detail/search, E2E + TTL/multi-day validation |
 | v0.2.1 | Aug 2026 | Local-demo polish, semester handoff docs, pytest suite, building-dictionary coverage |
-| v0.3.0 (in progress) | Fall 2026 | Cloudflare Workers + D1 deployment, KAIST validation, information-quality measurement |
+| v0.3.0 (in progress) | Fall 2026 | Cloudflare Workers + D1 deployment, Dooray/submission/Instagram sources, poster OCR, LLM enrichment, evaluation harness |

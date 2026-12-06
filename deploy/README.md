@@ -41,8 +41,9 @@ Routine API changes should be verified locally before deployment.
 ## Frontend Worker (`frontend/`)
 
 The React/Vite frontend is deployed separately as static assets served by a
-Worker. Configure the deployment environment variables described in
-[`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md), then build and deploy:
+Worker. Put `VITE_KAKAO_JS_KEY` in `frontend/.env` (see `frontend/.env.example`).
+The production API address comes from the tracked `frontend/.env.production`,
+which Vite applies automatically to production builds. Then build and deploy:
 
 ```powershell
 cd frontend
