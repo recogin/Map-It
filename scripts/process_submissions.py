@@ -208,7 +208,8 @@ def process_once(
             try:
                 _notify(outcome["email"], outcome["status"], outcome["result"])
             except Exception as e:  # noqa: BLE001 — 메일 발송 실패로 전체를 죽이지 않는다
-                print(f"  메일 발송 실패({outcome['email']}): {e}")
+                # 공개 레포 Actions 로그에 남으므로 제보자 이메일 대신 제출 id만 찍는다.
+                print(f"  메일 발송 실패(제출 {outcome['id']}): {e}")
 
     if enrich and marker_ids:
         d1_ids = _resolve_d1_ids(worker_url, secret, marker_ids)

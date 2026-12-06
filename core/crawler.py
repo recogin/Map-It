@@ -437,7 +437,8 @@ def _login_via_email_otp(driver, wait, kaist_id: str) -> None:
 
     print("⏳ 인증 메일 도착 대기 중...")
     code = _poll_gmail_otp_code(baseline_uids, timeout_sec=150)
-    print(f"✅ 인증번호 확인: {code}")
+    # 공개 레포 Actions 로그에 남으므로 인증번호 값은 찍지 않는다(2026-12-06).
+    print("✅ 인증번호 확인")
 
     driver.find_element(By.ID, "crtfc_no").send_keys(code)
     driver.find_element(By.ID, "proc").click()
