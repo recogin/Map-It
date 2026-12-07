@@ -314,3 +314,6 @@ venv-docling/
 
 # 세션 작업 구조 기록 — 내부 개발 운영 메모라 로컬 전용(2026-12-06, Public 전환 정리)
 docs/SESSION_SETUP.md
+
+# 데모데이 포스터용 숫자·문장 초안 (로컬 전용, 2026-12-07)
+docs/POSTER_NUMBERS.md
