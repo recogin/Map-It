@@ -439,6 +439,12 @@ def test_location_raw_survives_run_on_label_with_next_label_cutoff():
     assert "딸에 대하여" not in loc
 
 
+def test_extract_room_ignores_building_number_and_subway_line():
+    # 2026-12-07 골드셋(public-infosession-001): "서울캠퍼스 1호관 대강당"에서 '1호'를 호실로 잡던 버그
+    assert extract_room("KAIST 서울캠퍼스 1호관 대강당") == "대강당"
+    assert extract_room("지하철 1호선 역에서 도보 5분, 201호") == "201호"
+
+
 def test_extract_room_english_rm_label():
     """#523 KAI-X Chemistry — "Rm 3130"처럼 영문 "Rm" 라벨은 "Room #103"
     패턴만 지원하던 기존 정규식이 못 찾던 문제."""
