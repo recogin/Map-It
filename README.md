@@ -100,7 +100,7 @@ at 10:00 KST, through GitHub Actions. See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT
 | TTL auto-expiry + multi-day events | ✅ Regression-tested |
 | Building dictionary | 114 KAIST buildings (OSM-derived + manual aliases) |
 | Automated checks | ✅ pytest suite in GitHub Actions |
-| Extraction-accuracy evaluation | 🟡 Scoring harness + 16-notice gold set (preliminary) — [docs/EVALUATION.md](./docs/EVALUATION.md) |
+| Extraction-accuracy evaluation | 🟡 32-notice gold set — date, start time, and building all correct for 78% of single-event notices (90% for Daejeon-campus events); 0 map-worthy notices missed — [docs/EVALUATION.md](./docs/EVALUATION.md) |
 
 ### Tech stack
 
@@ -115,7 +115,7 @@ at 10:00 KST, through GitHub Actions. See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT
 
 ### Known limitations
 
-- **Extraction accuracy is only preliminarily measured.** The gold set has 16 notices, below the 30–50 target, and leans toward mail notices.
+- **The accuracy sample is small.** The gold set has 32 notices, the low end of the 30–50 target, and leans toward mail notices.
 - **One notice listing many events is not split automatically.** These are split by hand in the admin page.
 - **Portal collection can fail intermittently.** Portal/Selenium errors are monitored and rerun when needed.
 - **Some building coordinates are centroids.** OSM does not have entrances for every building.

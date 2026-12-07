@@ -1,0 +1,21 @@
+{
+  "id": "2026-12-public-conference-001",
+  "source": "public_board",
+  "raw_text": "[KAIST GCC] 제18회 글로벌 기술사업화 컨퍼런스 및 워크샵 개최 안내\n안녕하십니까. KAIST 글로벌기술사업화센터(KAIST GCC)입니다. KAIST GCC에서는 오는 2025년 11월 12일(수)부터 11월 14일(금)까지 , KAIST 본원 기계공학동(N7) 해동정보홀(2602호)에서 「제18회 글로벌 기술사업화 컨퍼런스 및 워크샵 (Global Commercialization Conference Workshop, GCCW 2025)」 을 개최합니다. 이번 행사는 Shaping the Future of Global Technology Commercialization 을 주제로, 반도체 첨단소재, 바이오, 로봇 모빌리티, AI/ICT 등 국가 전략기술 분야의 글로벌 협력과 기술사업화 방안을 논의하는 자리로 마련되었습니다. 올해는 특히 KAIST GCC 설립 10주년 을 기념하여, 그간의 성과를 돌아보고 향후 글로벌 기술사업화의 방향을 함께 모색하는 특별 세션과 전문가 네트워킹 프로그램이 진행될 예정입니다. 아래 일정과 같이 다양한 컨퍼런스 및 워크숍 세션이 준비되어 있으며, 국내외 전문가 여러분의 많은 관심과 참여를 부탁드립니다. □ 행사 개요 ● 행사명: 제18회 글로벌 기술사업화 컨퍼런스 및 워크샵 (GCCW 2025) ● 기 간: 2025.11.12.(수) ~ 11.14.(금) ● 장 소: KAIST 본원 기계공학동(N7) 해동정보홀(2602호) ● 주 제: Shaping the Future of Global Technology Commercialization ● 주요 프로그램: - 11.12 (수) Conference Part 1. Shaping the Future of Global Technology Commercialization Part 2. PNT 기술사업화를 위한 국제 표준화 전문가 네트워킹 - 11.13 (목) Workshops 한-미 반도체 혁신 클러스터 협력 전략과 비전 피지컬 AI 시대의 로봇 제조혁신 플랫폼 보스턴 오픈이노베이션 활성화 전략 네트워킹 - 11.14 (금) Workshops 바이오 스타트업 글로벌 진출 핵심 전략 10 Years of Innovation, Next Decade of Transformation □ 사전등록: ▶ 사전등록 바로가기 □ 문의처: KAIST GCC (글로벌기술사업화센터) ☎ 042-350-7184 이번 GCCW 2025가 글로벌 기술협력과 혁신 생태계 확산의 새로운 이정표가 되길 기대하며, 귀하의 귀중한 참여와 성원을 부탁드립니다. 감사합니다. KAIST 글로벌기술사업화센터 드림",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "제18회 글로벌 기술사업화 컨퍼런스 및 워크샵 (GCCW 2025)",
+        "date_start": "2025-11-12",
+        "date_end": "2025-11-14",
+        "time_start": null,
+        "time_end": null,
+        "building_code": "N7",
+        "room": "해동정보홀(2602호)",
+        "is_multiday": true
+      }
+    ]
+  },
+  "notes": "2026-12-07 추가. 라벨 초안 Claude(원문만 보고 작성, 추출기 출력 미참조), 사용자 검토 대기. 알림사항 2025-10-31 게시, 무작위 추출(seed 20261207). 3일 행사, 시각 없음. 연도가 본문에 있어 평가 시점과 무관."
+}

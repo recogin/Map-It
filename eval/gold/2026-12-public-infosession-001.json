@@ -1,0 +1,21 @@
+{
+  "id": "2026-12-public-infosession-001",
+  "source": "public_board",
+  "raw_text": "[서울캠퍼스] 2027학년도 봄학기 입학_MBA/Master 통합 입학설명회 안내(8/22(토))\n커리어의 다음 챕터, KAIST ! KAIST 경영대학에서 MBA/Master 통합 입학설명회 를 개최 합니다. 6개의 특화된 프로그램을 한자리에서 만나보고 각 전공의 특징과 교육과정을 비교해 볼 수 있는 기회! 또한 교수진, 동문 및 재학생과 함께하는 전공별 Q A 세션을 통해 입학부터 학업, 커리어까지 선배들의 경험과 조언을 생생하게 나눌 수 있습니다. 커리어의 다음 챕터, KAIST에서 시작해 보세요. ✅ 일시 : 2026년 8월 22일(토) 오전 10:30 ✅ 장소 : KAIST 서울캠퍼스 1호관 대강당 ✅ 대상 : 카이스트MBA, 임팩트MBA, 금융MBA, 금융공학프로그램, 프로페셔널MBA(야간), 디지털금융MBA(야간 주말) ✅ 입학설명회 사전신청 바로가기: https://business.kaist.ac.kr/admission/2027_mbamaster.html ✅ 내용 : 학교 및 과정 소개, 교수진 동문 재학생과 함께하는 전공별 Q A ✅ 신청 문의 : 02-958-3246 | kcb_mkt@kaist.ac.kr ✅ MBA/Master 전공 안내 : https://www.business.kaist.ac.kr/programs/0201",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "2027학년도 봄학기 입학 MBA/Master 통합 입학설명회",
+        "date_start": "2026-08-22",
+        "date_end": null,
+        "time_start": "10:30",
+        "time_end": null,
+        "building_code": null,
+        "room": null,
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "2026-12-07 추가. 라벨 초안 Claude(원문만 보고 작성, 추출기 출력 미참조), 사용자 검토 대기. 알림사항 2026-07-06(원래 뽑힌 2025년 경영공학부 설명회는 본문에 연도가 없어 평가 시 올해로 해석되므로 같은 seed로 2026년 후보에서 재추첨). 장소가 서울캠퍼스라 KAIST 대전 건물 사전에 없음 — offcampus 관례대로 building/room null."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "2026-12-dooray-lecture-001",
+  "source": "dooray_mail",
+  "raw_text": "2026 노벨상 수상 업적 해설 강연 개최 안내 (Special Lectures on the Achievements of the 2026 Nobel Laureates, Hosted by the College of Natural Sciences, KAIST)\n안녕하세요. 자연과학대학교학팀입니다.\n\n2026년 노벨 생리의학상·물리학상·화학상 수상자들의 주요 연구 업적을 소개하는 해설 강연을 개최합니다.\n관심 있는 분들의 많은 관심과 참여를 부탁드립니다.\nThe College of Natural Sciences (CNS) at KAIST cordially invites you to a special lecture event introducing the key research achievements of the 2026 Nobel laureates in Physiology or Medicine, Physics, and Chemistry.\nThe lecture is open to everyone, and all those interested are warmly encouraged to attend.\n○ 일시(Date): Thursday, November 12, 2026, 11:50-12:50\n   • Physiology or Medicine: 11:50-12:10\n     허원도 교수(생명과학과)\n     Prof. Won Do Heo (Department of Biological Sciences)\n   • Physics: 12:10-12:30\n     홍성우 교수(물리학과)\n     Prof. SungWoo Hong (Department of Physics)\n   • Chemistry: 12:30-12:50\n     김현우 교수(화학과)\n     Prof. Hyunwoo Kim (Department of Chemistry)\n○ 장소(Venue): 창의학습관 1층 터만홀(E11, 1F Turman Hall)\n○ Zoom: https://kaist.zoom.us/j/89487469591 https://kaist.zoom.us/j/89487469591\n○ 현장 방문 선착순 300명 쉑쉑버거와 음료 제공\n    Shake Shack burgers and drinks will be provided to the first 300 on-site attendees\n○ Zoom을 통해 동시통역이 제공될 예정입니다.\n    The lectures will be conducted in Korean. Simultaneous English interpretation will be provided via Zoom.\n○ 문의(Inquiry): 자연과학대학 교학팀 T. 042-350-2472",
+  "gold": {
+    "is_map_worthy": true,
+    "events": [
+      {
+        "title": "2026 노벨상 수상 업적 해설 강연",
+        "date_start": "2026-11-12",
+        "date_end": null,
+        "time_start": "11:50",
+        "time_end": "12:50",
+        "building_code": "E11",
+        "room": "1층 터만홀",
+        "is_multiday": false
+      }
+    ]
+  },
+  "notes": "2026-12-07 추가. 라벨 초안 Claude(원문만 보고 작성, 추출기 출력 미참조), 사용자 검토 대기. 분야별 세부 시간(11:50-12:10 등)은 한 행사의 프로그램. Zoom 병행."
+}
