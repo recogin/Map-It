@@ -393,6 +393,22 @@ _TIME_KOREAN_RANGE_RE = re.compile(
     r'(?:\s*까지)?'
 )
 
+# "오후 4:00-5:00" 같은 한글 오전/오후 + 콜론 시각 범위("시" 단어 없음).
+# _TIME_KOREAN_RANGE_RE는 "시" 단어가 필수라 이 표기를 못 잡았고, 그러면 아래
+# _TIME_ENGLISH_RANGE_RE/_TIME_RANGE_BARE_RE가 "오후"를 못 읽는 채로 "4:00-5:00"을
+# 먼저 매치해버려(이 둘은 re.search라 왼쪽에서 처음 걸리는 자리를 그대로 씀,
+# 뒤에 같은 글에 영문 "4:00-5:00 PM" 중복 표기가 있어도 안 쓰임) 04:00-05:00으로
+# 저장되는 버그(2026-12-02, map-it-backend 발견 — production id=797 "Rochelle
+# Buffenstein 교수 초청 강연" 공지 "일시: 12월 9일(수), 오후 4:00-5:00"으로 재현).
+# 뒤쪽 오전/오후 생략 시 앞쪽 것을 이어받는 관례는 _TIME_KOREAN_RANGE_RE와 동일.
+_TIME_KOREAN_COLON_RANGE_RE = re.compile(
+    r'(오전|오후)\s*(\d{1,2}):(\d{2})\s*(?:[~\-–]|부터)\s*'
+    r'(?:(오전|오후)\s*)?(\d{1,2}):(\d{2})(?:\s*까지)?'
+)
+
+# "오후 4:00" 같은 단일 한글 오전/오후 + 콜론 시각 ("시" 단어 없음, 종료 시각 없음).
+_TIME_KOREAN_COLON_SINGLE_RE = re.compile(r'(오전|오후)\s*(\d{1,2}):(\d{2})')
+
 # "16~18시" / "16시~18시" 같은 오전/오후 표시 없는 bare 24시간제 "시" 범위.
 # 끝쪽은 "시"가 필수라서 "11~13일" 같은 날짜 범위와 안 헷갈림(2026-10-25,
 # 사용자 제보 — 경영공학부 URP 설명회 공지 #408 "16~18시"로 재현. 기존
@@ -468,18 +484,22 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
     본문에서 (time_start, time_end)를 추출한다. 우선순위:
       1) "기간: YYYY.MM.DD HH:MM:SS ~ YYYY.MM.DD HH:MM:SS" 구조화 필드 (가장 신뢰도 높음)
       2) "오전 10시~12시" 같은 한글 시각 범위
-      3) "4:00~8:00 PM" 같은 영문 AM/PM 시각 범위 (AM/PM이 한쪽에도 없으면 이 단계는
-         건너뛰고 4번으로 — 순수 24시간제 표기와 구분하기 위함)
-      4) 라벨 없는 "HH:MM~HH:MM" 범위 (24시간제로 간주)
-      5) "16~18시" 같은 오전/오후 없는 bare "시" 범위
-      6) "시간: HH:MM" 단일 라벨 (종료 시각 없음 → time_end는 None)
-      7) "오전 10시" 같은 단일 한글 시각 (종료 시각 없음)
-      8) "4:00 PM" 같은 단일 영문 AM/PM 시각 (종료 시각 없음)
-      9) 라벨 없는 bare "HH:MM" 단일 시각 (종료 시각 없음, 최후 수단 — 2026-10-25,
+      3) "오후 4:00-5:00" 같은 한글 오전/오후 + 콜론 시각 범위("시" 단어 없음,
+         2026-12-02, id=797로 재현 — 이게 없으면 "오후"를 못 읽는 bare 범위가
+         먼저 걸려 04:00으로 잘못 저장됨)
+      4) "4:00~8:00 PM" 같은 영문 AM/PM 시각 범위 (AM/PM이 한쪽에도 없으면 이 단계는
+         건너뛰고 5번으로 — 순수 24시간제 표기와 구분하기 위함)
+      5) 라벨 없는 "HH:MM~HH:MM" 범위 (24시간제로 간주)
+      6) "16~18시" 같은 오전/오후 없는 bare "시" 범위
+      7) "시간: HH:MM" 단일 라벨 (종료 시각 없음 → time_end는 None)
+      8) "오전 10시" 같은 단일 한글 시각 (종료 시각 없음)
+      9) "오후 4:00" 같은 단일 한글 오전/오후 + 콜론 시각 (종료 시각 없음)
+      10) "4:00 PM" 같은 단일 영문 AM/PM 시각 (종료 시각 없음)
+      11) 라벨 없는 bare "HH:MM" 단일 시각 (종료 시각 없음, 최후 수단 — 2026-10-25,
          사용자 제보 — KAIST 포용성위원회 영화 상영 공지 #402 "16:00"으로 재현.
-         앞의 1~8단계 전부 라벨이나 범위/오전오후/AM·PM을 요구해서, "16:00"처럼
+         앞 단계 전부 라벨이나 범위/오전오후/AM·PM을 요구해서, "16:00"처럼
          아무 표시 없이 날짜 뒤에 바로 붙는 단일 시각은 끝까지 못 찾고 버려졌음)
-      10) "12시부터 시작!"처럼 콜론·오전오후 없이 "N시부터"로만 끝나는 단일 시각
+      12) "12시부터 시작!"처럼 콜론·오전오후 없이 "N시부터"로만 끝나는 단일 시각
          (2026-11-09, 사용자 제보 — 창업원 보물찾기 이벤트 #729)
     아무것도 못 찾으면 (None, None).
     """
@@ -492,6 +512,15 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
         ampm1, h1, m1 = m.group(1), int(m.group(2)), int(m.group(3) or 0)
         ampm2 = m.group(4) or ampm1  # 뒤쪽에 오전/오후 생략되면 앞쪽 것 이어받음
         h2, m2 = int(m.group(5)), int(m.group(6) or 0)
+        sh, sm = _korean_to_24h(ampm1, h1, m1)
+        eh, em = _korean_to_24h(ampm2, h2, m2)
+        return _hhmm(sh, sm), _hhmm(eh, em)
+
+    m = _TIME_KOREAN_COLON_RANGE_RE.search(text)
+    if m:
+        ampm1, h1, m1 = m.group(1), int(m.group(2)), int(m.group(3))
+        ampm2 = m.group(4) or ampm1
+        h2, m2 = int(m.group(5)), int(m.group(6))
         sh, sm = _korean_to_24h(ampm1, h1, m1)
         eh, em = _korean_to_24h(ampm2, h2, m2)
         return _hhmm(sh, sm), _hhmm(eh, em)
@@ -523,6 +552,11 @@ def extract_event_time(text: str) -> tuple[str | None, str | None]:
     m = _TIME_KOREAN_SINGLE_RE.search(text)
     if m:
         h, mi = _korean_to_24h(m.group(1), int(m.group(2)), int(m.group(3) or 0))
+        return _hhmm(h, mi), None
+
+    m = _TIME_KOREAN_COLON_SINGLE_RE.search(text)
+    if m:
+        h, mi = _korean_to_24h(m.group(1), int(m.group(2)), int(m.group(3)))
         return _hhmm(h, mi), None
 
     m = _TIME_ENGLISH_SINGLE_RE.search(text)

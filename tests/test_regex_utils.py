@@ -120,6 +120,20 @@ def test_bare_time_range():
     assert extract_event_time("16:00~18:00") == ("16:00", "18:00")
 
 
+def test_korean_colon_time_range_pm():
+    """2026-12-02, production id=797 재현 — '오후 4:00-5:00'("시" 단어 없음)이
+    "오후"를 못 읽는 bare 범위에 먼저 걸려 04:00~05:00으로 저장되던 버그."""
+    assert extract_event_time("일시: 12월 9일(수), 오후 4:00-5:00") == ("16:00", "17:00")
+
+
+def test_korean_colon_time_range_trailing_ampm_omitted():
+    assert extract_event_time("오후 2:00~4:00 진행") == ("14:00", "16:00")
+
+
+def test_korean_colon_time_single():
+    assert extract_event_time("오후 4:00에 시작") == ("16:00", None)
+
+
 def test_english_ampm_range_trailing_pm_applies_to_both():
     """'4:00~8:00 PM' — 실제 Dooray 메일(2026-09-30)에서 AM/PM 인식 없이
     라벨 없는 24시간제 범위로 잘못 매치돼 4~8시로 저장되던 버그."""
