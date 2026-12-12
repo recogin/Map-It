@@ -1,0 +1,26 @@
+name: debug — runner network check (temporary)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: curl kaist.ac.kr API
+        run: |
+          curl -v --max-time 15 -o /dev/null -w "HTTP %{http_code}, time %{time_total}s\n" \
+            "https://kaist.ac.kr/_module/api/json.php?code=0801&site_dvs_cd=kr" || echo "CURL FAILED exit=$?"
+      - name: curl kaist.ac.kr plain
+        run: |
+          curl -v --max-time 15 -o /dev/null -w "HTTP %{http_code}, time %{time_total}s\n" \
+            "https://kaist.ac.kr/" || echo "CURL FAILED exit=$?"
+      - name: curl other site (sanity — general internet egress works)
+        run: |
+          curl -v --max-time 15 -o /dev/null -w "HTTP %{http_code}, time %{time_total}s\n" \
+            "https://httpbin.org/get" || echo "CURL FAILED exit=$?"
+      - name: runner public IP
+        run: curl -s --max-time 10 https://api.ipify.org || echo "IPIFY FAILED"
+      - name: dns lookup
+        run: |
+          getent hosts kaist.ac.kr || echo "DNS FAILED"
