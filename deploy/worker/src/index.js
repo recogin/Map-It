@@ -73,7 +73,11 @@ const MARKER_COLS = [
 // DB에 남겨둔다 — 오탐/실수로 너무 이르게 사라진 걸 admin이 확인·복구할 시간
 // (2026-09-30, "행사 종료 3일 뒤 완전 삭제" 정책). D1은 자체 time-travel
 // 백업(기본 30일)도 있어서 그 안엔 실수로 지워도 되돌릴 여지가 있음.
-const PURGE_GRACE_DAYS = 3;
+//
+// 2026-12-19 임시 상향(60일, 사용자 요청) — 학기말 프로젝트 영상 촬영 동안
+// 12월 행사가 지도에서 지워지지 않게. 촬영 끝나면 사용자가 알려주는 대로
+// 3으로 되돌릴 것(docs/OPEN_ITEMS.md에 기록).
+const PURGE_GRACE_DAYS = 60;
 
 async function purgeExpiredMarkers(env) {
   const cutoff = new Date(Date.now() - PURGE_GRACE_DAYS * 86400000).toISOString();
