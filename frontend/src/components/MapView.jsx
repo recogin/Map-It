@@ -1027,6 +1027,18 @@ export default function MapView({ onAddClick }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter])
 
+  // 검색·일정 탭에서 오늘이 아닌 행사를 선택하면(renderPins의 selectedPointIds
+  // 예외) 그 핀도 바로 보여야 하는데, 기존엔 [now] 1분 시계나 [filter] 변경이
+  // 있어야만 renderPins가 다시 돌아서 선택 직후 최대 1분간 핀이 안 뜨는 버그가
+  // 있었다(2026-12-20, 사용자 제보 — 일정 탭에서 미래 행사 상세를 눌렀는데 지도
+  // 핀이 안 보임). 선택이 바뀌는 즉시 다시 그린다.
+  useEffect(() => {
+    if (mapObjRef.current && window.kakao) {
+      renderPins(mapObjRef.current, window.kakao, allEventsRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGroup])
+
   // "지금 진행 중"(LIVE) 갱신용 1분 시계. 탭이 안 보일 땐 굳이 돌릴 필요 없다(§2-4의
   // 45초 폴링과 같은 절약 이유).
   useEffect(() => {
