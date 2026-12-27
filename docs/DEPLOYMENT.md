@@ -106,7 +106,7 @@ printf '<발표 끝나는 시각, ISO>' | npx wrangler secret put TEMP_ADMIN_EXP
 | `markers` | 지도에 뜨는 마커 본체. `core/db.py`의 `MarkerRecord`와 1:1 |
 | `marker_reports` | 종료/장소변경/정보오류 제보 |
 | `feedback` | 자유 의견 |
-| `sus_responses` | SUS + Raw NASA-TLX 설문 응답 (`docs/SURVEY_INSTRUMENT.md` 근거) |
+| `sus_responses` | SUS + Raw NASA-TLX 설문 응답 (`archive/coursework/SURVEY_INSTRUMENT.md` 근거) |
 | `active_sessions`, `visit_log` | 현재 접속자·시간대별 방문자 집계용 하트비트 |
 | `submissions` | 사용자 제출 큐(`docs/IMPLEMENTATION.md` §4-10) |
 | `special_period` | 축제 등 특별 기간 배너/마커색 설정(이력 없이 현재값 하나만) |
