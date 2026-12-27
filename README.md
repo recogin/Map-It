@@ -267,7 +267,7 @@ Evaluation method: [docs/EVALUATION.md](./docs/EVALUATION.md).
 | v0.2.0 | Aug 2026 | React + Kakao Maps frontend, marker detail/search, E2E + TTL/multi-day validation |
 | v0.2.1 | Aug 2026 | Local-demo polish, pytest suite, building-dictionary coverage |
 | v0.3.0 | Sep – Dec 2026 | Live on Cloudflare Workers + D1; mail, submission, and Instagram sources; poster OCR; LLM enrichment; duplicate detection; evaluation harness |
-| — | Dec 9, 2026 | Demo-day poster; operating and accuracy numbers compiled (3-1 above) |
+| — | Dec 9, 2026 | Operating and accuracy numbers compiled (3-1 above) |
 
 ### Future work
 

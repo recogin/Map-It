@@ -83,7 +83,7 @@ GitHub Actions 수집 요약 artifact는 민감한 원문 없이 실행 메타�
 보관합니다. 저장소가 공개라 workflow 실행 로그도 누구나 볼 수 있으므로, 수집
 스크립트는 인증번호·제보자 이메일 같은 값을 로그에 찍지 않습니다.
 
-**발표·시연용 기한부 임시 키.** 강의실 공용 컴퓨터처럼 영구 `INGEST_SECRET`을
+**발표·시연용 기한부 임시 키.** 공용 컴퓨터처럼 영구 `INGEST_SECRET`을
 입력하기 꺼려지는 자리에서 쓴다. `TEMP_ADMIN_SECRET`·`TEMP_ADMIN_EXPIRES`(ISO
 시각) secret을 둘 다 넣으면 그 시각까지만 영구 키와 동등하게 `/admin/*`을 쓸 수
 있고, 기한이 지나면 따로 지우지 않아도 자동으로 막힌다(`isAdmin()`,
@@ -208,4 +208,4 @@ npx wrangler deploy                     # deploy/worker/에서
 
 ## 참고
 
-이번 학기 작업 항목·마일스톤은 `docs/IMPLEMENTATION.md` §4~5.
+현재 작업 항목·마일스톤은 `docs/IMPLEMENTATION.md` §4~5.
