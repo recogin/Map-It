@@ -29,6 +29,8 @@ import {
   hasFood,
   eventGroupKey,
   CATEGORY_PATHS,
+  PIN_PATH,
+  PIN_VIEWBOX,
 } from '../eventFormat'
 import {
   readFilter,
@@ -183,13 +185,9 @@ function formatChipRange(startStr, endStr) {
   return `${startLabel}–${sameMonth ? end.getDate() : `${end.getMonth() + 1}.${end.getDate()}`}`
 }
 
-// 물방울 핀 모양 — Figma Marker Pin(12:14) 실제 경로("drop", 48×58.52 캔버스)를
-// 폭 28px 기준으로 비례 축소(×0.8485)하고 둘레에 테두리 두께만큼 여백을 둔 값.
-// 손으로 다시 그리지 않고 같은 곡선을 썼다. 색은 fill="var(--token)"로 둬서 특별
-// 기간 마커색 덮어쓰기(§specialPeriod)가 SVG 안에서도 그대로 먹는다.
-const PIN_PATH =
-  'M15.5 1.5C7.8 1.5 1.5 7.8 1.5 15.5C1.5 25.3 15.5 38 15.5 38C15.5 38 29.5 25.3 29.5 15.5C29.5 7.8 23.2 1.5 15.5 1.5Z'
-const PIN_VIEWBOX = '0 0 31 39.5'
+// PIN_PATH/PIN_VIEWBOX는 eventFormat.js로 옮김(layer-demo와 공유, 2026-12-27).
+// 색은 fill="var(--token)"로 둬서 특별 기간 마커색 덮어쓰기(§specialPeriod)가
+// SVG 안에서도 그대로 먹는다.
 
 // F21(2026-10-25) 식사·간식 그릇 — 핀 가운데 흰 점/날짜 꼬리표 자리에 바꿔 끼우는
 // 원본 SVG 조각(Figma 379:1381, icons.jsx FoodIcon과 같은 경로). 칩·배지는 React

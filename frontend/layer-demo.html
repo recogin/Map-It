@@ -4,21 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Map-It 레이어 연동 시연 (로컬 전용)</title>
+    <!-- 실제 서비스와 같은 토큰(색·간격·그림자) — 핀·겹침목록 줄 모양은 layer.css가
+         이 변수로 그린다(2026-12-27, 사용자 요청: "원래 사이트 디자인 그대로"). -->
+    <link rel="stylesheet" href="./src/styles/tokens.css" />
     <link rel="stylesheet" href="./layer-demo/layer.css" />
     <style>
       html,
       body {
         margin: 0;
         height: 100%;
-        font-family: sans-serif;
+        font-family: var(--font-family-base);
       }
       #notice {
-        background: #0b6b3a;
-        color: #fff;
+        background: var(--color-accent-pressed);
+        color: var(--color-text-on-accent);
         text-align: center;
-        padding: 6px 12px;
-        font-size: 13px;
-        font-weight: 700;
+        padding: var(--spacing-xs) var(--spacing-md);
+        font: 700 var(--font-size-caption) / 1.3 var(--font-family-base);
       }
       #map {
         width: 100%;
@@ -29,17 +31,17 @@
         top: 44px;
         right: 16px;
         z-index: 5;
-        padding: 8px 14px;
+        padding: var(--spacing-sm) var(--spacing-lg);
         border: none;
-        border-radius: 999px;
-        background: #fff;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-        font: 700 13px/1 sans-serif;
-        color: #121417;
+        border-radius: var(--radius-pill);
+        background: var(--color-bg-surface);
+        box-shadow: var(--shadow-card);
+        font: 700 var(--font-size-body-sm) / 1 var(--font-family-base);
+        color: var(--color-text-primary);
         cursor: pointer;
       }
       #toggle-btn.mapit-layer-toggle--off {
-        color: #6b726e;
+        color: var(--color-text-muted);
       }
     </style>
   </head>

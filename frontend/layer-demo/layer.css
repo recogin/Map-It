@@ -1,68 +1,83 @@
 /* 공식 캠퍼스맵 데모 — Map-It 레이어 전용 스타일. 호스트 페이지 CSS와 안 섞이게
-   전부 .mapit-layer- 접두사만 쓴다. 색은 tokens.css --green-600/--green-700 값을
-   그대로 복사(이 데모는 tokens.css를 로드하지 않음). */
+   전부 .mapit-layer- 접두사만 쓴다(Global Constraints). 값은 실제 서비스와
+   같은 토큰(tokens.css, layer-demo.html이 링크)을 그대로 쓴다 — 핀 모양(SVG)은
+   MapView.jsx와 공유하는 eventFormat.js의 PIN_PATH, 겹침 목록 줄 모양은
+   App.css .detail-list-item과 같은 값(2026-12-27, 사용자 요청: "원래 사이트
+   디자인 그대로"). */
 
 .mapit-layer-pin {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #0e8a4c;
-  border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-  cursor: pointer;
   position: relative;
+  width: 28px;
+  height: 36px;
+  cursor: pointer;
 }
 
 .mapit-layer-badge {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 3px;
-  border-radius: 999px;
-  background: #fff;
-  color: #0b6b3a;
-  font: 700 11px/16px sans-serif;
+  top: -3px;
+  right: -7px;
+  box-sizing: border-box;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3.5px;
   text-align: center;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  border: 1px solid #d1d6db; /* App.css .map-pin-count-badge와 같음 — 토큰에 없는 옅은 회색 */
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: 700 9px/11px var(--font-family-base);
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(18, 20, 23, 0.16);
 }
 
 .mapit-layer-panel {
+  box-sizing: border-box;
   width: 240px;
   max-height: 260px;
+  overflow-x: hidden;
   overflow-y: auto;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  font-family: sans-serif;
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-family-base);
+}
+
+.mapit-layer-list {
+  box-sizing: border-box;
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--spacing-lg);
 }
 
 .mapit-layer-row {
-  padding: 10px 12px;
-  border-bottom: 1px solid #eee;
+  padding: var(--spacing-md) 0;
 }
 
-.mapit-layer-row:last-child {
-  border-bottom: none;
+.mapit-layer-list li + li {
+  border-top: 1px solid var(--color-border-default);
 }
 
 .mapit-layer-row-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #121417;
-  margin-bottom: 2px;
+  font: 700 var(--font-size-body-sm) / 1.3 var(--font-family-base);
+  color: var(--color-text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .mapit-layer-row-meta {
-  font-size: 12px;
-  color: #6b726e;
+  margin-top: var(--spacing-2xs);
+  font: 500 var(--font-size-caption) / 1.3 var(--font-family-base);
+  color: var(--color-text-muted);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .mapit-layer-source {
   display: inline-block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: #0e8a4c;
+  margin-top: var(--spacing-xs);
+  font: 700 var(--font-size-caption) / 1 var(--font-family-base);
+  color: var(--color-accent);
   text-decoration: none;
 }

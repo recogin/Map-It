@@ -1,5 +1,9 @@
-// 공식 캠퍼스맵 호스트 페이지에 얹는 Map-It 행사 레이어.
-import { isTodayMapEvent, isZoneEvent, formatTimeRange } from '../src/eventFormat.js'
+// 공식 캠퍼스맵 호스트 페이지에 얹는 Map-It 행사 레이어. 핀 모양(PIN_PATH)과
+// 겹침 목록 줄 모양(.mapit-layer-row*)은 실제 서비스 지도 핀·상세 시트 겹침
+// 목록(.detail-list-item)과 같게 맞춘다(2026-12-27, 사용자 요청 — "원래
+// map-it 사이트에서 쓰던 디자인 그대로"). 색·간격 값은 tokens.css를 그대로
+// 불러와서 쓴다(layer-demo.html이 링크).
+import { isTodayMapEvent, isZoneEvent, formatTimeRange, PIN_PATH, PIN_VIEWBOX } from '../src/eventFormat.js'
 
 // 오늘 행사를 건물(공식 좌표 우선)로 묶는다. 그룹 키는 building_code, 없으면
 // "lat,lng". 그룹 안은 time_start 오름차순, null은 맨 뒤.
@@ -59,17 +63,26 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 }
 
+// 지도 핀(MapView.jsx dropMarkup과 같은 모양·색 — PIN_PATH, --color-marker-active).
 function pinContent(count) {
   const el = document.createElement('div')
   el.className = 'mapit-layer-pin'
-  el.innerHTML = count > 1 ? `<span class="mapit-layer-badge">${count}</span>` : ''
+  el.innerHTML =
+    `<svg viewBox="${PIN_VIEWBOX}" width="28" height="36" overflow="visible" aria-hidden="true">` +
+    `<path d="${PIN_PATH}" fill="var(--color-marker-active)" stroke="var(--color-marker-active-ring)" stroke-width="2.5"/>` +
+    `</svg>` +
+    (count > 1 ? `<span class="mapit-layer-badge">${count}</span>` : '')
   return el
 }
 
+// 겹침 목록 패널 — 상세 시트 .detail-list-item과 같은 줄 모양(제목 + 회색 메타 줄 +
+// 초록 "원문 보기" 링크).
 function panelContent(group) {
   const el = document.createElement('div')
   el.className = 'mapit-layer-panel'
-  el.innerHTML = group.events
+  const list = document.createElement('ul')
+  list.className = 'mapit-layer-list'
+  list.innerHTML = group.events
     .map((event) => {
       const time = formatTimeRange(event)
       const meta = [time, event.room].filter(Boolean).join(' · ')
@@ -77,14 +90,15 @@ function panelContent(group) {
         ? `<a class="mapit-layer-source" href="${escapeHtml(event.source_url)}" target="_blank" rel="noopener">원문 보기</a>`
         : ''
       return (
-        `<div class="mapit-layer-row">` +
+        `<li class="mapit-layer-row">` +
         `<div class="mapit-layer-row-title">${escapeHtml(event.title || '(제목 없음)')}</div>` +
         (meta ? `<div class="mapit-layer-row-meta">${escapeHtml(meta)}</div>` : '') +
         link +
-        `</div>`
+        `</li>`
       )
     })
     .join('')
+  el.appendChild(list)
   return el
 }
 
