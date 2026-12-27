@@ -527,6 +527,26 @@ def fetch_all_buildings(bbox: str | list[str] = KAIST_CAMPUS_BBOX, verbose: bool
     return db
 
 
+def apply_aliases_only(verbose: bool = True) -> int:
+    """
+    buildings.json을 다시 받아오지(Overpass) 않고, 기존 buildings.json에
+    building_aliases.json만 적용해서 다시 쓴다. aliases에 새로 추가한 manual
+    건물을 Overpass 전체 재조회(`--all`) 없이 반영할 때 쓴다.
+    반환값은 적용 후 건물 수.
+    """
+    db = _load_buildings_db()
+    _apply_aliases_overrides(db, verbose=verbose)
+
+    BUILDINGS_JSON.parent.mkdir(parents=True, exist_ok=True)
+    with open(BUILDINGS_JSON, "w", encoding="utf-8") as f:
+        json.dump(db, f, ensure_ascii=False, indent=2)
+
+    if verbose:
+        print(f"[geocoder] aliases 적용 완료, 건물 {len(db)}개 → {BUILDINGS_JSON}")
+
+    return len(db)
+
+
 # ── 내부 유틸 ─────────────────────────────────────────────────
 def _overpass(query: str) -> dict:
     # 쿼리 자체가 "[timeout:60]"으로 서버에 60초를 요청하는데 HTTP timeout은
@@ -552,6 +572,9 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--all":
         # 사용법: python -m core.geocoder --all
         fetch_all_buildings()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--apply-aliases":
+        # 사용법: python -m core.geocoder --apply-aliases
+        apply_aliases_only()
     else:
         # 사용법: python -m core.geocoder "건물이름"  (기본값: 창의학습관)
         name = sys.argv[1] if len(sys.argv) > 1 else "창의학습관"

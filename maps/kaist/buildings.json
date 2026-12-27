@@ -2778,5 +2778,117 @@
     ],
     "category": "amenity",
     "source": "manual_override"
+  },
+  "E17": {
+    "name": "대운동장 (E17)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.369475,
+      "lon": 127.368465
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "E18-1": {
+    "name": "바이오모델시스템파크 (E18-1)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36848883299221,
+      "lon": 127.36813360756626
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "E2-2": {
+    "name": "산업및시스템공학과, 데이터사이언스대학원 (E2-2)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3673727541089,
+      "lon": 127.364008306354
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "N19": {
+    "name": "아름관 (N19)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.373955,
+      "lon": 127.35667000000001
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "W14": {
+    "name": "롯데 X KAIST R&D 센터 (W14)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.3658059029817,
+      "lon": 127.36064431210383
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "W15": {
+    "name": "스마트도시센터 (W15)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36559892952903,
+      "lon": 127.36203617326488
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "W4": {
+    "name": "나들/여울관 매점(W4) (W4)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.366914879364195,
+      "lon": 127.35746818368696
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
+  },
+  "W8-3": {
+    "name": "카이헬프 (W8-3)",
+    "alt_name": null,
+    "name_en": null,
+    "osm_way_id": null,
+    "entrances": [],
+    "centroid": {
+      "lat": 36.36957514932756,
+      "lon": 127.3606143497043
+    },
+    "aliases": [],
+    "category": "building",
+    "source": "manual_override"
   }
 }
