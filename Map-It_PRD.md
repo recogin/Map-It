@@ -1,11 +1,11 @@
 # Map-It — Product Requirements Document (PRD)
 
 > **Version:** 0.2.0 (original requirements baseline)
-> **Last Updated:** 2026-12-06
+> **Last Updated:** 2026-12-20
 > **Author:** 정인지 (KAIST)  
 > **Status:** Original requirements baseline; implementation and current priorities are maintained separately.
 >
-> **현재 기준(2026-12-06):** 서비스는 Cloudflare Workers + D1에서 KAIST 캠퍼스용으로
+> **현재 기준(2026-12-20):** 서비스는 Cloudflare Workers + D1에서 KAIST 캠퍼스용으로
 > 운영 중입니다. 핵심 제품 가설은 KAIST 구성원이 공지의 장소·시간을 빠르게 파악해
 > 캠퍼스에서 어디로 언제 갈지 결정하도록 돕는 것입니다. 다른 캠퍼스 적용은 제품 범위의
 > 전제가 아니라 검증할 기술 가설입니다.
@@ -16,8 +16,8 @@
 > 정확도 평가 계획은 `docs/EVALUATION.md`를 기준으로 합니다. 과거의 범용 플랫폼·
 > 커뮤니티 확장·Claude 전면 전환 계획은 현재 약속이 아닙니다.
 >
-> **현재 운영 요약:** 정규식이 날짜·시간·건물·호실을 추출하고, 별도 LLM 작업(Gemini
-> 또는 학과 서버)이 제목·종류·요약을 보강합니다. Dooray 메일 포스터 이미지는 OCR로
+> **현재 운영 요약:** 정규식이 날짜·시간·건물·호실을 추출하고, 별도 LLM 작업(Gemini)이
+> 제목·종류·요약을 보강합니다. Dooray 메일 포스터 이미지는 OCR로
 > 읽습니다. 이메일 OTP 기반 포털 무인 로그인은 2026-10-16부터 운영 중이지만 간헐적인
 > Selenium/포털 오류가 남아 있습니다. 캠퍼스 검증 장소·방식은
 > `docs/FIELD_SITES.md`를 참고하세요.
@@ -70,7 +70,7 @@ KAIST notices / automatically processed user submissions
   Collection + regex extraction ← date, time, building, room (+ OCR for poster images)
         │
         ▼
-  LLM enrichment            ← title, category, summary (Gemini or department server)
+  LLM enrichment            ← title, category, summary (Gemini)
         │
         ▼
   KAIST Building Dictionary
@@ -202,7 +202,7 @@ Worker cron이 시작하는 GitHub Actions 작업이 자동 처리합니다. 추
 | --- | --- | --- | --- |
 | **Phase 1: 기반 구축** | 4–5월 (실제 완료: 2026-08) | 포털 크롤러, 엔티티 파싱 모듈, Building Dictionary, 단일 마커 생성 | 🟢 완료 — 단, 파싱 모듈은 LLM이 아닌 정규식 기반(FR-02 예외, 위 구현 현황 노트 참고) |
 | **Phase 2: 통합** | 6–8월 (실제 완료: 2026-08) | TTL 관리자, 프론트엔드(지도/검색/마커상세), 알림사항·세미나 프리페치 | 🟢 완료 — SNS 자동수집(FR-10)은 현재 범위 밖; 카테고리·구간 기반 탐색은 별도 작업 |
-| **Phase 3: KAIST 검증 및 이식성 실증** | 2026년 가을학기 | 라이브 운영, 사용자 문제 검증, 수집·추출·지도 UX의 실증. 다른 캠퍼스 실증 계획은 `docs/FIELD_SITES.md` | 🟡 KAIST 운영 진행 중; 다른 캠퍼스 실증은 미착수·일정 재조정 |
+| **Phase 3: KAIST 검증 및 이식성 실증** | 2026년 가을학기 | 라이브 운영, 사용자 문제 검증, 수집·추출·지도 UX의 실증. 다른 캠퍼스 실증 계획은 `docs/FIELD_SITES.md` | 🟡 KAIST 운영 진행 중(2026-12-09 데모데이에 운영 결과 집계, `docs/IMPLEMENTATION.md` §4-17); 다른 캠퍼스는 축제 때 장소 좌표를 직접 넣어 띄운 것까지이고 자동 수집 실증은 미착수 |
 | **Phase 4: 다음 단계 결정** | 실증 결과 후 | 기능 확대·범용 제품화를 미리 전제하지 않음. KAIST 사용자 가치와 이식성 실증 결과를 바탕으로 다음 범위를 결정 | 미정 |
 
 상세 계획은 `docs/IMPLEMENTATION.md` §4.

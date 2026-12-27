@@ -64,9 +64,9 @@ GitHub Actions의 `ingest.yml`과 `ingest-portal-seminars.yml`은
 좌표가 없는 마커 감지), `fill_missing_time.py`(정규식이 시간을 전혀 못 찾은 마커만 LLM으로 보완),
 `fill_missing_location.py`(장소가 비어 있으면 포스터 OCR 후 정규식 재적용),
 `purge_non_daejeon.py`(장소가 명백히 대전 밖인 마커 삭제). `core/llm_ts.py`는 `GOOGLE_API_KEY`가 있으면 Gemini API를, 없으면
-학과 TS 서버를 선택합니다. Gemini 경로에는 KVPN이 필요 없지만, 작업은 아직
-사용자 PC의 로컬 스케줄러에서 실행되며 GitHub Actions로 옮겨진 것은 아닙니다.
-TS 서버 경로는 KVPN에 의존합니다. 작업은 배터리 잔량이 40% 미만인 경우에만
+학과 TS 서버를 선택합니다. 2026-12 기준 운영은 Gemini만 사용합니다. Gemini 경로에는
+KVPN이 필요 없지만, 작업은 아직 사용자 PC의 로컬 스케줄러에서 실행되며 GitHub
+Actions로 옮겨진 것은 아닙니다. TS 서버 경로(KVPN 필요)는 코드에만 남아 있습니다. 작업은 배터리 잔량이 40% 미만인 경우에만
 건너뛰며, 로그는 스크립트별로 `logs/<스크립트 이름>.log`에 기록됩니다.
 
 **사용자 제보 빠른 처리.** `MapIt-SubmissionWatcher`는 Windows 로그인 중

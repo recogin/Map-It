@@ -70,7 +70,7 @@ Notice sources (public boards · portal · mail · user submissions)
   Collection + extraction    local / GitHub Actions (Python)
         │                     regex: date, time, building, room
         │                     Tesseract OCR: poster images attached to mail
-        │                     LLM (Gemini or self-hosted): title/category/summary
+        │                     LLM (Gemini): title/category/summary
         ▼
   Building dictionary + geocoder    maps/<campus>/buildings.json, OSM entrances
         ▼
@@ -100,7 +100,7 @@ at 10:00 KST, through GitHub Actions. See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT
 | TTL auto-expiry + multi-day events | ✅ Regression-tested |
 | Building dictionary | 114 KAIST buildings (OSM-derived + manual aliases) |
 | Automated checks | ✅ pytest suite in GitHub Actions |
-| Extraction-accuracy evaluation | 🟡 32-notice gold set — date, start time, and building all correct for 78% of single-event notices (90% for Daejeon-campus events); 0 map-worthy notices missed — [docs/EVALUATION.md](./docs/EVALUATION.md) |
+| Extraction-accuracy evaluation | 🟡 32-notice gold set — recall 100% (23/23), precision 88%, date/time/building all correct 78% (90% for Daejeon-campus events) — see 3-1 below and [docs/EVALUATION.md](./docs/EVALUATION.md) |
 
 ### Tech stack
 
@@ -108,15 +108,48 @@ at 10:00 KST, through GitHub Actions. See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT
 | --- | --- |
 | Collection + extraction | Python 3.14, regex, Requests, BeautifulSoup, Selenium |
 | OCR | Tesseract (`kor+eng`) |
-| Enrichment | Gemini API or a self-hosted LLM server |
+| Enrichment | Gemini API |
 | Production API + data | Cloudflare Workers + D1 (+ R2 for images) |
 | Local development API | FastAPI + SQLAlchemy + SQLite |
 | Frontend | React + Vite + Kakao Maps API |
+
+### 3-1. Results so far (as of December 2026)
+
+Results from running the service since September 2026. Each number comes with its scope and
+period; where logging started partway through, the figure is a lower bound.
+
+| Metric | What was measured | Value |
+| --- | --- | --- |
+| Users | Visitors who arrived through a tracked share link (Nov 11 – Dec 2, lower bound) | 107 |
+| Returning users | Of those, visited on 2+ days | 8 |
+| Events mapped | Events put on the map since September (lower bound) | 223+ |
+| Hourly job success | Mail and submission jobs, 1,281 / 1,284 runs (since Sep 30) | 99.8% |
+| Daily job success | Portal and board jobs, 34 / 37 runs (since November) | 92% |
+
+Automatic collection adds 3.65 new events per weekday on average (Nov 9 – Dec 9, after
+de-duplication). Users came from the freshman group chat (58), friends (21), Instagram (14), and clubs (14).
+
+Extraction accuracy (32 real KAIST notices, human-written answers, regex only):
+
+| Metric | What was measured | Value |
+| --- | --- | --- |
+| Recall | Share of the 23 map-worthy notices that were found | 100% |
+| Precision | Share of the 26 notices judged as events that really were events | 88% |
+| Exact match on key fields | Date, time, and building all correct (Daejeon 18/20; 78% overall) | 90% |
+| OCR start-date accuracy | 27 posters, 9 before tuning → 17 after | 33→63% |
+
+Three extraction bugs found during evaluation (time notation, building-vs-room confusion, a missing event type) were fixed.
+
+Festival use: during a two-school festival in September 2026, 15 event markers (venues, booths)
+were posted and early closures and venue changes were applied on site. The other school's
+venues were shown on the same map by entering their coordinates. A pilot survey (5 responses,
+indicative only) gave a SUS of 82.0 and a Raw NASA-TLX workload of 36.3.
 
 ### Known limitations
 
 - **The accuracy sample is small.** The gold set has 32 notices, the low end of the 30–50 target, and leans toward mail notices.
 - **One notice listing many events is not split automatically.** These are split by hand in the admin page.
+- **Automatic collection on another campus is untested.** The festival map used hand-entered coordinates for the other school; no collector has been ported yet.
 - **Portal collection can fail intermittently.** Portal/Selenium errors are monitored and rerun when needed.
 - **Some building coordinates are centroids.** OSM does not have entrances for every building.
 
@@ -125,8 +158,8 @@ at 10:00 KST, through GitHub Actions. See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT
 ## 4. Getting started (for developers)
 
 You do not need a KAIST account to run the core step — **notice text → date, place, and
-coordinates**. Only the campus-only sources (portal, campus mail, the department LLM server)
-need a KAIST account or the campus network.
+coordinates**. Only the campus-only sources (portal, campus mail)
+need a KAIST account.
 
 | To do this | You need |
 | --- | --- |
@@ -213,7 +246,7 @@ Each notice becomes a marker in these steps. Each step is its own module and can
 and explainable. The LLM is used only for unstructured work (titles, categories, summaries).
 There are two exceptions: when regex finds no time at all, an LLM fills it from the
 original text; when the place is empty, poster images are OCR'd and the regexes run again.
-`core/llm_ts.py` uses Gemini when `GOOGLE_API_KEY` is set, otherwise a self-hosted server.
+`core/llm_ts.py` uses Gemini when `GOOGLE_API_KEY` is set, otherwise a self-hosted server (production currently uses Gemini only).
 
 **Using it on another campus.** Change data, not code: create `maps/<campus>/buildings.json`
 (building coordinates) and `building_aliases.json` (aliases), then set `MAPIT_ENV` in `.env`
@@ -234,6 +267,7 @@ Evaluation method: [docs/EVALUATION.md](./docs/EVALUATION.md).
 | v0.2.0 | Aug 2026 | React + Kakao Maps frontend, marker detail/search, E2E + TTL/multi-day validation |
 | v0.2.1 | Aug 2026 | Local-demo polish, pytest suite, building-dictionary coverage |
 | v0.3.0 | Sep – Dec 2026 | Live on Cloudflare Workers + D1; mail, submission, and Instagram sources; poster OCR; LLM enrichment; duplicate detection; evaluation harness |
+| — | Dec 9, 2026 | Demo-day poster; operating and accuracy numbers compiled (3-1 above) |
 
 ### Future work
 
