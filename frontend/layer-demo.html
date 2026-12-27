@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Map-It 레이어 연동 시연 (로컬 전용)</title>
+    <link rel="stylesheet" href="./layer-demo/layer.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: sans-serif;
+      }
+      #notice {
+        background: #0b6b3a;
+        color: #fff;
+        text-align: center;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      #map {
+        width: 100%;
+        height: calc(100% - 32px);
+      }
+      #toggle-btn {
+        position: absolute;
+        top: 44px;
+        right: 16px;
+        z-index: 5;
+        padding: 8px 14px;
+        border: none;
+        border-radius: 999px;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        font: 700 13px/1 sans-serif;
+        color: #121417;
+        cursor: pointer;
+      }
+      #toggle-btn.mapit-layer-toggle--off {
+        color: #6b726e;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="notice">연동 시연용 목업 — KAIST 공식 사이트 아님</div>
+    <div id="map"></div>
+    <button id="toggle-btn" type="button">오늘 행사 …</button>
+    <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=%VITE_KAKAO_JS_KEY%&autoload=false"></script>
+    <script type="module" src="./layer-demo/host.js"></script>
+  </body>
+</html>

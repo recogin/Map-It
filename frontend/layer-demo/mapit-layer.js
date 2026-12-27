@@ -1,6 +1,5 @@
-// 공식 캠퍼스맵 호스트 페이지에 얹는 Map-It 행사 레이어 — 데이터 로직만(Task 3).
-// DOM·kakao 참조는 여기 없음(mountMapitLayer는 Task 4에서 추가).
-import { isTodayMapEvent, isZoneEvent } from '../src/eventFormat.js'
+// 공식 캠퍼스맵 호스트 페이지에 얹는 Map-It 행사 레이어.
+import { isTodayMapEvent, isZoneEvent, formatTimeRange } from '../src/eventFormat.js'
 
 // 오늘 행사를 건물(공식 좌표 우선)로 묶는다. 그룹 키는 building_code, 없으면
 // "lat,lng". 그룹 안은 time_start 오름차순, null은 맨 뒤.
@@ -54,4 +53,86 @@ export async function loadGroups(apiBase, buildings, now = new Date(), fetchFn =
     return []
   }
   return groupTodayEvents(events, buildings, now)
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+}
+
+function pinContent(count) {
+  const el = document.createElement('div')
+  el.className = 'mapit-layer-pin'
+  el.innerHTML = count > 1 ? `<span class="mapit-layer-badge">${count}</span>` : ''
+  return el
+}
+
+function panelContent(group) {
+  const el = document.createElement('div')
+  el.className = 'mapit-layer-panel'
+  el.innerHTML = group.events
+    .map((event) => {
+      const time = formatTimeRange(event)
+      const meta = [time, event.room].filter(Boolean).join(' · ')
+      const link = event.source_url
+        ? `<a class="mapit-layer-source" href="${escapeHtml(event.source_url)}" target="_blank" rel="noopener">원문 보기</a>`
+        : ''
+      return (
+        `<div class="mapit-layer-row">` +
+        `<div class="mapit-layer-row-title">${escapeHtml(event.title || '(제목 없음)')}</div>` +
+        (meta ? `<div class="mapit-layer-row-meta">${escapeHtml(meta)}</div>` : '') +
+        link +
+        `</div>`
+      )
+    })
+    .join('')
+  return el
+}
+
+// Task 4 — 지도 위에 그룹마다 핀 하나를 그린다. 클릭하면 아래에 목록 패널이 펼쳐지고
+// (다른 패널은 닫힘), 지도 빈 곳을 클릭하면 닫힌다. setVisible(false)는 전부
+// setMap(null)해서 호스트 지도(건물 마커)만 남긴다.
+export async function mountMapitLayer(map, { apiBase, buildings, now = new Date() }) {
+  const kakao = window.kakao
+  const groups = await loadGroups(apiBase, buildings, now)
+
+  const entries = groups.map((group) => {
+    const position = new kakao.maps.LatLng(group.lat, group.lng)
+    const pinEl = pinContent(group.events.length)
+    const pinOverlay = new kakao.maps.CustomOverlay({ position, content: pinEl, yAnchor: 1, zIndex: 10 })
+    const panelEl = panelContent(group)
+    const panelOverlay = new kakao.maps.CustomOverlay({ position, content: panelEl, yAnchor: 1.1, zIndex: 11 })
+    let open = false
+
+    function closePanel() {
+      if (!open) return
+      open = false
+      panelOverlay.setMap(null)
+    }
+    function openPanel() {
+      entries.forEach((e) => e !== entry && e.closePanel())
+      open = true
+      panelOverlay.setMap(map)
+    }
+    pinEl.addEventListener('click', (e) => {
+      e.stopPropagation()
+      open ? closePanel() : openPanel()
+    })
+    panelEl.addEventListener('click', (e) => e.stopPropagation())
+
+    const entry = { pinOverlay, panelOverlay, closePanel }
+    return entry
+  })
+
+  kakao.maps.event.addListener(map, 'click', () => entries.forEach((e) => e.closePanel()))
+
+  function setVisible(visible) {
+    for (const entry of entries) {
+      entry.pinOverlay.setMap(visible ? map : null)
+      if (!visible) entry.closePanel()
+    }
+  }
+  setVisible(true)
+
+  const count = groups.reduce((sum, g) => sum + g.events.length, 0)
+  return { setVisible, count }
 }
